@@ -1,0 +1,14 @@
+<div class="flex flex-col gap-1.5">
+  {% for u in users %}
+  <button type="button" hx-post="{% url 'staff_orders:pos_cart' %}" hx-vals='{"op": "customer", "user": "{{ u.pk }}"}' hx-target="#pos-cart" hx-swap="outerHTML"
+          class="flex items-center justify-between rounded-xs border border-line px-3 py-2 text-left text-[13px] hover:border-ink">
+    <span><b>{{ u.full_name }}</b> · {{ u.phone|default:u.email }}</span><span class="text-xs text-mut">{{ u.n }} đơn</span>
+  </button>
+  {% endfor %}
+  {% if phone|length >= 9 and not users %}
+  <form hx-post="{% url 'staff_orders:pos_cart' %}" hx-target="#pos-cart" hx-swap="outerHTML" class="flex gap-2">
+    <input type="hidden" name="op" value="customer_new"><input type="hidden" name="phone" value="{{ phone }}">
+    <input name="name" required placeholder="Tên khách mới" class="input h-9 text-[13px]"><button class="btn btn-outline h-9 px-3 text-[13px]">Thêm</button>
+  </form>
+  {% endif %}
+</div>

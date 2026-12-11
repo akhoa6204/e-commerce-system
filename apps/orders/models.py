@@ -22,6 +22,7 @@ class Order(models.Model):
         COD = "cod", "Thanh toán khi nhận hàng (COD)"
         BANK = "bank", "Chuyển khoản ngân hàng"
         CASH = "cash", "Tiền mặt tại quầy"
+        CARD = "card", "Quẹt thẻ"
 
     class PaymentStatus(models.TextChoices):
         UNPAID = "unpaid", "Chưa thanh toán"
@@ -71,6 +72,7 @@ class Order(models.Model):
     invoice_tax_code = models.CharField("Mã số thuế", max_length=20, blank=True)
     invoice_address = models.CharField("Địa chỉ", max_length=255, blank=True)
     invoice_email = models.EmailField("Email nhận hóa đơn", blank=True)
+    invoice_issued_at = models.DateTimeField("Đã xuất hóa đơn lúc", null=True, blank=True)
 
     # Tiền
     subtotal = models.DecimalField("Tạm tính", max_digits=14, decimal_places=0, default=0)
@@ -110,6 +112,20 @@ class Order(models.Model):
     def is_awaiting_transfer(self):
         return (self.payment_method == self.Payment.BANK and self.payment_status == self.PaymentStatus.UNPAID
                 and self.status == self.Status.PENDING)
+
+    @property
+    def payment_tone(self):
+        return {"paid": "ok", "refunded": "neutral"}.get(self.payment_status, "warn")
+
+    @property
+    def payment_short(self):
+        return {"cod": "COD", "bank": "Chuyển khoản", "cash": "Tiền mặt", "card": "Quẹt thẻ"}[self.payment_method]
+
+    @property
+    def next_status(self):
+        """Bước tiếp theo trong quy trình xử lý đơn: (trạng thái, nhãn nút)."""
+        return {"pending": ("processing", "Xác nhận đơn"), "processing": ("shipping", "Giao cho vận chuyển"),
+                "shipping": ("delivered", "Đã giao thành công")}.get(self.status)
 
     @property
     def can_cancel(self):

@@ -1,0 +1,26 @@
+{% extends "layouts/staff.html" %}
+{% block title %}Tạo đơn tại quầy{% endblock %}
+{% block content %}
+<c-staff.page_header title="Tạo đơn tại quầy" crumb="Bán hàng" subtitle="Đơn tại quầy được ghi nhận “Đã giao” ngay khi thanh toán" />
+<div class="grid gap-6 xl:grid-cols-[1fr_420px]"
+     @keydown.window.f2.prevent="$refs.search.focus()" @keydown.window.f9.prevent="document.querySelector('#pos-pay button[name=print]')?.click()">
+  <div class="card p-5">
+    <form hx-post="{% url 'staff_orders:pos_cart' %}" hx-target="#pos-cart" hx-swap="outerHTML" hx-on::after-request="this.reset()" class="relative">
+      <input type="hidden" name="op" value="scan">
+      <c-icon name="search" class="absolute top-1/2 left-3 -translate-y-1/2 text-mut" />
+      <input x-ref="search" name="q" autofocus autocomplete="off" class="input h-11 pr-12 pl-9" placeholder="Tìm tên, SKU hoặc quét mã vạch rồi Enter"
+             hx-get="{% url 'staff_orders:pos_search' %}" hx-trigger="input changed delay:250ms" hx-target="#pos-grid" hx-swap="outerHTML" hx-include="#pos-filters">
+      <kbd class="absolute top-1/2 right-3 -translate-y-1/2 rounded-xs border border-line-2 px-1.5 text-[11px] text-mut">F2</kbd>
+    </form>
+    <div id="pos-filters" class="mt-3 flex flex-wrap items-center gap-2" x-data="{ dm: '' }">
+      <input type="hidden" name="dm" :value="dm">
+      <button type="button" class="chip" :class="dm === '' && 'chip-active'" @click="dm = ''; $nextTick(() => htmx.trigger($refs.go, 'go'))">Tất cả</button>
+      {% for c in categories %}<button type="button" class="chip" :class="dm === '{{ c.slug }}' && 'chip-active'" @click="dm = '{{ c.slug }}'; $nextTick(() => htmx.trigger($refs.go, 'go'))">{{ c.name }}</button>{% endfor %}
+      <label class="ml-auto flex items-center gap-2 text-[13px]"><input type="checkbox" name="con-hang" value="1" checked class="checkbox" @change="htmx.trigger($refs.go, 'go')"> Còn hàng tại cửa hàng</label>
+      <span x-ref="go" hx-get="{% url 'staff_orders:pos_search' %}" hx-trigger="go" hx-target="#pos-grid" hx-swap="outerHTML" hx-include="#pos-filters, [name=q]"></span>
+    </div>
+    <div class="mt-4">{% include "orders/staff/partials/pos_grid.html" %}</div>
+  </div>
+  <div class="card self-start xl:sticky xl:top-20">{% include "orders/staff/partials/pos_cart.html" %}</div>
+</div>
+{% endblock %}

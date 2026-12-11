@@ -1,0 +1,74 @@
+<div id="pos-cart" class="flex h-full flex-col">
+  <div class="border-b border-line p-5">
+    <div class="flex items-center justify-between"><h2 class="text-base font-semibold">Đơn tại quầy</h2>
+      {% if held %}<div class="relative" x-data="{ o: false }"><button type="button" @click="o = !o" class="text-[13px] underline">{{ held|length }} đơn lưu tạm</button>
+        <div x-show="o" @click.outside="o = false" x-cloak class="absolute right-0 z-20 mt-2 w-64 rounded-xs border border-line bg-white p-2 shadow-lg">
+          {% for h in held %}<button type="button" hx-post="{% url 'staff_orders:pos_cart' %}" hx-vals='{"op": "resume", "index": "{{ forloop.counter0 }}"}' hx-target="#pos-cart" hx-swap="outerHTML"
+            class="block w-full rounded-xs px-3 py-2 text-left text-[13px] hover:bg-stone">{{ h.at }} · {{ h.label|default:"Đơn trống" }}</button>{% endfor %}
+        </div></div>{% endif %}
+    </div>
+    <div class="mt-0.5 text-xs text-mut">{{ store_name }} · Thu ngân: {{ user.full_name }}</div>
+    <div class="mt-4">
+      {% if customer %}
+      <div class="flex items-center gap-3 rounded-xs bg-stone px-3 py-2.5 text-[13px]">
+        <span class="flex size-8 items-center justify-center rounded-full bg-white text-xs font-semibold">{{ customer.name|initials }}</span>
+        <span class="flex-1"><b>{{ customer.name }}</b> · {{ customer.phone }}<span class="block text-xs text-mut">{% if customer.id %}Thành viên · {{ customer.orders }} đơn trước{% else %}Khách mới (không tạo tài khoản){% endif %}</span></span>
+        <button type="button" hx-post="{% url 'staff_orders:pos_cart' %}" hx-vals='{"op": "walkin"}' hx-target="#pos-cart" hx-swap="outerHTML" class="text-xs underline">Đổi</button>
+      </div>
+      {% else %}
+      <input type="search" name="phone" placeholder="Số điện thoại hoặc tên khách" class="input h-9 text-[13px]"
+             hx-get="{% url 'staff_orders:pos_customer' %}" hx-trigger="input changed delay:300ms" hx-target="#pos-customers">
+      <div id="pos-customers" class="mt-2"></div>
+      <div class="mt-1 text-xs text-mut">Để trống: bán cho khách lẻ (không lưu thông tin)</div>
+      {% endif %}
+    </div>
+  </div>
+
+  <div class="max-h-[38vh] min-h-[120px] overflow-y-auto px-5">
+    {% for v, qty in lines %}
+    <div class="flex items-center gap-3 border-b border-line py-3 text-[13px]">
+      <div class="min-w-0 flex-1"><div class="truncate font-semibold">{{ v.option.product.name }}</div><div class="truncate text-xs text-mut">{{ v.variant_label }} · {{ v.price|vnd }}</div></div>
+      <div class="flex items-center rounded-xs border border-line-2">
+        <button type="button" hx-post="{% url 'staff_orders:pos_cart' %}" hx-vals='{"op": "dec", "variant": "{{ v.pk }}"}' hx-target="#pos-cart" hx-swap="outerHTML" class="px-2 py-1" aria-label="Giảm">−</button>
+        <span class="w-6 text-center">{{ qty }}</span>
+        <button type="button" hx-post="{% url 'staff_orders:pos_cart' %}" hx-vals='{"op": "inc", "variant": "{{ v.pk }}"}' hx-target="#pos-cart" hx-swap="outerHTML" class="px-2 py-1" aria-label="Tăng">+</button>
+      </div>
+      <span class="w-24 text-right font-semibold">{% widthratio v.price 1 qty as line %}{{ line|vnd }}</span>
+    </div>
+    {% empty %}<p class="py-12 text-center text-sm text-mut">Chọn sản phẩm bên trái hoặc quét mã vạch.</p>{% endfor %}
+  </div>
+
+  <div class="border-t border-line p-5" x-data="{ method: 'cash', given: '', vat: false }">
+    {% if lines %}
+    <form hx-post="{% url 'staff_orders:pos_cart' %}" hx-target="#pos-cart" hx-swap="outerHTML" class="flex gap-2">
+      <input type="hidden" name="op" value="coupon"><input name="code" value="{{ quote.coupon_code }}" placeholder="Mã giảm giá" class="input h-9 text-[13px] uppercase">
+      <button class="btn btn-outline h-9 px-3 text-[13px]">Áp dụng</button></form>
+    {% if coupon_error %}<p class="mt-1.5 text-xs text-brand">{{ coupon_error }}</p>{% endif %}
+    {% for a in quote.adjustments %}{% if a.kind == "promotion" %}<p class="mt-2 text-xs text-ok">✓ Tự động áp dụng: {{ a.label }}</p>{% endif %}{% endfor %}
+    {% endif %}
+    <div class="mt-3 flex flex-col gap-1.5 text-[13px]">
+      <div class="flex justify-between"><span class="text-mut">Tạm tính ({{ count }} sản phẩm)</span><span>{{ quote.subtotal|vnd }}</span></div>
+      {% if quote.discount_total %}<div class="flex justify-between"><span class="text-mut">Khuyến mãi</span><span>−{{ quote.discount_total|vnd }}</span></div>{% endif %}
+      <div class="mt-1 flex items-baseline justify-between"><span class="font-semibold">Khách cần trả</span><span class="text-2xl font-semibold text-brand">{{ quote.total|vnd }}</span></div>
+    </div>
+    <form method="post" action="{% url 'staff_orders:pos_checkout' %}" id="pos-pay" class="mt-3 flex flex-col gap-3">{% csrf_token %}
+      <div class="grid grid-cols-3 gap-1 rounded-xs bg-stone p-1 text-[13px]">
+        {% for k, label in pay_methods %}<label class="cursor-pointer rounded-xs py-1.5 text-center has-[:checked]:bg-white has-[:checked]:font-semibold has-[:checked]:shadow-sm">
+          <input type="radio" name="method" value="{{ k }}" x-model="method" class="sr-only" {% if forloop.first %}checked{% endif %}>{{ label }}</label>{% endfor %}
+      </div>
+      <div x-show="method === 'cash'" class="grid grid-cols-2 gap-3 text-[13px]">
+        <label class="flex flex-col gap-1"><span class="text-mut">Khách đưa</span><input name="cash_given" x-model="given" inputmode="numeric" class="input h-9 text-[13px]" placeholder="{{ quote.total|floatformat:0 }}"></label>
+        <div class="flex flex-col gap-1"><span class="text-mut">Tiền thừa</span>
+          <span class="flex h-9 items-center font-semibold" x-text="(() => { const g = parseInt((given || '').replace(/\D/g, '')) || 0; const c = g - {{ quote.total|floatformat:0 }}; return c >= 0 ? new Intl.NumberFormat('vi-VN').format(c) + 'đ' : '—' })()">—</span></div>
+      </div>
+      <label class="flex items-center gap-2 text-[13px]"><input type="checkbox" name="need_invoice" value="1" x-model="vat" class="checkbox"> Xuất hóa đơn VAT</label>
+      <div x-show="vat" x-cloak class="flex flex-col gap-2">
+        <input name="invoice_name" placeholder="Tên công ty" class="input h-9 text-[13px]"><input name="invoice_tax_code" placeholder="Mã số thuế" class="input h-9 text-[13px]"><input name="invoice_email" type="email" placeholder="Email nhận hóa đơn" class="input h-9 text-[13px]">
+      </div>
+      <div class="grid grid-cols-[auto_1fr] gap-2">
+        <button type="button" hx-post="{% url 'staff_orders:pos_cart' %}" hx-vals='{"op": "hold"}' hx-target="#pos-cart" hx-swap="outerHTML" class="btn btn-outline h-11 px-4" {% if not lines %}disabled{% endif %}>Lưu tạm</button>
+        <button name="print" value="1" class="btn btn-primary h-11" {% if not lines %}disabled{% endif %}>Hoàn tất và in hóa đơn (F9)</button>
+      </div>
+    </form>
+  </div>
+</div>

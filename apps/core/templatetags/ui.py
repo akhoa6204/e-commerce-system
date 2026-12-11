@@ -86,3 +86,35 @@ def split_csv(value):
 def split_rows(value, sep=";"):
     """'a|b;c|d' -> [['a','b'], ['c','d']] để viết dữ liệu tĩnh ngắn gọn trong template."""
     return [row.split("|") for row in str(value).split(sep) if row]
+
+
+@register.filter
+def short_vnd(value):
+    """Số tiền rút gọn cho trục biểu đồ, thẻ số liệu: 35tr, 1,2 tỷ, 800k."""
+    try:
+        v = float(value or 0)
+    except (TypeError, ValueError):
+        return value
+    if v >= 1_000_000_000:
+        return f"{v / 1_000_000_000:.1f}".rstrip("0").rstrip(".").replace(".", ",") + " tỷ"
+    if v >= 1_000_000:
+        return f"{v / 1_000_000:.1f}".rstrip("0").rstrip(".").replace(".", ",") + "tr"
+    if v >= 1000:
+        return f"{v / 1000:.0f}k"
+    return f"{v:.0f}"
+
+
+@register.filter
+def ago(value):
+    """Khoảng thời gian đã qua bằng tiếng Việt: 42 phút, 3 giờ, 2 ngày."""
+    from django.utils import timezone
+
+    if not value:
+        return ""
+    secs = max(0, int((timezone.now() - value).total_seconds()))
+    if secs < 60:
+        return "vừa xong"
+    for size, unit in ((86400, "ngày"), (3600, "giờ"), (60, "phút")):
+        if secs >= size:
+            return f"{secs // size} {unit}"
+    return ""

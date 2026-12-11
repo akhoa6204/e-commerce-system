@@ -1,0 +1,60 @@
+{% extends "layouts/staff.html" %}
+{% block title %}Đơn hàng{% endblock %}
+{% block content %}
+<c-staff.page_header title="Đơn hàng" crumb="Bán hàng">
+  <c-button variant="secondary" href="{% url 'staff_orders:export' %}{% qs %}">Xuất Excel</c-button>
+  <c-button href="{% url 'staff_orders:pos' %}" icon="plus">Tạo đơn tại quầy</c-button>
+</c-staff.page_header>
+
+<c-staff.tabs :items="tabs" :current="status" />
+<form class="mb-4 flex flex-wrap items-center gap-2" x-data @change="$el.requestSubmit()">
+  {% if status %}<input type="hidden" name="status" value="{{ status }}">{% endif %}
+  <input type="search" name="q" value="{{ params.q }}" placeholder="Mã đơn, tên hoặc số điện thoại khách" class="input h-9 w-full max-w-[300px] text-sm">
+  <span class="flex items-center gap-1.5 text-sm"><input type="date" name="tu" value="{{ params.tu }}" class="input h-9 w-[150px] text-sm" aria-label="Từ ngày"> – <input type="date" name="den" value="{{ params.den }}" class="input h-9 w-[150px] text-sm" aria-label="Đến ngày"></span>
+  <select name="tt" class="input h-9 w-auto text-sm">{% for k, l in payment_filters %}<option value="{{ k }}" {% if params.tt == k %}selected{% endif %}>{{ l }}</option>{% endfor %}</select>
+  <select name="vat" class="input h-9 w-auto text-sm">{% for k, l in vat_filters %}<option value="{{ k }}" {% if params.vat == k %}selected{% endif %}>{{ l }}</option>{% endfor %}</select>
+  <select name="kenh" class="input h-9 w-auto text-sm">{% for k, l in channel_filters %}<option value="{{ k }}" {% if params.kenh == k %}selected{% endif %}>{{ l }}</option>{% endfor %}</select>
+  {% if has_filters %}<a href="?{% if status %}status={{ status }}{% endif %}" class="text-[13px] text-mut underline hover:text-ink">Xoá bộ lọc</a>{% endif %}
+</form>
+
+<form method="post" action="{% url 'staff_orders:bulk' %}" class="card overflow-hidden" x-data="{ picked: [] }">{% csrf_token %}
+  <input type="hidden" name="next" value="{{ request.get_full_path }}">
+  <div x-show="picked.length" x-cloak class="flex flex-wrap items-center gap-3 border-b border-line bg-stone px-4 py-2.5 text-sm">
+    <b x-text="'Đã chọn ' + picked.length + ' đơn'"></b>
+    <button name="action" value="confirm" class="btn btn-primary h-8 px-3 text-[13px]">Xác nhận đơn</button>
+    <button name="action" value="print" class="btn btn-outline h-8 bg-white px-3 text-[13px]">In phiếu giao hàng</button>
+    <button name="action" value="export" class="btn btn-outline h-8 bg-white px-3 text-[13px]">Xuất Excel</button>
+  </div>
+  <div class="overflow-x-auto">
+  <table class="table">
+    <thead><tr>
+      <th class="w-10"><input type="checkbox" class="checkbox" aria-label="Chọn tất cả" @change="picked = $event.target.checked ? [...$root.querySelectorAll('input[name=codes]')].map(i => i.value) : []"></th>
+      <th>Mã đơn</th><th>Khách hàng</th><th>Ngày đặt</th><th>Sản phẩm</th><th class="text-right">Tổng tiền</th><th>Thanh toán</th><th>Hóa đơn</th><th>Trạng thái</th><th></th>
+    </tr></thead>
+    <tbody>
+      {% for o in page %}
+      <tr>
+        <td><input type="checkbox" name="codes" value="{{ o.code }}" class="checkbox" x-model="picked" aria-label="Chọn {{ o.code }}"></td>
+        <td><a href="{% url 'staff_orders:detail' o.code %}" class="font-semibold hover:underline">{{ o.code }}</a>{% if o.channel == "pos" %}<div class="text-[11px] text-mut">Tại quầy</div>{% endif %}</td>
+        <td><div>{{ o.full_name }}</div><div class="text-xs text-mut">{{ o.phone }}</div></td>
+        <td class="whitespace-nowrap text-mut">{{ o.created_at|date:"d/m H:i" }}</td>
+        <td class="max-w-[220px]">{% with first=o.items.all.0 n=o.items.all|length %}<div class="truncate">{{ first.product_name }}</div>{% if n > 1 %}<div class="text-xs text-mut">+{{ n|add:"-1" }} sản phẩm khác</div>{% endif %}{% endwith %}</td>
+        <td class="text-right font-medium whitespace-nowrap">{{ o.total|vnd }}</td>
+        <td class="whitespace-nowrap"><div>{{ o.payment_short }}</div>
+          {% if o.payment_method == "bank" %}<div class="text-xs {% if o.payment_status == 'paid' %}text-ok{% elif o.status != 'cancelled' %}text-warn{% else %}text-mut{% endif %}">{% if o.payment_status == "paid" %}Đã nhận{% elif o.payment_status == "refunded" %}Đã hoàn{% else %}Chờ đối soát{% endif %}</div>{% endif %}</td>
+        <td>{% if o.need_invoice %}<c-badge :tone="o.invoice_issued_at|yesno:'ok,outline'">VAT</c-badge>{% endif %}</td>
+        <td><c-badge :tone="o.status_tone">{{ o.get_status_display }}</c-badge></td>
+        <td><a href="{% url 'staff_orders:detail' o.code %}" class="px-2 text-mut hover:text-ink" aria-label="Chi tiết">⋯</a></td>
+      </tr>
+      {% empty %}
+      <tr><td colspan="10"><c-empty icon="receipt" title="Không có đơn hàng phù hợp" text="Thử bỏ bớt bộ lọc." /></td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  </div>
+  <div class="flex flex-wrap items-center justify-between gap-3 border-t border-line px-4 py-3 text-[13px] text-mut">
+    <span>{% if page.paginator.count %}Hiển thị {{ page.start_index }}–{{ page.end_index }} trong {{ page.paginator.count }} đơn{% endif %}</span>
+    <c-pagination :page="page" />
+  </div>
+</form>
+{% endblock %}
