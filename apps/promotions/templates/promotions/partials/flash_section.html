@@ -1,0 +1,28 @@
+<section class="mt-16" id="{{ s.promo.slug }}">
+  <div class="mb-6 flex flex-wrap items-end justify-between gap-4">
+    <div>
+      <div class="text-[13px] font-semibold text-brand">{{ s.promo.tag|default:s.promo.eyebrow }} · {% if s.upcoming %}bắt đầu sau{% else %}kết thúc sau{% endif %}</div>
+      <h2 class="mt-1 text-[26px] font-semibold tracking-tight">{{ s.promo.title }}</h2>
+    </div>
+    <div class="flex items-center gap-4">
+      {% if s.upcoming %}{% include "promotions/partials/countdown.html" with target=s.promo.starts_at %}
+      {% elif s.promo.ends_at %}{% include "promotions/partials/countdown.html" with target=s.promo.ends_at %}{% endif %}
+      <a href="{{ s.promo.get_absolute_url }}" class="text-sm underline underline-offset-4">Xem tất cả</a>
+    </div>
+  </div>
+  <div class="grid grid-cols-2 gap-x-4 gap-y-10 lg:grid-cols-4">
+    {% for row in s.rows %}
+    <a href="{{ row.variant.get_absolute_url }}" class="group flex flex-col gap-2">
+      <div class="relative flex h-[260px] items-center justify-center overflow-hidden rounded-card bg-stone">
+        <span class="absolute top-3 left-3 rounded-xs bg-white px-2 py-1 text-xs">{{ s.promo.tag|default:"Giá sốc" }}</span>
+        {% if row.product.card_image %}<img src="{{ row.product.card_image.url }}" alt="{{ row.product.name }}" class="max-h-[200px] max-w-[75%] object-contain transition-transform group-hover:scale-[1.03]" loading="lazy">
+        {% else %}<c-shop.illustration :kind="row.product.category.illustration" />{% endif %}
+      </div>
+      <div class="text-[15px] font-semibold group-hover:underline">{{ row.product.name }}</div>
+      {% if row.product.subtitle %}<div class="text-[13px] text-mut">{{ row.product.subtitle }}</div>{% endif %}
+      <c-shop.price :price="row.price" :compare="row.compare" />
+      <div class="text-xs text-mut">{% if s.upcoming %}Giá khi mở bán · {% endif %}Tiết kiệm {{ row.saved|vnd }}</div>
+    </a>
+    {% endfor %}
+  </div>
+</section>

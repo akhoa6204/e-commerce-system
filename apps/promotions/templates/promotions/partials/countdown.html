@@ -1,0 +1,9 @@
+{# Đếm ngược tới thời điểm target (ISO) #}
+<div class="flex items-center gap-1.5" x-data="{ left: 0, tick() { this.left = Math.max(0, Math.floor((new Date('{{ target|date:'c' }}') - new Date()) / 1000)) } }"
+     x-init="tick(); setInterval(() => tick(), 1000)">
+  <template x-for="[v, label] in [[Math.floor(left / 3600), 'giờ'], [Math.floor(left % 3600 / 60), 'phút'], [left % 60, 'giây']]" :key="label">
+    <span class="flex size-11 flex-col items-center justify-center rounded-xs bg-ink text-[17px] leading-none font-semibold text-white">
+      <span x-text="String(v).padStart(2, '0')"></span><span class="mt-0.5 text-[9px] font-normal opacity-75" x-text="label"></span>
+    </span>
+  </template>
+</div>

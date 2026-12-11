@@ -24,10 +24,11 @@ class Category(models.Model):
     order = models.PositiveIntegerField("Thứ tự", default=0)
     show_in_menu = models.BooleanField("Hiện trên menu", default=True)
     option_label = models.CharField("Tên gọi phiên bản", max_length=40, default="Phiên bản", help_text="Ví dụ: Phiên bản, Cấu hình, Kích thước")
-    illustration = models.CharField("Hình minh hoạ", max_length=20, default="phone", choices=[
+    ILLUSTRATIONS = [
         ("phone", "Điện thoại"), ("laptop", "Laptop"), ("monitor", "Màn hình"), ("tablet", "Máy tính bảng"),
         ("headphone", "Tai nghe"), ("watch", "Đồng hồ"), ("mouse", "Chuột, bàn phím"), ("charger", "Sạc, cáp"),
-    ])
+    ]
+    illustration = models.CharField("Hình minh hoạ", max_length=20, default="phone", choices=ILLUSTRATIONS)
     is_active = models.BooleanField("Đang hiển thị", default=True)
     # Mẫu thông số: [{"group": "Màn hình", "fields": [{"name": "Kích thước", "filter": false}, ...]}, ...]
     spec_template = models.JSONField("Mẫu thông số kỹ thuật", default=list, blank=True)

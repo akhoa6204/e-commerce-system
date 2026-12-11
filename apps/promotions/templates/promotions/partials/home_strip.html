@@ -1,0 +1,11 @@
+{# Dải ưu đãi dưới hero: cố định 4 ô, còn lại gom vào "+N ưu đãi khác" #}
+<div class="grid rounded-card border border-line text-sm sm:grid-cols-2 lg:grid-cols-4">
+  {% for promo in home_strip %}
+  <a href="{{ promo.url }}" class="relative flex flex-col gap-1 border-line p-5 hover:bg-stone/60 max-lg:border-b {% if not forloop.last %}lg:border-r{% endif %}">
+    <b class="font-semibold">{{ promo.eyebrow|default:promo.title }}</b>
+    <span class="text-mut">{{ promo.perk_text|default:promo.description|truncatechars:48 }}</span>
+    {% if forloop.last and home_strip_more %}<span class="absolute top-5 right-5 text-xs text-mut">+{{ home_strip_more }} ưu đãi khác</span>{% endif %}
+  </a>
+  {% endfor %}
+</div>
+{% if home_strip_more %}<div class="mt-2 text-right text-[13px]"><a href="{% url 'promotions:index' %}" class="text-mut underline hover:text-ink">Xem tất cả {{ home_strip|length|add:home_strip_more }} ưu đãi</a></div>{% endif %}

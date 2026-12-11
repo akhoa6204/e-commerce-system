@@ -1,0 +1,40 @@
+{% extends "layouts/shop.html" %}
+{% block title %}{{ promo.title }}{% endblock %}
+{% block content %}
+<c-breadcrumbs :items="crumbs" />
+<div class="mt-4"><c-promo.banner :promo="promo" variant="wide" /></div>
+<div class="mt-10 grid gap-10 lg:grid-cols-[1fr_360px]">
+  <div>
+    <h1 class="text-[30px] font-semibold tracking-tight">{{ promo.title }}</h1>
+    {% if promo.description %}<p class="mt-2 text-[15px] text-ink-2">{{ promo.description }}</p>{% endif %}
+    <dl class="mt-6 grid gap-x-8 gap-y-4 text-sm sm:grid-cols-2">
+      <div><dt class="text-mut">Ưu đãi</dt><dd class="mt-1 font-semibold">{% if promo.kind == "info" %}{{ promo.perk_text|default:promo.title }}{% else %}{{ promo.discount_text }}{% endif %}</dd></div>
+      <div><dt class="text-mut">Cách áp dụng</dt><dd class="mt-1">{% if promo.kind == "coupon" %}Nhập mã <b>{{ promo.code }}</b> ở giỏ hàng{% elif promo.kind == "info" %}Áp dụng tại cửa hàng{% else %}Tự động giảm trong giỏ hàng{% endif %}</dd></div>
+      <div><dt class="text-mut">Điều kiện</dt><dd class="mt-1">{{ promo.condition_text }}</dd></div>
+      <div><dt class="text-mut">Đối tượng</dt><dd class="mt-1">{{ promo.get_audience_display }}</dd></div>
+      <div><dt class="text-mut">Thời gian</dt><dd class="mt-1">{% if promo.starts_at %}{{ promo.starts_at|date:"d/m/Y" }}{% else %}Đang diễn ra{% endif %} – {% if promo.ends_at %}{{ promo.ends_at|date:"d/m/Y" }}{% else %}không thời hạn{% endif %}</dd></div>
+      {% if not promo.stackable %}<div><dt class="text-mut">Lưu ý</dt><dd class="mt-1">Không cộng dồn với khuyến mãi tự động khác</dd></div>{% endif %}
+    </dl>
+  </div>
+  {% if promo.kind == "coupon" %}
+  <aside class="h-max rounded-xs border border-line p-6">
+    <div class="text-sm text-mut">Mã giảm giá</div>
+    <div class="mt-2 flex items-center justify-between gap-3 rounded-xs border border-dashed border-line-3 px-4 py-3" x-data="{ copied: false }">
+      <b class="text-xl tracking-wide">{{ promo.code }}</b>
+      <button type="button" class="text-sm underline" @click="navigator.clipboard.writeText('{{ promo.code }}'); copied = true; setTimeout(() => copied = false, 1500)" x-text="copied ? 'Đã chép' : 'Sao chép'">Sao chép</button>
+    </div>
+    <div class="mt-4">{% with promo=promo %}{% if saved %}{% include "promotions/partials/saved_button.html" %}{% else %}{% include "promotions/partials/save_button.html" %}{% endif %}{% endwith %}</div>
+  </aside>
+  {% endif %}
+</div>
+
+{% if flash_rows %}
+  <section class="mt-14"><h2 class="mb-6 text-[26px] font-semibold tracking-tight">Sản phẩm giá sốc</h2>
+    <div class="grid grid-cols-2 gap-x-4 gap-y-10 lg:grid-cols-4">{% for row in flash_rows %}<c-shop.product_card :product="row.product" />{% endfor %}</div></section>
+{% elif products and promo.kind != "info" %}
+<section class="mt-14 border-t border-line pt-12">
+  <c-shop.section_head title="Sản phẩm áp dụng" />
+  <div class="grid grid-cols-2 gap-x-4 gap-y-10 lg:grid-cols-4">{% for p in products %}<c-shop.product_card :product="p" />{% endfor %}</div>
+</section>
+{% endif %}
+{% endblock %}

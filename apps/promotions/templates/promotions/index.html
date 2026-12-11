@@ -1,0 +1,36 @@
+{% extends "layouts/shop.html" %}
+{% block title %}Khuyến mãi{% endblock %}
+{% block content %}
+<c-breadcrumbs :items="crumbs" />
+<div class="mt-2 flex flex-wrap items-end justify-between gap-4">
+  <div>
+    <h1 class="text-[34px] font-semibold tracking-tight">Khuyến mãi</h1>
+    <p class="mt-1 text-[15px] text-mut">{{ running_count }} chương trình đang diễn ra · cập nhật {{ now|date:"d/m/Y" }}</p>
+  </div>
+</div>
+<nav class="mt-6 flex flex-wrap gap-2">
+  {% for key, label in chips %}<a href="{% if key %}?loai={{ key }}{% else %}?{% endif %}" class="chip {% if key == current %}chip-active{% endif %}">{{ label }}</a>{% endfor %}
+</nav>
+
+{% if coupons %}
+<section class="mt-12">
+  <div class="mb-6 flex items-end justify-between"><h2 class="text-[26px] font-semibold tracking-tight">Mã giảm giá</h2>
+    {% if user.is_authenticated %}<a href="{% url 'cart:detail' %}" class="text-sm underline underline-offset-4">Mã của tôi ({{ saved_count }})</a>{% endif %}</div>
+  <div class="grid gap-4 md:grid-cols-2 xl:grid-cols-3">{% for promo in coupons %}{% include "promotions/partials/coupon_card.html" %}{% endfor %}</div>
+  <p class="mt-4 text-xs text-mut">Mã đã lưu tự hiện ở giỏ hàng. Mỗi đơn dùng tối đa một mã giảm giá, cộng được với ưu đãi tự động.</p>
+</section>
+{% endif %}
+
+{% if programs %}
+<section class="mt-16">
+  <div class="mb-6"><h2 class="text-[26px] font-semibold tracking-tight">{% if current == "sap-dien-ra" %}Sắp diễn ra{% else %}Chương trình đang diễn ra{% endif %}</h2></div>
+  <div class="grid gap-4 lg:grid-cols-2">{% for promo in programs %}<c-promo.banner :promo="promo" />{% endfor %}</div>
+</section>
+{% endif %}
+
+{% for s in flash_sections %}{% include "promotions/partials/flash_section.html" %}{% endfor %}
+
+{% if not coupons and not programs and not flash_sections %}
+<c-empty icon="gift" title="Chưa có chương trình phù hợp" text="Hãy quay lại sau, chúng tôi cập nhật ưu đãi mỗi tuần." class="mt-10" />
+{% endif %}
+{% endblock %}

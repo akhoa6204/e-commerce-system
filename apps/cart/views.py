@@ -22,7 +22,18 @@ def _context(request):
         "summary": summary,
         "quote": q,
         "all_selected": all(i.selected for i in items if i.available),
+        **_promo_context(request, q),
     }
+
+
+def _promo_context(request, q):
+    """Mã đã lưu và gợi ý khuyến mãi ở giỏ hàng (nếu cài app promotions)."""
+    try:
+        from apps.promotions.services import cart_hint, saved_coupons
+    except ImportError:
+        return {}
+    user = request.user if request.user.is_authenticated else None
+    return {"saved_coupons": saved_coupons(user) if user else [], "cart_hint": cart_hint(q, user)}
 
 
 def _render(request):

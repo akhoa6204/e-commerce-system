@@ -6,13 +6,12 @@
 
 {# 1. Banner đầu trang: lấy từ vị trí khuyến mãi nếu có, không thì dùng sản phẩm nổi bật #}
 <section class="container-page pt-7">
-  {% if home_hero %}
-    {% include "promotions/partials/home_hero.html" %}
-  {% else %}
   <div class="grid gap-4 md:grid-cols-2">
+    {% if home_hero %}{% include "promotions/partials/home_hero.html" %}{% endif %}
     {% for p in hero %}
       {% with v=p.card_variant %}
-      {% if forloop.first %}
+      {% if home_hero and forloop.counter > 2 %}
+      {% elif forloop.first and not home_hero %}
       <a href="{{ p.get_absolute_url }}" class="relative flex min-h-[420px] flex-col justify-between overflow-hidden rounded-card bg-[#E6E9ED] p-8 md:row-span-2 md:min-h-[540px] md:p-11">
         <div class="relative z-10">
           <div class="text-[13px] text-[#4A5563]">{{ p.category.name }} · Nổi bật</div>
@@ -39,20 +38,19 @@
       {% endwith %}
     {% endfor %}
   </div>
-  {% endif %}
 </section>
 
 {# 2. Dịch vụ nổi bật #}
 <section class="container-page mt-6">
+  {% if home_strip %}{% include "promotions/partials/home_strip.html" %}{% else %}
   <div class="grid rounded-card border border-line text-sm sm:grid-cols-2 lg:grid-cols-4">
     <div class="flex flex-col gap-1 border-line p-5 max-lg:border-b lg:border-r"><b class="font-semibold">Thu cũ đổi mới</b><span class="text-mut">Trợ giá đến 2.000.000đ</span></div>
     <div class="flex flex-col gap-1 border-line p-5 max-lg:border-b lg:border-r"><b class="font-semibold">Trả góp 0%</b><span class="text-mut">Qua thẻ tín dụng, kỳ hạn 6–12 tháng</span></div>
     <div class="flex flex-col gap-1 border-line p-5 max-sm:border-b lg:border-r"><b class="font-semibold">Học sinh, sinh viên</b><span class="text-mut">Giảm thêm 5% laptop, máy tính bảng</span></div>
     <div class="flex flex-col gap-1 p-5"><b class="font-semibold">Giao nhanh 2 giờ</b><span class="text-mut">Nội thành TP.HCM và Hà Nội</span></div>
   </div>
+  {% endif %}
 </section>
-
-{% if home_strip %}{% include "promotions/partials/home_strip.html" %}{% endif %}
 
 {# 3. Danh mục #}
 <section class="container-page mt-16">

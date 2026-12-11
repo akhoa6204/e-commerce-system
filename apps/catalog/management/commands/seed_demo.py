@@ -3,6 +3,7 @@ from pathlib import Path
 
 from django.conf import settings
 from django.core.files import File
+from django.apps import apps
 from django.core.management.base import BaseCommand
 from django.db import transaction
 
@@ -17,6 +18,7 @@ class Command(BaseCommand):
 
     def add_arguments(self, parser):
         parser.add_argument("--no-images", action="store_true", help="Không tải ảnh mẫu (nhanh hơn khi dùng Cloudinary)")
+        parser.add_argument("--no-promotions", action="store_true", help="Không tạo khuyến mãi mẫu")
 
     def _image(self, product, rel, variant=None, order=0):
         path = SEED_MEDIA / rel
@@ -75,3 +77,9 @@ class Command(BaseCommand):
             created += 1
         if opts["verbosity"]:
             self.stdout.write(self.style.SUCCESS(f"Đã tạo {created} sản phẩm mẫu ({Product.objects.count()} tổng)."))
+        if not opts.get("no_promotions") and apps.is_installed("apps.promotions"):
+            from apps.promotions.seed import seed_promotions
+
+            n = seed_promotions()
+            if opts["verbosity"] and n:
+                self.stdout.write(self.style.SUCCESS(f"Đã tạo {n} chương trình khuyến mãi mẫu."))
