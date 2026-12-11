@@ -123,6 +123,8 @@ def product_edit(request, pk=None):
                     editing.remember_old_slug(product, old_slug)
             except editing.VariantError as e:
                 error = str(e)
+                if not pk:  # giao dịch đã rollback: sản phẩm mới chưa được tạo
+                    product.pk = product.id = None
             else:
                 messages.success(request, f"Đã lưu {product.name}.")
                 return redirect("staff_catalog:product_edit", pk=product.pk)
