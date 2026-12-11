@@ -1,0 +1,196 @@
+{% extends "layouts/staff.html" %}
+{% block title %}{% if product.pk %}{{ product.name }}{% else %}Thêm sản phẩm{% endif %}{% endblock %}
+{% block content %}
+<c-staff.page_header title="{% if product.pk %}{{ product.name }}{% else %}Thêm sản phẩm{% endif %}" crumb="Sản phẩm" crumb_url="{% url 'staff_catalog:products' %}">
+  {% if product.pk %}<span class="text-[13px] text-mut">Đã lưu lúc {{ product.updated_at|date:"H:i d/m" }}</span>{% endif %}
+  <c-button variant="secondary" href="{{ request.path }}">Huỷ thay đổi</c-button>
+  <c-button type="submit" form="product-form">Lưu</c-button>
+</c-staff.page_header>
+
+<form id="product-form" method="post" enctype="multipart/form-data" class="grid items-start gap-5 xl:grid-cols-[1fr_320px]">{% csrf_token %}
+  <div class="flex min-w-0 flex-col gap-5">
+    {# Thông tin chung #}
+    <section class="card">
+      <div class="card-head"><h2 class="card-title">Thông tin chung</h2></div>
+      <div class="card-body flex flex-col gap-4">
+        <c-form.field :field="form.name" />
+        <div class="grid gap-4 sm:grid-cols-3">
+          <div>
+            <label class="label" for="{{ form.category.id_for_label }}">Danh mục <span class="text-brand">*</span></label>
+            <select name="category" id="{{ form.category.id_for_label }}" class="input pr-8" required
+                    hx-get="{% url 'staff_catalog:product_category_fields' %}" hx-target="#category-fields" hx-include="this" hx-vals='{"product": "{{ product.pk|default:'' }}"}'>
+              {% for value, label in form.category.field.choices %}<option value="{{ value }}" {% if value|stringformat:'s' == form.category.value|stringformat:'s' %}selected{% endif %}>{{ label }}</option>{% endfor %}
+            </select>
+            {% if form.category.errors %}<p class="mt-1.5 text-xs text-brand">{{ form.category.errors|first }}</p>{% endif %}
+          </div>
+          <c-form.field :field="form.brand" />
+          <c-form.field :field="form.code" hint="Dùng làm tiền tố SKU" />
+        </div>
+        <div class="grid gap-4 sm:grid-cols-2">
+          <c-form.field :field="form.subtitle" />
+          <c-form.field :field="form.warranty" />
+        </div>
+        <div>
+          <span class="label">Mô tả sản phẩm</span>
+          <c-staff.rich_editor name="description" :value="form.description.value" height="min-h-40" placeholder="Giới thiệu điểm nổi bật của sản phẩm…" />
+        </div>
+        <c-form.field :field="form.perks" hint="Mỗi dòng một ưu đãi, hiện dưới giá ở trang chi tiết." />
+      </div>
+    </section>
+
+    {# Hình ảnh #}
+    <section class="card" x-data="imageGallery({{ images_json }})">
+      <div class="card-head"><h2 class="card-title">Hình ảnh</h2><span class="text-[13px] text-mut" x-text="images.filter(i => !i.remove).length + previews.length + ' ảnh'"></span></div>
+      <div class="card-body">
+        <input type="hidden" name="image_order" :value="order">
+        <div class="grid grid-cols-3 gap-3 sm:grid-cols-4 lg:grid-cols-6">
+          {% for img in images %}
+          <div class="group relative" draggable="true" @dragstart="drag(images.findIndex(i => i.id === {{ img.pk }}))" @dragover.prevent @drop="move(images, images.findIndex(i => i.id === {{ img.pk }}))"
+               :style="'order:' + images.findIndex(i => i.id === {{ img.pk }})" :class="images.find(i => i.id === {{ img.pk }}).remove && 'opacity-40'">
+            <div class="relative flex aspect-square cursor-grab items-center justify-center overflow-hidden rounded-xs bg-stone">
+              <img src="{{ img.image.url }}" alt="" class="max-h-[85%] max-w-[85%] object-contain">
+              <span x-show="images.findIndex(i => i.id === {{ img.pk }}) === 0" class="absolute bottom-1.5 left-1.5 rounded-xs bg-white px-1.5 text-[11px] leading-5">Ảnh chính</span>
+              <label class="absolute top-1.5 right-1.5 flex size-6 cursor-pointer items-center justify-center rounded-full bg-white/90 text-mut opacity-0 group-hover:opacity-100 hover:text-brand" title="Xoá ảnh">
+                <input type="checkbox" name="img-{{ img.pk }}-remove" class="sr-only" @change="images.find(i => i.id === {{ img.pk }}).remove = $event.target.checked"><c-icon name="x" class="size-3.5" />
+              </label>
+            </div>
+            <select name="img-{{ img.pk }}-variant" class="mt-1.5 h-7 w-full rounded-xs border border-line bg-white px-1 text-[11px]" aria-label="Gán ảnh cho màu">
+              <option value="">Mọi màu</option>
+              {% for v in variant_choices %}<option value="{{ v.pk }}" {% if img.variant_id == v.pk %}selected{% endif %}>{{ v.option.name }} · {{ v.color }}</option>{% endfor %}
+            </select>
+          </div>
+          {% endfor %}
+          <template x-for="src in previews" :key="src"><div style="order:900" class="flex aspect-square items-center justify-center overflow-hidden rounded-xs border border-dashed border-ink bg-stone"><img :src="src" alt="" class="max-h-[85%] max-w-[85%] object-contain"></div></template>
+          <label style="order:999" class="flex aspect-square cursor-pointer flex-col items-center justify-center gap-1 rounded-xs border border-dashed border-line-2 text-xs text-mut hover:border-ink hover:text-ink">
+            <span class="text-xl">+</span>Tải ảnh
+            <input type="file" name="new_images" multiple accept="image/*" class="sr-only" @change="pick">
+          </label>
+        </div>
+        <p class="mt-3 text-xs text-mut">Kéo để sắp xếp, ảnh đầu tiên là ảnh chính. Ảnh vuông, nền sáng, tối thiểu 1000 × 1000 px, tối đa 5MB. Gán ảnh cho từng màu để khách chọn màu thấy đúng ảnh.</p>
+      </div>
+    </section>
+
+    {# Phiên bản và màu sắc #}
+    <section class="card" x-data="variantEditor({{ variants_json }})">
+      <input type="hidden" name="variants" :value="json">
+      <div class="card-head"><h2 class="card-title">{{ category.option_label|default:"Phiên bản" }} và màu sắc</h2>
+        <span class="text-[13px] text-mut" x-text="options.length + ' {{ category.option_label|default:'phiên bản'|lower }} · ' + variantCount + ' biến thể · tồn ' + totalStock"></span></div>
+      <div class="card-body flex flex-col gap-4">
+        <p class="text-[13px] text-mut">Mỗi {{ category.option_label|default:"phiên bản"|lower }} có danh sách màu riêng với giá, tồn kho và SKU riêng. Ô tồn kho đỏ là còn dưới 3 sản phẩm. Chấm tròn đánh dấu biến thể hiển thị mặc định. Để trống SKU thì hệ thống tự tạo.</p>
+        <template x-for="(o, i) in options" :key="i">
+          <div class="rounded-xs border border-line" :draggable="grab === i" @dragstart="drag(i)" @dragend="grab = null" @dragover.prevent @drop="move(options, i)">
+            <div class="flex flex-wrap items-center justify-between gap-3 border-b border-line bg-[#FCFCFB] px-4 py-3">
+              <span class="flex items-center gap-2.5">
+                <span class="cursor-grab text-faint" title="Kéo để sắp xếp" @mousedown="grab = i" @mouseup="grab = null"><c-icon name="grip" class="size-4" /></span>
+                <template x-if="renaming === i || !o.name"><input x-model="o.name" class="input h-8 w-40 text-sm font-semibold" placeholder="VD: 256GB" @keydown.enter.prevent="renaming = null" @blur="o.name && (renaming = null)"></template>
+                <template x-if="renaming !== i && o.name"><b class="text-[15px] font-semibold" x-text="o.name"></b></template>
+                <span class="text-xs text-mut" x-text="o.colors.length + ' màu · tồn ' + optionStock(o)"></span>
+              </span>
+              <span class="flex items-center gap-3 text-[13px] text-mut">
+                <button type="button" class="hover:text-ink" @click="renaming = i">Đổi tên</button>
+                <button type="button" class="hover:text-ink" @click="copyOption(i)">Sao chép</button>
+                <button type="button" class="text-brand hover:underline" @click="removeOption(i)">Xoá</button>
+              </span>
+            </div>
+            <div class="overflow-x-auto px-4 pb-3">
+              <div class="grid min-w-[640px] grid-cols-[1.5fr_1fr_1fr_0.6fr_1.3fr_24px] gap-2 pt-3 pb-1.5 text-xs text-mut"><span>Màu</span><span>Giá bán</span><span>Giá gốc</span><span>Tồn kho</span><span>SKU</span><span></span></div>
+              <template x-for="(c, j) in o.colors" :key="j">
+                <div class="grid min-w-[640px] grid-cols-[1.5fr_1fr_1fr_0.6fr_1.3fr_24px] items-center gap-2 py-1">
+                  <span class="flex items-center gap-2">
+                    <input type="radio" class="accent-ink" :checked="c.is_default" @change="setDefault(c)" title="Biến thể mặc định" aria-label="Biến thể mặc định">
+                    <input type="color" x-model="c.hex" class="size-6 shrink-0 cursor-pointer rounded-full border border-line-2 bg-transparent p-0 [&::-webkit-color-swatch]:rounded-full [&::-webkit-color-swatch]:border-0 [&::-webkit-color-swatch-wrapper]:p-0" aria-label="Mã màu">
+                    <input x-model="c.color" class="input h-[34px] text-[13px]" placeholder="Tên màu">
+                  </span>
+                  <input :value="money(c.price)" @input="c.price = unmoney($event.target.value); $event.target.value = money(c.price)" inputmode="numeric" class="input h-[34px] text-[13px]" placeholder="0" aria-label="Giá bán">
+                  <input :value="money(c.compare)" @input="c.compare = unmoney($event.target.value); $event.target.value = money(c.compare)" inputmode="numeric" class="input h-[34px] text-[13px]" placeholder="—" aria-label="Giá gốc">
+                  <input type="number" min="0" x-model.number="c.stock" class="input h-[34px] text-[13px]" :class="c.stock < 3 && 'font-semibold text-brand'" aria-label="Tồn kho">
+                  <input x-model="c.sku" class="input h-[34px] font-mono text-[12px] uppercase" placeholder="Tự tạo" aria-label="SKU">
+                  <button type="button" class="text-faint hover:text-brand" @click="removeColor(o, j)" :disabled="o.colors.length === 1" aria-label="Xoá màu"><c-icon name="x" class="size-4" /></button>
+                </div>
+              </template>
+              <button type="button" class="mt-2 text-[13px] underline hover:text-ink" @click="addColor(o)">+ Thêm màu</button>
+            </div>
+          </div>
+        </template>
+        <div><button type="button" class="btn btn-secondary btn-sm" @click="addOption()"><c-icon name="plus" /> Thêm {{ category.option_label|default:"phiên bản"|lower }}</button></div>
+      </div>
+    </section>
+
+    {# Thông số kỹ thuật + nhu cầu: nạp lại theo danh mục #}
+    <div id="category-fields" class="flex flex-col gap-5">{% include "catalog/staff/partials/category_fields.html" %}</div>
+
+    {# SEO #}
+    <section class="card" x-data="{ slug: '{{ form.slug.value|default:''|escapejs }}', title: '{{ form.meta_title.value|default:''|escapejs }}', desc: '{{ form.meta_description.value|default:''|escapejs }}', name: '{{ form.name.value|default:''|escapejs }}' }">
+      <div class="card-head"><h2 class="card-title">Đường dẫn và hiển thị trên Google</h2></div>
+      <div class="card-body flex flex-col gap-4">
+        <div>
+          <label class="label" for="id_slug">Đường dẫn sản phẩm</label>
+          <div class="flex items-center gap-2">
+            <span class="flex h-10 min-w-0 flex-1 items-center rounded-xs border border-line-2 bg-white text-sm focus-within:border-ink {% if form.slug.errors %}border-brand{% endif %}">
+              <span class="shrink-0 pl-3 text-mut">pixelhouse.vn/{{ category.slug|default:"danh-muc" }}/</span>
+              <input id="id_slug" name="slug" x-model="slug" class="h-full min-w-0 flex-1 bg-transparent pr-3 outline-none" placeholder="tu-tao-tu-ten">
+            </span>
+            <button type="button" class="btn btn-secondary btn-sm h-10" @click="slug = ''">Tạo lại từ tên</button>
+          </div>
+          {% if form.slug.errors %}<p class="mt-1.5 text-xs text-brand">{{ form.slug.errors|first }}</p>{% else %}
+          <p class="mt-1.5 text-xs text-mut">Chữ thường không dấu, số và dấu gạch ngang. Để trống thì tạo từ tên sản phẩm.{% if product.pk %} Đổi đường dẫn thì link cũ vẫn tự chuyển hướng (301) về trang mới.{% endif %}</p>{% endif %}
+          {% if product.pk %}<p class="mt-1 text-xs text-mut">Link theo phiên bản và màu (tự sinh): <span class="font-mono">{{ product.get_absolute_url }}?phien-ban=…&amp;mau=…</span></p>{% endif %}
+        </div>
+        <div>
+          <label class="label flex justify-between" for="id_meta_title"><span>Tiêu đề trên Google</span><span x-text="title.length + ' / 60 ký tự'" :class="title.length > 60 && 'text-brand'"></span></label>
+          <input id="id_meta_title" name="meta_title" x-model="title" maxlength="60" class="input" placeholder="Để trống thì dùng tên sản phẩm">
+        </div>
+        <div>
+          <label class="label flex justify-between" for="id_meta_description"><span>Mô tả trên Google</span><span x-text="desc.length + ' / 160 ký tự'"></span></label>
+          <textarea id="id_meta_description" name="meta_description" x-model="desc" maxlength="160" rows="2" class="input h-auto py-2.5"></textarea>
+        </div>
+        <div class="rounded-xs bg-canvas p-4">
+          <div class="mb-2 text-xs text-mut">Xem trước khi khách tìm trên Google</div>
+          <div class="text-[13px] text-ink-2">pixelhouse.vn › {{ category.slug|default:"danh-muc" }} › <span x-text="slug || 'duong-dan'"></span></div>
+          <div class="mt-0.5 text-lg leading-snug text-[#1a0dab]" x-text="title || name || 'Tên sản phẩm'"></div>
+          <div class="mt-0.5 text-[13px] text-mut" x-text="desc || 'Mô tả ngắn giúp khách hiểu sản phẩm trước khi bấm vào.'"></div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <aside class="flex flex-col gap-5 xl:sticky xl:top-20">
+    <section class="card">
+      <div class="card-head"><h2 class="card-title">Trạng thái</h2></div>
+      <div class="card-body flex flex-col gap-2">
+        <c-toggle name="is_active" :checked="form.is_active.value" label="Đang bán" hint="Hiển thị trên cửa hàng" />
+        <c-toggle name="is_featured" :checked="form.is_featured.value" label="Nổi bật ở trang chủ" />
+        <c-toggle name="allow_preorder" :checked="form.allow_preorder.value" label="Cho phép đặt trước" hint="Khách vẫn đặt được khi hết hàng" />
+      </div>
+    </section>
+    <section class="card">
+      <div class="card-head"><h2 class="card-title">Nhãn</h2></div>
+      <div class="card-body flex flex-wrap gap-2">
+        {% for value, label in form.labels.field.choices %}
+        <label class="cursor-pointer"><input type="checkbox" name="labels" value="{{ value }}" class="peer sr-only" {% if value in form.labels.value %}checked{% endif %}><span class="chip peer-checked:border-ink peer-checked:bg-ink peer-checked:text-white">{{ label }}</span></label>
+        {% endfor %}
+      </div>
+    </section>
+    {% if product.pk %}
+    <section class="card">
+      <div class="card-head"><h2 class="card-title">Tổng quan</h2></div>
+      <dl class="card-body grid grid-cols-2 gap-y-3 text-sm">
+        <dt class="text-mut">{{ product.category.option_label }}</dt><dd class="text-right">{{ stats.n_options }} · {{ stats.n_variants }} biến thể</dd>
+        <dt class="text-mut">Tổng tồn kho</dt><dd class="text-right">{{ stats.total_stock|default:0 }}</dd>
+        <dt class="text-mut">Đã bán</dt><dd class="text-right">{{ product.sold_count|num }}</dd>
+        <dt class="text-mut">Đánh giá</dt><dd class="text-right">{% if product.rating_count %}{{ product.rating_avg|floatformat:1 }} · {{ product.rating_count }}{% else %}Chưa có{% endif %}</dd>
+      </dl>
+      <div class="border-t border-line px-5 py-3"><a href="{{ product.get_absolute_url }}" target="_blank" class="text-[13px] underline">Xem trên cửa hàng ↗</a></div>
+    </section>
+    <section class="card border-brand/30">
+      <div class="card-body">
+        <h2 class="text-sm font-semibold text-brand">Vùng nguy hiểm</h2>
+        <p class="mt-1 text-xs text-mut">Sản phẩm đã có đơn hàng sẽ được ẩn thay vì xoá.</p>
+        <button type="submit" form="delete-form" class="btn btn-danger btn-sm mt-3" x-data @click="if (!confirm('Xoá sản phẩm {{ product.name|escapejs }}?')) $event.preventDefault()">Xoá sản phẩm</button>
+      </div>
+    </section>
+    {% endif %}
+  </aside>
+</form>
+{% if product.pk %}<form id="delete-form" method="post" action="{% url 'staff_catalog:product_delete' product.pk %}">{% csrf_token %}</form>{% endif %}
+{% endblock %}

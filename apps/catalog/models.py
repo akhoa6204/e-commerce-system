@@ -70,6 +70,8 @@ class Brand(models.Model):
     name = models.CharField("Tên hãng", max_length=120)
     slug = models.SlugField("Đường dẫn", max_length=140, unique=True)
     origin = models.CharField("Xuất xứ", max_length=120, blank=True)
+    description = models.CharField("Mô tả ngắn", max_length=255, blank=True)
+    show_on_home = models.BooleanField("Hiện ở dải logo trang chủ", default=True)
     logo = models.ImageField("Logo", upload_to="brands/", blank=True)
     order = models.PositiveIntegerField("Thứ tự", default=0)
     is_active = models.BooleanField("Đang hiển thị", default=True)

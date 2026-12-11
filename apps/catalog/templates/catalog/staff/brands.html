@@ -1,0 +1,83 @@
+{% extends "layouts/staff.html" %}
+{% block title %}Hãng{% endblock %}
+{% block content %}
+<c-staff.page_header title="Hãng" crumb="Sản phẩm">
+  <c-button href="?them=1" icon="plus">Thêm hãng</c-button>
+</c-staff.page_header>
+
+<form class="mb-4 flex flex-wrap items-center gap-2" x-data @change="$el.requestSubmit()">
+  <input type="search" name="q" value="{{ params.q }}" placeholder="Tìm hãng" class="input h-9 w-full max-w-[240px] text-sm">
+  <select name="danh-muc" class="input h-9 w-auto text-sm"><option value="">Danh mục: Tất cả</option>{% for c in categories %}<option value="{{ c.slug }}" {% if params|get_item:"danh-muc" == c.slug %}selected{% endif %}>{{ c.name }}</option>{% endfor %}</select>
+  <select name="tt" class="input h-9 w-auto text-sm"><option value="">Trạng thái: Tất cả</option><option value="hien" {% if params.tt == "hien" %}selected{% endif %}>Hiển thị</option><option value="an" {% if params.tt == "an" %}selected{% endif %}>Đang ẩn</option></select>
+</form>
+
+<div class="grid items-start gap-5 xl:grid-cols-[1fr_360px]">
+  <section class="card overflow-hidden">
+    <div class="card-head"><h2 class="card-title">Tất cả hãng</h2><span class="text-[13px] text-mut">{{ brands|length }} hãng</span></div>
+    <div class="overflow-x-auto">
+    <table class="table">
+      <thead><tr><th class="w-20">Logo</th><th>Tên hãng</th><th>Danh mục đang bán</th><th class="text-right">Sản phẩm</th><th>Trạng thái</th></tr></thead>
+      <tbody>
+        {% for b in brands %}
+        <tr class="{% if b.pk == brand.pk %}[&>td]:bg-stone{% endif %}">
+          <td><a href="?sua={{ b.pk }}" class="flex h-10 w-14 items-center justify-center rounded-xs border border-line bg-white">
+            {% if b.logo %}<img src="{{ b.logo.url }}" alt="{{ b.name }}" class="max-h-6 max-w-10 object-contain">{% else %}<span class="text-[11px] font-semibold">{{ b.name|slice:":6" }}</span>{% endif %}</a></td>
+          <td class="whitespace-nowrap"><a href="?sua={{ b.pk }}" class="font-medium hover:underline">{{ b.name }}</a>{% if b.origin %}<div class="text-xs text-mut">{{ b.origin }}</div>{% endif %}</td>
+          <td class="text-mut">{% for c in b.categories.all %}{{ c.name }}{% if not forloop.last %}, {% endif %}{% empty %}—{% endfor %}</td>
+          <td class="text-right"><a href="{% url 'staff_catalog:products' %}?hang={{ b.slug }}" class="hover:underline">{{ b.n }}</a></td>
+          <td class="whitespace-nowrap"><span class="inline-flex items-center gap-1.5 text-[13px]"><span class="size-[7px] rounded-full {% if b.is_active %}bg-ok{% else %}bg-line-2{% endif %}"></span>{% if b.is_active %}Hiển thị{% else %}Đang ẩn{% endif %}</span></td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="5"><c-empty icon="tag" title="Không có hãng phù hợp" /></td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    </div>
+  </section>
+
+  <form method="post" enctype="multipart/form-data" class="card xl:sticky xl:top-20" x-data="{ preview: '{% if brand.logo %}{{ brand.logo.url }}{% endif %}' }">{% csrf_token %}
+    <div class="card-head"><h2 class="card-title">{% if adding %}Thêm hãng{% else %}Sửa hãng: {{ brand.name }}{% endif %}</h2></div>
+    <div class="card-body flex flex-col gap-4">
+      <div class="flex items-center gap-4">
+        <span class="flex h-16 w-24 shrink-0 items-center justify-center rounded-xs border border-line bg-white">
+          <template x-if="preview"><img :src="preview" alt="" class="max-h-10 max-w-20 object-contain"></template>
+          <template x-if="!preview"><c-icon name="image" class="size-5 text-faint" /></template>
+        </span>
+        <div class="text-xs text-mut">Logo dùng màu gốc của hãng. SVG hoặc PNG nền trong suốt.
+          <label class="btn btn-secondary btn-sm mt-2 cursor-pointer">Đổi logo<input type="file" name="logo" accept="image/*" class="sr-only" @change="preview = URL.createObjectURL($event.target.files[0])"></label>
+        </div>
+      </div>
+      <c-form.field :field="form.name" />
+      <div>
+        <label class="label" for="id_slug">Đường dẫn</label>
+        <span class="flex h-10 items-center rounded-xs border border-line-2 bg-white text-sm focus-within:border-ink"><span class="pl-3 text-mut">/hang/</span>
+          <input id="id_slug" name="slug" value="{{ form.slug.value|default:'' }}" class="h-full flex-1 bg-transparent pr-3 outline-none" placeholder="tu-tao-tu-ten"></span>
+        {% if form.slug.errors %}<p class="mt-1.5 text-xs text-brand">{{ form.slug.errors|first }}</p>{% endif %}
+      </div>
+      <c-form.field :field="form.description" />
+      <c-form.field :field="form.origin" />
+      <div>
+        <span class="label">Danh mục kinh doanh</span>
+        <div class="flex flex-wrap gap-2">
+          {% for value, label in form.categories.field.choices %}
+          <label class="cursor-pointer"><input type="checkbox" name="categories" value="{{ value }}" class="peer sr-only" {% if value|stringformat:"s" in picked_cats %}checked{% endif %}><span class="chip h-8 peer-checked:border-ink peer-checked:bg-ink peer-checked:text-white">{{ label }}</span></label>
+          {% endfor %}
+        </div>
+      </div>
+      <div class="flex flex-col gap-1 border-t border-line pt-3">
+        <c-toggle name="is_active" :checked="form.is_active.value" label="Hiển thị trên cửa hàng" hint="Tắt thì ẩn khỏi bộ lọc, sản phẩm vẫn giữ nguyên" />
+        <c-toggle name="show_on_home" :checked="form.show_on_home.value" label="Hiện ở dải logo trang chủ" />
+      </div>
+    </div>
+    <div class="flex items-center justify-between gap-2 border-t border-line px-5 py-4">
+      <span class="text-[13px] text-mut">{% if not adding %}{{ brand_count }} sản phẩm{% endif %}</span>
+      <div class="flex gap-2">
+        {% if not adding and not brand_count %}<button type="submit" form="delete-form" class="btn btn-danger btn-sm h-10">Xoá</button>{% endif %}
+        <c-button variant="secondary" href="?{% if not adding %}sua={{ brand.pk }}{% endif %}">Huỷ</c-button>
+        <c-button type="submit">Lưu hãng</c-button>
+      </div>
+    </div>
+  </form>
+</div>
+{% if not adding %}<form id="delete-form" method="post" action="{% url 'staff_catalog:brand_delete' brand.pk %}">{% csrf_token %}</form>{% endif %}
+{% endblock %}

@@ -1,0 +1,54 @@
+<section class="card" x-data="{ all: false }">
+  <div class="card-head">
+    <div>
+      <h2 class="card-title">Thông số kỹ thuật</h2>
+      {% if category %}<p class="mt-0.5 text-[13px] text-mut">Theo mẫu thông số của danh mục {{ category.name }} · {{ spec_rows|length }} nhóm, {{ category.spec_field_count }} trường</p>{% endif %}
+    </div>
+    {% if category %}<a href="{% url 'staff_catalog:category_edit' category.pk %}" target="_blank" class="text-[13px] underline">Sửa mẫu</a>{% endif %}
+  </div>
+  <div class="card-body">
+    {% if not category %}
+      <p class="text-sm text-mut">Chọn danh mục để nhập thông số theo mẫu.</p>
+    {% else %}
+      <div class="grid gap-5 lg:grid-cols-2">
+        {% for group, fields in spec_rows %}
+        <fieldset class="rounded-xs border border-line p-4" {% if forloop.counter > 4 %}x-show="all" x-cloak{% endif %}>
+          <legend class="flex w-full items-center justify-between px-1 text-sm font-semibold">{{ group }}</legend>
+          <div class="-mt-1 mb-2 text-xs text-mut">{{ fields|length }} trường</div>
+          <div class="flex flex-col gap-2">
+            {% for name, value, key in fields %}
+            <label class="grid grid-cols-[120px_1fr] items-center gap-3 text-[13px]"><span class="text-mut">{{ name }}</span>
+              <input name="{{ key }}" value="{{ value }}" class="input h-9 text-[13px]" placeholder="Chưa nhập"></label>
+            {% endfor %}
+          </div>
+        </fieldset>
+        {% endfor %}
+      </div>
+      {% if spec_rows|length > 4 %}
+      <button type="button" class="mt-4 text-[13px] underline" x-show="!all" @click="all = true">+ {{ spec_rows|length|add:"-4" }} nhóm khác: {% for group, f in spec_rows|slice:"4:" %}{{ group }}{% if not forloop.last %}, {% endif %}{% endfor %}</button>
+      {% endif %}
+      {% if spec_extra %}
+      <div class="mt-5 border-t border-line pt-4">
+        <div class="mb-2 text-[13px] font-semibold">Thông số ngoài mẫu</div>
+        <div class="grid gap-2 lg:grid-cols-2">
+          {% for group, fields in spec_extra %}{% for name, value, key in fields %}
+          <label class="grid grid-cols-[160px_1fr] items-center gap-3 text-[13px]"><span class="truncate text-mut">{{ group }} · {{ name }}</span>
+            <input name="{{ key }}" value="{{ value }}" class="input h-9 text-[13px]"></label>
+          {% endfor %}{% endfor %}
+        </div>
+        <p class="mt-2 text-xs text-mut">Xoá trắng ô để bỏ thông số khỏi sản phẩm.</p>
+      </div>
+      {% endif %}
+    {% endif %}
+  </div>
+</section>
+{% if tags %}
+<section class="card">
+  <div class="card-head"><h2 class="card-title">Nhu cầu</h2><span class="text-[13px] text-mut">Dùng cho bộ lọc “Nhu cầu” ở trang danh mục</span></div>
+  <div class="card-body flex flex-wrap gap-2">
+    {% for t in tags %}
+    <label class="cursor-pointer"><input type="checkbox" name="tags" value="{{ t.pk }}" class="peer sr-only" {% if t.pk in picked_tags %}checked{% endif %}><span class="chip peer-checked:border-ink peer-checked:bg-ink peer-checked:text-white">{{ t.name }}</span></label>
+    {% endfor %}
+  </div>
+</section>
+{% endif %}

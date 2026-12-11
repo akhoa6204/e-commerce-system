@@ -1,0 +1,29 @@
+{% comment %}
+Trình soạn thảo văn bản dùng chung cho khu quản trị (mô tả sản phẩm, bài viết...).
+<c-staff.rich_editor name="description" :value="form.description.value" height="h-48" />
+Nội dung HTML được lọc lại ở server trước khi lưu.
+{% endcomment %}
+<c-vars name="" value="" height="min-h-40" placeholder="Nhập nội dung…" />
+<div class="rounded-xs border border-line-2 bg-white focus-within:border-ink" x-data="richEditor('{% url 'core:upload_image' %}')">
+  <div class="flex flex-wrap items-center gap-0.5 border-b border-line px-2 py-1.5 text-[13px] text-mut" @mousedown.prevent>
+    <button type="button" class="h-7 rounded-xs px-2 font-bold hover:bg-stone hover:text-ink" @click="cmd('bold')" title="Đậm">B</button>
+    <button type="button" class="h-7 rounded-xs px-2 italic hover:bg-stone hover:text-ink" @click="cmd('italic')" title="Nghiêng">I</button>
+    <button type="button" class="h-7 rounded-xs px-2 underline hover:bg-stone hover:text-ink" @click="cmd('underline')" title="Gạch chân">U</button>
+    <span class="mx-1 h-4 w-px bg-line"></span>
+    <button type="button" class="h-7 rounded-xs px-2 hover:bg-stone hover:text-ink" @click="block('h2')">H2</button>
+    <button type="button" class="h-7 rounded-xs px-2 hover:bg-stone hover:text-ink" @click="block('h3')">H3</button>
+    <button type="button" class="h-7 rounded-xs px-2 hover:bg-stone hover:text-ink" @click="block('p')">Đoạn</button>
+    <button type="button" class="h-7 rounded-xs px-2 hover:bg-stone hover:text-ink" @click="cmd('insertUnorderedList')">• Danh sách</button>
+    <span class="mx-1 h-4 w-px bg-line"></span>
+    <label class="flex h-7 cursor-pointer items-center rounded-xs px-2 hover:bg-stone hover:text-ink" @mousedown="saveSel()">Ảnh<input type="file" accept="image/*" class="sr-only" @change="upload"></label>
+    <button type="button" class="h-7 rounded-xs px-2 hover:bg-stone hover:text-ink" @click="openLink()">Liên kết</button>
+  </div>
+  <div x-show="linking" x-cloak class="flex items-center gap-2 border-b border-line bg-canvas px-3 py-2">
+    <input x-ref="href" x-model="href" type="url" placeholder="https://…" class="input h-8 text-[13px]" @keydown.enter.prevent="applyLink()">
+    <button type="button" class="btn btn-primary btn-sm h-8" @click="applyLink()">Chèn</button>
+    <button type="button" class="btn btn-ghost btn-sm h-8" @click="linking = false">Huỷ</button>
+  </div>
+  <p x-show="error" x-text="error" x-cloak class="px-3 pt-2 text-xs text-brand"></p>
+  <div x-ref="area" contenteditable="true" class="prose-ph {{ height }} max-w-none px-4 py-3 text-sm outline-none empty:before:text-faint empty:before:content-[attr(data-placeholder)]" data-placeholder="{{ placeholder }}" @input="sync()" @blur="sync()"></div>
+  <textarea x-ref="field" name="{{ name }}" class="hidden">{{ value|default:'' }}</textarea>
+</div>
