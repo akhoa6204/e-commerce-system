@@ -46,8 +46,9 @@ class NewsTests(TestCase):
         later = Post.objects.create(title="Sắp đăng", slug="sap-dang", category=cat, status="scheduled",
                                     published_at=timezone.now() + timedelta(hours=2))
         hidden = Post.objects.create(title="Ẩn", slug="an", category=cat, status="hidden")
-        for p in (draft, later, hidden):
+        for p in (draft, later):
             self.assertEqual(self.client.get(p.get_absolute_url()).status_code, 404)
+        self.assertRedirects(self.client.get(hidden.get_absolute_url()), "/tin-tuc/")  # bài ẩn: về trang Tin tức
         staff = User.objects.create_user("s@x.vn", "matkhau123", full_name="S", is_staff=True)
         self.client.force_login(staff)
         self.assertContains(self.client.get(later.get_absolute_url()), "Bản xem trước")

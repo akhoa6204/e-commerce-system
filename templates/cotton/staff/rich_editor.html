@@ -1,29 +1,70 @@
 {% comment %}
-Trình soạn thảo văn bản dùng chung cho khu quản trị (mô tả sản phẩm, bài viết...).
-<c-staff.rich_editor name="description" :value="form.description.value" height="h-48" />
-Nội dung HTML được lọc lại ở server trước khi lưu.
+Trình soạn thảo văn bản dùng chung cho khu quản trị.
+  Mô tả sản phẩm: <c-staff.rich_editor name="description" :value="form.description.value" />
+  Bài viết (thanh công cụ đầy đủ): <c-staff.rich_editor name="content" :value="..." full="1" :products="products_json" />
+Nội dung HTML được lọc lại ở server trước khi lưu (apps/news/content.clean_html).
 {% endcomment %}
-<c-vars name="" value="" height="min-h-40" placeholder="Nhập nội dung…" />
-<div class="rounded-xs border border-line-2 bg-white focus-within:border-ink" x-data="richEditor('{% url 'core:upload_image' %}')">
-  <div class="flex flex-wrap items-center gap-0.5 border-b border-line px-2 py-1.5 text-[13px] text-mut" @mousedown.prevent>
+<c-vars name="" value="" height="min-h-40" placeholder="Nhập nội dung…" full="" products="[]" />
+<div class="rounded-xs border border-line-2 bg-white focus-within:border-ink" x-data="richEditor('{% url 'core:upload_image' %}', {{ full|yesno:'true,false' }})">
+  <div class="sticky top-16 z-10 flex flex-wrap items-center gap-0.5 rounded-t-xs border-b border-line bg-white px-2 py-1.5 text-[13px] text-mut" @mousedown="if (!['SELECT', 'INPUT', 'OPTION'].includes($event.target.tagName)) $event.preventDefault()">
+    {% if full %}
+    <select class="h-7 rounded-xs bg-transparent px-1 hover:bg-stone" @mousedown="saveSel()" @change="restoreSel(); block($event.target.value); $event.target.value = ''" aria-label="Kiểu đoạn">
+      <option value="">Đoạn văn</option><option value="h2">Tiêu đề lớn (H2)</option><option value="h3">Tiêu đề nhỏ (H3)</option><option value="p">Đoạn văn thường</option>
+    </select>
+    <select class="h-7 rounded-xs bg-transparent px-1 hover:bg-stone" @mousedown="saveSel()" @change="restoreSel(); css('font-family', $event.target.value); $event.target.value = ''" aria-label="Phông chữ">
+      <option value="">Phông</option><option value="Inter">Inter</option><option value="'Noto Serif'">Noto Serif</option><option value="'Be Vietnam Pro'">Be Vietnam Pro</option>
+    </select>
+    <select class="h-7 rounded-xs bg-transparent px-1 hover:bg-stone" @mousedown="saveSel()" @change="restoreSel(); css('font-size', $event.target.value + 'px'); $event.target.value = ''" aria-label="Cỡ chữ">
+      <option value="">Cỡ</option>{% for s in "14,16,18,21,24,30"|split_csv %}<option value="{{ s }}">{{ s }}</option>{% endfor %}
+    </select>
+    <span class="mx-1 h-4 w-px bg-line"></span>
+    {% endif %}
     <button type="button" class="h-7 rounded-xs px-2 font-bold hover:bg-stone hover:text-ink" @click="cmd('bold')" title="Đậm">B</button>
     <button type="button" class="h-7 rounded-xs px-2 italic hover:bg-stone hover:text-ink" @click="cmd('italic')" title="Nghiêng">I</button>
     <button type="button" class="h-7 rounded-xs px-2 underline hover:bg-stone hover:text-ink" @click="cmd('underline')" title="Gạch chân">U</button>
+    {% if full %}
+    <button type="button" class="h-7 rounded-xs px-2 line-through hover:bg-stone hover:text-ink" @click="cmd('strikeThrough')" title="Gạch ngang">S</button>
+    <label class="flex h-7 cursor-pointer items-center gap-1 rounded-xs px-2 hover:bg-stone" title="Màu chữ" @mousedown="saveSel()"><b class="border-b-2 border-brand leading-4 text-ink">A</b>
+      <input type="color" value="#B42318" class="sr-only" @change="restoreSel(); css('color', $event.target.value)"></label>
+    <label class="flex h-7 cursor-pointer items-center rounded-xs px-2 hover:bg-stone" title="Nền chữ (tô sáng)" @mousedown="saveSel()"><span class="bg-[#FDECC8] px-1 text-ink">ab</span>
+      <input type="color" value="#FDECC8" class="sr-only" @change="restoreSel(); css('background-color', $event.target.value)"></label>
+    <button type="button" class="h-7 rounded-xs px-2 hover:bg-stone hover:text-ink" @click="cmd('justifyCenter')" title="Căn giữa">≡</button>
+    {% endif %}
     <span class="mx-1 h-4 w-px bg-line"></span>
+    {% if not full %}
     <button type="button" class="h-7 rounded-xs px-2 hover:bg-stone hover:text-ink" @click="block('h2')">H2</button>
     <button type="button" class="h-7 rounded-xs px-2 hover:bg-stone hover:text-ink" @click="block('h3')">H3</button>
     <button type="button" class="h-7 rounded-xs px-2 hover:bg-stone hover:text-ink" @click="block('p')">Đoạn</button>
+    {% endif %}
     <button type="button" class="h-7 rounded-xs px-2 hover:bg-stone hover:text-ink" @click="cmd('insertUnorderedList')">• Danh sách</button>
-    <span class="mx-1 h-4 w-px bg-line"></span>
-    <label class="flex h-7 cursor-pointer items-center rounded-xs px-2 hover:bg-stone hover:text-ink" @mousedown="saveSel()">Ảnh<input type="file" accept="image/*" class="sr-only" @change="upload"></label>
     <button type="button" class="h-7 rounded-xs px-2 hover:bg-stone hover:text-ink" @click="openLink()">Liên kết</button>
+    <label class="flex h-7 cursor-pointer items-center rounded-xs px-2 hover:bg-stone hover:text-ink" @mousedown="saveSel()">Ảnh<input type="file" accept="image/*" class="sr-only" @change="upload"></label>
+    {% if full %}
+    <button type="button" class="h-7 rounded-xs px-2 hover:bg-stone hover:text-ink" @click="block('blockquote')">Trích dẫn</button>
+    <select class="h-7 max-w-28 rounded-xs bg-transparent px-1 hover:bg-stone" @mousedown="saveSel()" @change="const o = $event.target.selectedOptions[0]; insertProduct(o.value, o.text); $event.target.value = ''" aria-label="Chèn sản phẩm">
+      <option value="">Sản phẩm</option>
+      <template x-for="p in {{ products }}" :key="p.slug"><option :value="p.slug" x-text="p.name"></option></template>
+    </select>
+    <button type="button" class="h-7 rounded-xs px-2 hover:bg-stone hover:text-ink" @mousedown="saveSel()" @click="insertTable()">Bảng</button>
+    <button type="button" class="h-7 rounded-xs px-2 hover:bg-stone hover:text-ink" @mousedown="saveSel()" @click="insertStats()">Ô số liệu</button>
+    {% endif %}
   </div>
   <div x-show="linking" x-cloak class="flex items-center gap-2 border-b border-line bg-canvas px-3 py-2">
     <input x-ref="href" x-model="href" type="url" placeholder="https://…" class="input h-8 text-[13px]" @keydown.enter.prevent="applyLink()">
     <button type="button" class="btn btn-primary btn-sm h-8" @click="applyLink()">Chèn</button>
     <button type="button" class="btn btn-ghost btn-sm h-8" @click="linking = false">Huỷ</button>
   </div>
+  {% if full %}
+  <div x-show="fig" x-cloak class="flex flex-wrap items-center gap-1 border-b border-line bg-canvas px-3 py-1.5 text-[13px]">
+    <span class="mr-1 text-mut">Ảnh:</span>
+    {% for k, l in "small|Nhỏ, trái;medium|Vừa nội dung;wide|Rộng;full|Tràn màn hình"|split_rows %}
+    <button type="button" class="h-7 rounded-xs px-2 hover:bg-white" :class="fig && fig.dataset.size === '{{ k }}' && 'bg-white font-semibold shadow-sm'" @click="figSize('{{ k }}')">{{ l }}</button>
+    {% endfor %}
+    <button type="button" class="ml-auto h-7 rounded-xs px-2 text-brand hover:bg-white" @click="figRemove()">Xoá ảnh</button>
+  </div>
+  {% endif %}
   <p x-show="error" x-text="error" x-cloak class="px-3 pt-2 text-xs text-brand"></p>
-  <div x-ref="area" contenteditable="true" class="prose-ph {{ height }} max-w-none px-4 py-3 text-sm outline-none empty:before:text-faint empty:before:content-[attr(data-placeholder)]" data-placeholder="{{ placeholder }}" @input="sync()" @blur="sync()"></div>
+  <div x-ref="area" contenteditable="true" class="{% if full %}article px-6 py-5 md:px-10{% else %}prose-ph px-4 py-3{% endif %} {{ height }} max-w-none outline-none empty:before:text-faint empty:before:content-[attr(data-placeholder)]"
+       data-placeholder="{{ placeholder }}" @input="sync()" @blur="sync()" @click="pickFigure($event)" @keyup="saveSel()"></div>
   <textarea x-ref="field" name="{{ name }}" class="hidden">{{ value|default:'' }}</textarea>
 </div>

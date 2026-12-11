@@ -41,6 +41,8 @@ def detail(request, slug):
     post = get_object_or_404(Post.objects.select_related("category", "author"), slug=slug)
     preview = request.user.is_authenticated and request.user.is_staff
     if not post.is_live and not preview:
+        if post.status == Post.Status.HIDDEN:
+            return redirect("news:index")  # Bài đã ẩn: link cũ đưa khách về trang Tin tức
         raise Http404
     if post.is_live:
         Post.objects.filter(pk=post.pk).update(view_count=F("view_count") + 1)

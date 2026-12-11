@@ -1,0 +1,49 @@
+{% extends "layouts/staff.html" %}
+{% block title %}Khuyến mãi{% endblock %}
+{% block content %}
+<c-staff.page_header title="Khuyến mãi" crumb="Marketing">
+  <c-button variant="secondary" href="{% url 'promotions:index' %}" target="_blank" icon="external">Xem trang Khuyến mãi</c-button>
+  <c-button href="{% url 'staff_promotions:new' %}" icon="plus">Tạo khuyến mãi</c-button>
+</c-staff.page_header>
+
+<c-staff.tabs :items="tabs" :current="tab" />
+<form class="mb-4 flex flex-wrap items-center gap-2" x-data @change="$el.requestSubmit()">
+  {% if tab %}<input type="hidden" name="status" value="{{ tab }}">{% endif %}
+  <input type="search" name="q" value="{{ params.q }}" placeholder="Tên chương trình hoặc mã" class="input h-9 w-full max-w-[280px] text-sm">
+  <select name="loai" class="input h-9 w-auto text-sm"><option value="">Loại: Tất cả</option>{% for k, l in kinds %}<option value="{{ k }}" {% if params.loai == k %}selected{% endif %}>{{ l }}</option>{% endfor %}</select>
+  <select name="vi-tri" class="input h-9 w-auto text-sm"><option value="">Vị trí hiển thị: Tất cả</option>{% for k, l in slots %}<option value="{{ k }}" {% if params|get_item:"vi-tri" == k %}selected{% endif %}>{{ l }}</option>{% endfor %}</select>
+</form>
+
+<section class="card overflow-hidden">
+  <div class="overflow-x-auto">
+  <table class="table">
+    <thead><tr><th>Chương trình</th><th>Loại</th><th>Mức giảm</th><th>Hiển thị ở</th><th>Thời gian</th><th class="text-right">Đã dùng</th><th>Trạng thái</th></tr></thead>
+    <tbody>
+      {% for p in page %}
+      <tr>
+        <td class="max-w-[260px]">
+          <a href="{% url 'staff_promotions:edit' p.pk %}" class="font-medium hover:underline">{% if p.kind == "coupon" %}<span class="font-mono">{{ p.code }}</span>{% else %}{{ p.name }}{% endif %}</a>
+          <div class="truncate text-xs text-mut">{{ p.condition_text }}</div>
+        </td>
+        <td class="whitespace-nowrap">{{ p.kind_short }}</td>
+        <td class="whitespace-nowrap">{% if p.kind == "info" %}{{ p.perk_text|default:p.title|truncatechars:32 }}{% else %}−{% if p.discount_type == "percent" %}{{ p.discount_value }}%{% if p.max_discount %}, tối đa {{ p.max_discount|vnd }}{% endif %}{% else %}{{ p.discount_value|vnd }}{% endif %}{% endif %}</td>
+        <td class="text-[13px]">{% for pl in p.placements.all %}<div class="whitespace-nowrap">{{ pl.short_label }}{% if pl.category %} {{ pl.category.name }}{% endif %}</div>{% empty %}<span class="text-mut">—</span>{% endfor %}</td>
+        <td class="text-[13px] whitespace-nowrap">{% if p.starts_at or p.ends_at %}{{ p.starts_at|date:"d/m"|default:"…" }} – {{ p.ends_at|date:"d/m/Y"|default:"…" }}{% else %}Không thời hạn{% endif %}</td>
+        <td class="text-right whitespace-nowrap">{% if p.kind == "info" %}—{% elif p.usage_limit %}{{ p.used_count|num }} / {{ p.usage_limit|num }}{% else %}{{ p.used_count|num }} lượt{% endif %}</td>
+        <td><c-badge :tone="p.status_tone">{{ p.status_label }}</c-badge></td>
+      </tr>
+      {% empty %}
+      <tr><td colspan="7"><c-empty icon="percent" title="Chưa có khuyến mãi phù hợp" /></td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  </div>
+  {% if page.paginator.num_pages > 1 %}<div class="flex justify-end border-t border-line px-4 py-3"><c-pagination :page="page" /></div>{% endif %}
+</section>
+
+<div class="mt-5 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+  {% for k, label, hint in kind_hints %}
+  <div class="rounded-xs border border-line bg-white p-4"><div class="text-sm font-semibold">{{ label }}</div><p class="mt-1 text-[13px] text-mut">{{ hint }}</p></div>
+  {% endfor %}
+</div>
+{% endblock %}

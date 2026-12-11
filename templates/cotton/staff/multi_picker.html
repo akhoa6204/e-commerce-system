@@ -1,0 +1,25 @@
+{% comment %}
+Chọn nhiều mục có tìm kiếm, mỗi mục gửi về server bằng input ẩn tên {prefix}{t}.
+<c-staff.multi_picker :items="picker_json" :selected="scope_json" prefix="" placeholder="+ danh mục, hãng hoặc sản phẩm" />
+items/selected là chuỗi JSON: [{"t": "categories", "id": 1, "label": "Danh mục: Laptop"}]
+{% endcomment %}
+<c-vars items="[]" selected="[]" prefix="" placeholder="Tìm để thêm…" empty="Chưa chọn: áp dụng cho mọi sản phẩm" />
+<div x-data="multiPicker({{ items }}, {{ selected }})" class="relative" @click.outside="open = false">
+  <div class="flex min-h-10 flex-wrap items-center gap-1.5 rounded-xs border border-line-2 bg-white px-2 py-1.5 focus-within:border-ink">
+    <template x-for="i in picked" :key="i.t + i.id">
+      <span class="inline-flex h-7 items-center gap-1 rounded-xs bg-stone px-2 text-[13px]">
+        <span x-text="i.label"></span>
+        <button type="button" class="text-mut hover:text-brand" @click="remove(i)" aria-label="Bỏ chọn">×</button>
+        <input type="hidden" :name="'{{ prefix }}' + i.t" :value="i.id">
+      </span>
+    </template>
+    <input x-model="q" @focus="open = true" @input="open = true" @keydown.escape="open = false" @keydown.enter.prevent="results[0] && add(results[0])"
+           class="h-7 min-w-[200px] flex-1 bg-transparent text-[13px] outline-none placeholder:text-mut" placeholder="{{ placeholder }}">
+  </div>
+  <p x-show="!picked.length" class="mt-1.5 text-xs text-mut">{{ empty }}</p>
+  <div x-show="open && results.length" x-cloak class="absolute inset-x-0 top-full z-20 mt-1 max-h-64 overflow-y-auto rounded-xs border border-line bg-white py-1 shadow-lg">
+    <template x-for="i in results" :key="i.t + i.id">
+      <button type="button" class="block w-full px-3 py-2 text-left text-[13px] hover:bg-stone" @click="add(i)" x-text="i.label"></button>
+    </template>
+  </div>
+</div>

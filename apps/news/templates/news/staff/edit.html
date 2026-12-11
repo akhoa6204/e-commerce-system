@@ -1,0 +1,88 @@
+{% extends "layouts/staff.html" %}
+{% block title %}{% if post.pk %}Sửa bài viết{% else %}Viết bài{% endif %}{% endblock %}
+{% block content %}
+<c-staff.page_header title="{% if post.pk %}Sửa bài viết{% else %}Viết bài mới{% endif %}" crumb="Tin tức" crumb_url="{% url 'staff_news:list' %}"
+  subtitle="{% if state %}{{ state.1 }}{% if state.0 == 'scheduled' %} {{ post.published_at|date:'d/m H:i' }}{% endif %} · sửa lúc {{ post.updated_at|date:'H:i d/m' }}{% endif %}" />
+
+<form method="post" enctype="multipart/form-data" class="grid items-start gap-5 xl:grid-cols-[1fr_320px]">{% csrf_token %}
+  <div class="card min-w-0 overflow-visible">
+    <div x-data="{ bg: '{{ form.cover_bg.value|default:'#EDE7DD' }}', src: '{% if post.cover %}{{ post.cover.url }}{% endif %}' }">
+      <label class="relative flex aspect-[21/9] cursor-pointer items-center justify-center overflow-hidden rounded-t-xs" :style="'background:' + bg">
+        <template x-if="src"><img :src="src" alt="" class="size-full object-cover"></template>
+        <span class="absolute right-3 bottom-3 rounded-xs bg-white/90 px-2.5 py-1 text-[13px]" x-text="src ? 'Ảnh bìa · Đổi' : '+ Tải ảnh bìa'"></span>
+        <input type="file" name="cover" accept="image/*" class="sr-only" @change="src = URL.createObjectURL($event.target.files[0])">
+      </label>
+      <div class="flex flex-wrap items-center gap-3 border-b border-line px-6 py-2.5 text-[13px] md:px-10">
+        <span class="text-mut">Nền ảnh bìa</span><input type="color" name="cover_bg" x-model="bg" class="size-6 cursor-pointer rounded-full border border-line-2 p-0">
+        <input name="cover_caption" value="{{ form.cover_caption.value|default:'' }}" placeholder="Chú thích ảnh bìa (không bắt buộc)" class="min-w-[200px] flex-1 bg-transparent outline-none">
+      </div>
+    </div>
+    <div class="px-6 pt-6 md:px-10">
+      <input name="title" value="{{ form.title.value|default:'' }}" required placeholder="Tiêu đề bài viết"
+             class="w-full bg-transparent font-display text-[34px] leading-tight font-semibold tracking-tight outline-none placeholder:text-faint {% if form.title.errors %}text-brand{% endif %}">
+      {% if form.title.errors %}<p class="text-xs text-brand">{{ form.title.errors|first }}</p>{% endif %}
+      <textarea name="excerpt" rows="2" placeholder="Tóm tắt ngắn, hiện dưới tiêu đề, trên thẻ bài và khi chia sẻ" class="mt-3 w-full resize-none bg-transparent text-lg text-ink-2 outline-none placeholder:text-faint">{{ form.excerpt.value|default:'' }}</textarea>
+    </div>
+    <div class="p-3 md:p-4">
+      <c-staff.rich_editor name="content" :value="form.content.value" full="1" :products="products_json" height="min-h-[480px]" placeholder="Gõ nội dung bài viết…" />
+    </div>
+  </div>
+
+  <aside class="flex flex-col gap-5 xl:sticky xl:top-20">
+    <section class="card">
+      <div class="card-head"><h2 class="card-title">Đăng bài</h2>{% if state %}<c-badge :tone="state.2">{{ state.1 }}</c-badge>{% endif %}</div>
+      <div class="card-body flex flex-col gap-3">
+        <c-form.field :field="form.published_at" label="Đăng lúc" hint="Để lên lịch, chọn thời điểm trong tương lai" />
+        <c-form.field :field="form.is_featured" label="Bài nổi bật đầu trang Tin tức" />
+        {% if state and state.0 == "published" %}
+          <div class="grid grid-cols-2 gap-2">
+            <button name="action" value="hide" class="btn btn-secondary">Ẩn bài</button>
+            <button name="action" value="save" class="btn btn-primary">Cập nhật</button>
+          </div>
+        {% else %}
+          <div class="grid grid-cols-2 gap-2">
+            <button name="action" value="draft" class="btn btn-secondary">Lưu nháp</button>
+            <button name="action" value="schedule" class="btn btn-secondary">Lên lịch đăng</button>
+          </div>
+          <button name="action" value="publish" class="btn btn-primary w-full">Đăng ngay</button>
+        {% endif %}
+        {% if post.pk %}<a href="{{ post.get_absolute_url }}" target="_blank" class="text-center text-[13px] underline">Xem trước ↗</a>{% endif %}
+      </div>
+    </section>
+    <section class="card">
+      <div class="card-head"><h2 class="card-title">Phân loại</h2></div>
+      <div class="card-body flex flex-col gap-4">
+        <c-form.field :field="form.category" />
+        <c-form.field :field="form.tags" hint="Cách nhau bởi dấu phẩy" />
+        <c-form.field :field="form.author_name" label="Tác giả" />
+        <div>
+          <span class="label">Sản phẩm gắn với bài</span>
+          <c-staff.multi_picker :items="picker_json" :selected="picked_json" placeholder="+ sản phẩm" empty="Bài sẽ hiện ở mục “Bài viết liên quan” của các sản phẩm này." />
+        </div>
+      </div>
+    </section>
+    <section class="card">
+      <div class="card-head"><h2 class="card-title">Đường dẫn và chia sẻ</h2></div>
+      <div class="card-body flex flex-col gap-4">
+        <div>
+          <label class="label" for="id_slug">Đường dẫn</label>
+          <span class="flex h-10 items-center rounded-xs border border-line-2 bg-white text-sm focus-within:border-ink"><span class="pl-3 text-mut">/tin-tuc/</span>
+            <input id="id_slug" name="slug" value="{{ form.slug.value|default:'' }}" class="h-full min-w-0 flex-1 bg-transparent pr-3 outline-none" placeholder="tu-tao-tu-tieu-de"></span>
+          {% if form.slug.errors %}<p class="mt-1.5 text-xs text-brand">{{ form.slug.errors|first }}</p>{% endif %}
+        </div>
+        <c-form.field :field="form.meta_title" label="Tiêu đề trên Google" hint="Để trống: dùng tiêu đề bài" />
+        <c-form.field :field="form.meta_description" label="Mô tả trên Google" hint="Để trống: dùng tóm tắt" />
+      </div>
+    </section>
+    <section class="card">
+      <div class="card-head"><h2 class="card-title">Phông chữ được dùng</h2></div>
+      <div class="card-body flex flex-col gap-2 text-sm">
+        <div class="flex justify-between"><span style="font-family: Inter">Inter</span><span class="text-xs text-mut">Nội dung, mặc định</span></div>
+        <div class="flex justify-between"><span style="font-family: 'Noto Serif'">Noto Serif</span><span class="text-xs text-mut">Trích dẫn, mở bài</span></div>
+        <div class="flex justify-between"><span style="font-family: 'Be Vietnam Pro'">Be Vietnam Pro</span><span class="text-xs text-mut">Tiêu đề lớn</span></div>
+        <p class="mt-1 text-xs text-mut">Chỉ cho chọn phông trong danh sách này để bài nào cũng đồng bộ với cửa hàng.</p>
+      </div>
+    </section>
+  </aside>
+</form>
+{% endblock %}

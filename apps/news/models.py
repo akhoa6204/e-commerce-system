@@ -28,8 +28,9 @@ class NewsSettings(models.Model):
 class PostCategory(models.Model):
     name = models.CharField("Tên chuyên mục", max_length=80)
     slug = models.SlugField(max_length=100, unique=True)
+    description = models.CharField("Mô tả ngắn", max_length=255, blank=True, help_text="Hiện dưới tiêu đề trang chuyên mục và trên Google")
     order = models.PositiveSmallIntegerField(default=0)
-    is_active = models.BooleanField(default=True)
+    is_active = models.BooleanField("Hiện nút lọc ở trang Tin tức", default=True)
 
     class Meta:
         ordering = ["order", "name"]

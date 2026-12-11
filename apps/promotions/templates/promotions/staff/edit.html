@@ -1,0 +1,198 @@
+{% extends "layouts/staff.html" %}
+{% block title %}{% if promo.pk %}{{ promo.name }}{% else %}Tạo khuyến mãi{% endif %}{% endblock %}
+{% block content %}
+<c-staff.page_header title="{% if promo.pk %}{{ promo.name }}{% else %}Tạo khuyến mãi{% endif %}" crumb="Khuyến mãi" crumb_url="{% url 'staff_promotions:list' %}"
+  subtitle="{% if status %}{{ status.1 }}{% if promo.kind != 'info' %} · {{ promo.used_count }} lượt dùng{% endif %}{% endif %}">
+  {% if promo.pk %}<button type="submit" form="toggle-form" class="btn btn-secondary">{% if promo.is_active %}Tạm dừng{% else %}Tiếp tục chạy{% endif %}</button>{% endif %}
+  <c-button type="submit" form="promo-form">Lưu</c-button>
+</c-staff.page_header>
+
+<form id="promo-form" method="post" enctype="multipart/form-data" class="grid items-start gap-5 xl:grid-cols-[1fr_400px]"
+      x-data="{ kind: '{{ form.kind.value|default:'auto' }}', dtype: '{{ form.discount_type.value|default:'amount' }}', mode: '{{ form.banner_mode.value|default:'text' }}', bg: '{{ form.bg_color.value|default:'#F3F2EF' }}',
+        lum(hex) { const c = [1, 3, 5].map(i => parseInt(hex.substr(i, 2), 16) / 255).map(v => v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4); return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]; },
+        get dark() { return this.lum(this.bg) < 0.35; },
+        get contrast() { const a = this.lum(this.bg), b = this.dark ? 1 : this.lum('#111111'); return ((Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05)).toFixed(1); } }">
+  {% csrf_token %}
+  <div class="flex min-w-0 flex-col gap-5">
+    <section class="card">
+      <div class="card-head"><h2 class="card-title">Loại khuyến mãi</h2></div>
+      <div class="card-body flex flex-col gap-4">
+        <div class="grid gap-4 sm:grid-cols-[1fr_240px]">
+          <c-form.field :field="form.name" />
+          <c-form.field :field="form.tag" hint="Gom chương trình trên trang Khuyến mãi" />
+        </div>
+        <div class="grid gap-2 sm:grid-cols-2">
+          {% for value, label in form.kind.field.choices %}
+          <label class="flex cursor-pointer gap-3 rounded-xs border p-3.5" :class="kind === '{{ value }}' ? 'border-ink bg-canvas' : 'border-line hover:border-line-2'">
+            <input type="radio" name="kind" value="{{ value }}" x-model="kind" class="mt-0.5 accent-ink">
+            <span><span class="block text-sm font-medium">{{ label }}</span><span class="block text-xs text-mut">{% if value == "auto" %}Giảm khi khách và đơn đủ điều kiện{% elif value == "coupon" %}Khách nhập hoặc lưu mã{% elif value == "bundle" %}Giảm khi mua đủ nhóm sản phẩm{% else %}Không tự giảm, xử lý tại cửa hàng{% endif %}</span></span>
+          </label>
+          {% endfor %}
+        </div>
+      </div>
+    </section>
+
+    <section class="card" x-show="kind !== 'info'">
+      <div class="card-head"><h2 class="card-title">Mức giảm</h2></div>
+      <div class="card-body grid gap-4 sm:grid-cols-3">
+        <div>
+          <span class="label">Kiểu giảm</span>
+          <div class="flex h-10 rounded-xs bg-stone p-1 text-sm">
+            {% for value, label in form.discount_type.field.choices %}
+            <label class="flex flex-1 cursor-pointer items-center justify-center rounded-xs" :class="dtype === '{{ value }}' && 'bg-white font-medium shadow-sm'"><input type="radio" name="discount_type" value="{{ value }}" x-model="dtype" class="sr-only">{{ label }}</label>
+            {% endfor %}
+          </div>
+        </div>
+        <div>
+          <label class="label" for="id_discount_value">Mức giảm <span class="text-brand">*</span></label>
+          <span class="flex h-10 items-center rounded-xs border bg-white pr-3 text-sm focus-within:border-ink {% if form.discount_value.errors %}border-brand{% else %}border-line-2{% endif %}">
+            <input id="id_discount_value" type="number" min="0" name="discount_value" value="{{ form.discount_value.value|default:'' }}" class="h-full min-w-0 flex-1 bg-transparent px-3 outline-none">
+            <span class="text-mut" x-text="dtype === 'percent' ? '%' : 'đ'"></span></span>
+          {% if form.discount_value.errors %}<p class="mt-1.5 text-xs text-brand">{{ form.discount_value.errors|first }}</p>{% endif %}
+        </div>
+        <div x-show="dtype === 'percent'"><c-form.field :field="form.max_discount" hint="Để trống: không giới hạn" /></div>
+        <div x-show="kind === 'coupon'" class="sm:col-span-3 grid gap-4 border-t border-line pt-4 sm:grid-cols-[1fr_2fr]">
+          <c-form.field :field="form.code" hint="Chữ in hoa, không dấu cách" />
+          <div class="flex flex-col justify-end">
+            <c-toggle name="is_welcome" :checked="form.is_welcome.value" label="Quà chào mừng khi đăng ký" hint="Gửi kèm email chào mừng tài khoản mới" />
+          </div>
+        </div>
+        <div class="sm:col-span-3" x-show="kind === 'auto'">
+          <c-toggle name="is_flash_sale" :checked="form.is_flash_sale.value" label="Giá sốc có đếm ngược" hint="Hiện khối đếm ngược trên trang Khuyến mãi" />
+        </div>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="card-head"><h2 class="card-title">Điều kiện áp dụng</h2></div>
+      <div class="card-body flex flex-col gap-4">
+        <div>
+          <span class="label">Áp dụng cho</span>
+          <c-staff.multi_picker :items="picker_json" :selected="scope_json" placeholder="+ danh mục, hãng hoặc sản phẩm" />
+        </div>
+        <div x-show="kind === 'bundle'">
+          <span class="label">Mua kèm cùng (trong giỏ cần có thêm sản phẩm thuộc nhóm này)</span>
+          <c-staff.multi_picker :items="picker_json" :selected="bundle_json" prefix="bundle_" placeholder="+ danh mục hoặc sản phẩm mua kèm" empty="Chưa chọn nhóm mua kèm" />
+          {% if form.bundle_products.errors %}<p class="mt-1.5 text-xs text-brand">{{ form.bundle_products.errors|first }}</p>{% endif %}
+        </div>
+        <div class="grid gap-4 sm:grid-cols-2">
+          <c-form.field :field="form.min_order_value" hint="0 là không yêu cầu" />
+          <c-form.field :field="form.audience" />
+        </div>
+        <c-toggle name="stackable" :checked="form.stackable.value" label="Cộng dồn với khuyến mãi tự động khác" hint="Tắt thì hệ thống chọn ưu đãi có lợi nhất cho khách" />
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="card-head"><h2 class="card-title">Thời gian và giới hạn</h2></div>
+      <div class="card-body grid gap-4 sm:grid-cols-2">
+        <c-form.field :field="form.starts_at" hint="Để trống: bắt đầu ngay" />
+        <c-form.field :field="form.ends_at" hint="Để trống: không thời hạn" />
+        <c-form.field :field="form.usage_limit" hint="Để trống: không giới hạn" />
+        <c-form.field :field="form.per_user_limit" hint="Để trống: không giới hạn" />
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="card-head"><h2 class="card-title">Vị trí hiển thị</h2><span class="text-[13px] text-mut">{{ placed_count }} vị trí</span></div>
+      <div class="divide-y divide-line">
+        {% for key, label, hint, placed in slots %}
+        <div class="px-5 py-3.5" x-data="{ on: {{ placed|yesno:'true,false' }} }">
+          <div class="flex items-center gap-4">
+            <label class="flex flex-1 cursor-pointer items-center gap-3">
+              <span class="relative inline-flex shrink-0">
+                <input type="checkbox" name="slot-{{ key }}" x-model="on" class="peer sr-only">
+                <span class="h-5 w-9 rounded-full bg-line-2 transition-colors peer-checked:bg-ink"></span>
+                <span class="absolute top-0.5 left-0.5 size-4 rounded-full bg-white shadow transition-transform peer-checked:translate-x-4"></span>
+              </span>
+              <span><span class="block text-sm">{{ label }}</span><span class="block text-xs text-mut">{{ hint }}</span></span>
+            </label>
+            <label x-show="on" class="flex items-center gap-2 text-xs text-mut">Ưu tiên <input type="number" min="1" max="99" name="prio-{{ key }}" value="{{ placed.priority|default:1 }}" class="input h-8 w-16 text-[13px]"></label>
+          </div>
+          {% if key == "category" %}
+          <div x-show="on" class="mt-3 flex flex-wrap gap-2 pl-12">
+            {% for c in categories %}
+            <label class="cursor-pointer"><input type="checkbox" name="cats-category" value="{{ c.pk }}" class="peer sr-only" {% if c.pk in placed.cats %}checked{% endif %}><span class="chip h-8 peer-checked:border-ink peer-checked:bg-ink peer-checked:text-white">{{ c.name }}</span></label>
+            {% endfor %}
+          </div>
+          {% endif %}
+        </div>
+        {% endfor %}
+      </div>
+      <p class="border-t border-line px-5 py-3 text-xs text-mut">Nhiều chương trình cùng vị trí: số ưu tiên nhỏ hiện trước. Trang chủ ô lớn tối đa 5, dải ưu đãi 4, banner danh mục 3 chương trình.</p>
+    </section>
+
+    <section class="card">
+      <div class="card-head"><h2 class="card-title">Nội dung banner</h2><span class="text-[13px] text-mut">Dùng chung cho các vị trí</span></div>
+      <div class="card-body flex flex-col gap-4">
+        <div class="grid gap-2 sm:grid-cols-2">
+          {% for value, label in form.banner_mode.field.choices %}
+          <label class="flex cursor-pointer gap-3 rounded-xs border p-3.5" :class="mode === '{{ value }}' ? 'border-ink bg-canvas' : 'border-line hover:border-line-2'">
+            <input type="radio" name="banner_mode" value="{{ value }}" x-model="mode" class="mt-0.5 accent-ink">
+            <span><span class="block text-sm font-medium">{{ label }}</span><span class="block text-xs text-mut">{% if value == "text" %}Nhập tiêu đề, mô tả, nút. Hệ thống tự dàn trang theo vị trí.{% else %}Tải ảnh đã thiết kế sẵn. Cả banner là một liên kết.{% endif %}</span></span>
+          </label>
+          {% endfor %}
+        </div>
+        <c-form.field :field="form.title" />
+        <div class="grid gap-4 sm:grid-cols-2">
+          <c-form.field :field="form.eyebrow" />
+          <c-form.field :field="form.perk_text" hint="Ô nhỏ ở trang sản phẩm luôn hiện dạng chữ" />
+        </div>
+        <div x-show="mode === 'text'" class="flex flex-col gap-4">
+          <c-form.field :field="form.description" />
+          <div class="grid gap-4 sm:grid-cols-2">
+            <c-form.field :field="form.cta_label" />
+            <c-form.field :field="form.link_url" />
+            <c-form.field :field="form.illustration" />
+            <c-form.field :field="form.illustration_kind" />
+            <c-form.field :field="form.image_position" />
+          </div>
+          <div>
+            <span class="label">Màu nền</span>
+            <div class="flex flex-wrap items-center gap-2">
+              {% for c in bg_presets %}<button type="button" class="size-8 rounded-full border border-line-2" :class="bg.toUpperCase() === '{{ c }}' && 'ring-2 ring-ink ring-offset-2'" style="background: {{ c }}" @click="bg = '{{ c }}'; $nextTick(() => $refs.bg.dispatchEvent(new Event('input', { bubbles: true })))" aria-label="{{ c }}"></button>{% endfor %}
+              <input type="color" x-model="bg" class="size-8 cursor-pointer rounded-full border border-line-2 p-0" aria-label="Chọn màu khác">
+              <input x-ref="bg" name="bg_color" x-model="bg" class="input h-8 w-28 font-mono text-[13px]">
+            </div>
+            <p class="mt-1.5 text-xs text-mut">Màu chữ tự đổi sang trắng khi nền tối. Độ tương phản: <b x-text="contrast + ' : 1'"></b> · <span x-text="contrast >= 4.5 ? 'Đạt' : 'Chưa đạt, nên chọn màu đậm hoặc nhạt hơn'" :class="contrast >= 4.5 ? 'text-ok' : 'text-brand'"></span></p>
+          </div>
+        </div>
+        <div x-show="mode === 'image'" class="grid gap-4 sm:grid-cols-2">
+          <c-form.field :field="form.banner_image" hint="Khuyên dùng 2560 × 400 px cho banner danh mục · JPG, PNG, WebP ≤ 1 MB" />
+          <c-form.field :field="form.banner_image_mobile" hint="1080 × 540 px · nếu bỏ trống sẽ dùng ảnh máy tính" />
+          <c-form.field :field="form.banner_alt" class="sm:col-span-2" />
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <aside class="flex flex-col gap-5 xl:sticky xl:top-20">
+    <section class="card">
+      <div class="card-head"><h2 class="card-title">Xem trước trên cửa hàng</h2></div>
+      <div class="card-body" hx-post="{% if promo.pk %}{% url 'staff_promotions:preview' promo.pk %}{% else %}{% url 'staff_promotions:preview_new' %}{% endif %}"
+           hx-trigger="load, input changed delay:500ms from:#promo-form, change from:#promo-form" hx-include="#promo-form" hx-swap="innerHTML">
+        <p class="text-sm text-mut">Đang tải…</p>
+      </div>
+    </section>
+    {% if stats %}
+    <section class="card">
+      <div class="card-head"><h2 class="card-title">Hiệu quả</h2></div>
+      <dl class="card-body grid grid-cols-2 gap-y-3 text-sm">
+        <dt class="text-mut">Lượt dùng</dt><dd class="text-right font-medium">{{ stats.uses|num }}</dd>
+        <dt class="text-mut">Doanh thu từ đơn có ưu đãi</dt><dd class="text-right font-medium">{{ stats.revenue|short_vnd }}</dd>
+        <dt class="text-mut">Tổng tiền đã giảm</dt><dd class="text-right font-medium">{{ stats.discount|short_vnd }}</dd>
+        <dt class="text-mut">Lượt xem trang chương trình</dt><dd class="text-right font-medium">{{ stats.views|num }}</dd>
+      </dl>
+      <div class="flex items-center justify-between border-t border-line px-5 py-3 text-[13px]">
+        <a href="{{ promo.get_absolute_url }}" target="_blank" class="underline">Xem trên cửa hàng ↗</a>
+        {% if not stats.uses %}<button type="submit" form="delete-form" class="text-brand hover:underline">Xoá khuyến mãi</button>{% endif %}
+      </div>
+    </section>
+    {% endif %}
+  </aside>
+</form>
+{% if promo.pk %}
+<form id="toggle-form" method="post" action="{% url 'staff_promotions:toggle' promo.pk %}">{% csrf_token %}</form>
+<form id="delete-form" method="post" action="{% url 'staff_promotions:delete' promo.pk %}">{% csrf_token %}</form>
+{% endif %}
+{% endblock %}
