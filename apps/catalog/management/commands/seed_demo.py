@@ -73,4 +73,5 @@ class Command(BaseCommand):
                         for k, rel in enumerate(imgs):
                             self._image(product, rel, variant=variant, order=10 + k)
             created += 1
-        self.stdout.write(self.style.SUCCESS(f"Đã tạo {created} sản phẩm mẫu ({Product.objects.count()} tổng)."))
+        if opts["verbosity"]:
+            self.stdout.write(self.style.SUCCESS(f"Đã tạo {created} sản phẩm mẫu ({Product.objects.count()} tổng)."))
