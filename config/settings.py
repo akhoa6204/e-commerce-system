@@ -38,6 +38,9 @@ INSTALLED_APPS = [
     "apps.accounts",
     "apps.catalog",
     "apps.dashboard",
+    "apps.cart",
+    "apps.orders",
+    "apps.payments",
 ]
 
 MIDDLEWARE = [
@@ -45,6 +48,7 @@ MIDDLEWARE = [
     "django.contrib.sessions.middleware.SessionMiddleware",
     "django.middleware.common.CommonMiddleware",
     "django.middleware.csrf.CsrfViewMiddleware",
+    "apps.cart.middleware.RememberSessionKeyMiddleware",
     "django.contrib.auth.middleware.AuthenticationMiddleware",
     "django.contrib.messages.middleware.MessageMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
@@ -65,6 +69,7 @@ TEMPLATES = [
                 "django.contrib.messages.context_processors.messages",
                 "apps.core.context_processors.site",
                 "apps.dashboard.context_processors.staff_badges",
+                "apps.cart.context_processors.cart",
             ],
             "builtins": ["apps.core.templatetags.ui"],
         },
@@ -142,6 +147,12 @@ STORE = {
     "email": env("STORE_EMAIL", "hotro@pixelhouse.vn"),
     "address": env("STORE_ADDRESS", "Cửa hàng Pixel House"),
     "free_ship_threshold": 500_000,
+    # Cửa hàng cho phép nhận hàng tại chỗ: (tỉnh/thành, địa chỉ)
+    "pickup_stores": [
+        ("TP. Hồ Chí Minh", "Pixel House Quận 1 · 12 Nguyễn Trãi, P. Bến Thành"),
+        ("TP. Hồ Chí Minh", "Pixel House Quận 7 · 88 Nguyễn Thị Thập, P. Tân Phú"),
+        ("Hà Nội", "Pixel House Hoàn Kiếm · 25 Tràng Tiền"),
+    ],
 }
 
 # SePay (chuyển khoản qua QR + webhook)

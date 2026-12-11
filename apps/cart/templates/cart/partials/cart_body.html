@@ -1,0 +1,85 @@
+{% comment %}Phần thân giỏ hàng, được htmx thay lại sau mỗi lần đổi số lượng/chọn/xoá.{% endcomment %}
+<section class="grid items-start gap-10 lg:grid-cols-[1fr_380px]" hx-target="#cart-body" hx-swap="innerHTML">
+  <div>
+    <div class="flex items-center gap-4 border-b border-line pb-4 text-sm">
+      <form hx-post="{% url 'cart:toggle_all' %}" class="flex flex-1 items-center gap-3">{% csrf_token %}
+        <button class="flex size-5 items-center justify-center rounded-xs border-[1.5px] border-ink {% if all_selected %}bg-ink text-white{% endif %}" aria-label="Chọn tất cả">{% if all_selected %}<c-icon name="check" class="size-3.5" stroke="3" />{% endif %}</button>
+        <span>Chọn tất cả ({{ summary.rows|length }}/{{ available|length }})</span>
+      </form>
+      <span class="hidden w-[108px] text-mut sm:block">Số lượng</span>
+      <span class="hidden w-[150px] text-right text-mut sm:block">Thành tiền</span>
+    </div>
+
+    {% for item in available %}
+    {% with v=item.variant %}
+    <div class="flex flex-wrap items-center gap-4 border-b border-line py-5 sm:flex-nowrap">
+      <form hx-post="{% url 'cart:toggle' item.pk %}">{% csrf_token %}
+        <button class="flex size-5 items-center justify-center rounded-xs border-[1.5px] border-ink {% if item.selected %}bg-ink text-white{% endif %}" aria-label="Chọn">{% if item.selected %}<c-icon name="check" class="size-3.5" stroke="3" />{% endif %}</button>
+      </form>
+      <a href="{{ v.get_absolute_url }}"><c-shop.thumb :image="v.image" :kind="v.option.product.category.illustration" /></a>
+      <div class="flex min-w-0 flex-1 flex-col items-start gap-1.5">
+        <a href="{{ v.get_absolute_url }}" class="text-base font-semibold hover:underline">{{ v.option.product.name }}</a>
+        <span class="rounded-xs border border-line-2 px-2 py-1 text-[13px] text-mut">{% if v.option.product.options.count > 1 %}{{ v.option.name }} · {% endif %}{{ v.color }}</span>
+        <c-shop.price :price="v.price" :compare="v.compare_price" size="sm" />
+        {% if v.stock > 0 and v.stock < item.quantity %}<span class="text-xs text-brand">Chỉ còn {{ v.stock }} sản phẩm</span>{% endif %}
+      </div>
+      <div class="flex h-[38px] items-center rounded-xs border border-line-2">
+        <form hx-post="{% url 'cart:update' item.pk %}">{% csrf_token %}<input type="hidden" name="action" value="dec"><button class="h-[36px] w-9 text-base disabled:text-line-2" {% if item.quantity <= 1 %}disabled{% endif %} aria-label="Giảm">−</button></form>
+        <span class="w-[34px] text-center text-sm font-semibold">{{ item.quantity }}</span>
+        <form hx-post="{% url 'cart:update' item.pk %}">{% csrf_token %}<input type="hidden" name="action" value="inc"><button class="h-[36px] w-9 text-base disabled:text-line-2" {% if v.stock and item.quantity >= v.stock %}disabled{% endif %} aria-label="Tăng">+</button></form>
+      </div>
+      <div class="flex w-[150px] flex-col items-end gap-1.5">
+        <span class="text-base font-semibold">{{ item.line_total|vnd }}</span>
+        <form hx-post="{% url 'cart:remove' item.pk %}">{% csrf_token %}<button class="text-[13px] text-mut hover:text-brand">Xoá</button></form>
+      </div>
+    </div>
+    {% endwith %}
+    {% endfor %}
+
+    {% for item in unavailable %}
+    <div class="flex items-center gap-4 border-b border-line py-5 opacity-80">
+      <span class="w-5"></span>
+      <c-shop.thumb :image="item.variant.image" :kind="item.variant.option.product.category.illustration" />
+      <div class="flex flex-1 flex-col gap-1">
+        <span class="text-base font-semibold">{{ item.variant.option.product.name }}</span>
+        <span class="text-[13px] text-mut">{{ item.variant.variant_label }}</span>
+        <span class="text-[13px] text-brand">Tạm hết hàng · Không được tính vào đơn</span>
+      </div>
+      <form hx-post="{% url 'cart:remove' item.pk %}">{% csrf_token %}<button class="text-[13px] text-mut hover:text-brand">Xoá</button></form>
+    </div>
+    {% endfor %}
+
+    <div class="mt-5 flex flex-wrap justify-between gap-3 text-sm">
+      <a href="/" class="hover:underline">← Tiếp tục mua sắm</a>
+      <span class="text-mut">{% if user.is_authenticated %}Giỏ hàng được lưu cho tài khoản của bạn{% else %}Đăng nhập để lưu giỏ hàng trên mọi thiết bị{% endif %}</span>
+    </div>
+  </div>
+
+  <aside class="flex flex-col gap-5 rounded-xs border border-line p-6 lg:sticky lg:top-24">
+    <h2 class="text-lg font-semibold">Tóm tắt đơn hàng</h2>
+    <form method="post" action="{% url 'cart:coupon' %}" hx-boost="false">{% csrf_token %}
+      <label class="label" for="coupon">Mã giảm giá</label>
+      {% if quote.coupon_code %}
+        <div class="flex items-center justify-between rounded-xs bg-stone px-3 py-2.5 text-sm"><span>Mã <b>{{ quote.coupon_code }}</b></span><button name="remove" value="1" class="text-mut hover:text-ink">Gỡ</button></div>
+      {% else %}
+        <div class="flex gap-2"><input id="coupon" name="code" placeholder="Nhập mã" class="input h-[42px] uppercase"><button class="btn btn-outline h-[42px]">Áp dụng</button></div>
+      {% endif %}
+    </form>
+    <div class="flex flex-col gap-3 border-t border-line pt-5 text-sm">
+      <div class="flex justify-between"><span class="text-mut">Tạm tính ({{ summary.count }} sản phẩm)</span><span>{{ quote.subtotal|vnd }}</span></div>
+      {% for a in quote.adjustments %}<div class="flex justify-between"><span class="text-mut">{{ a.label }}</span><span>{{ a.amount|vnd }}</span></div>{% endfor %}
+      <div class="flex justify-between"><span class="text-mut">Phí vận chuyển</span><span>{% if quote.shipping_fee %}{{ quote.shipping_fee|vnd }}{% else %}Miễn phí{% endif %}</span></div>
+    </div>
+    <div class="flex items-baseline justify-between border-t border-line pt-5">
+      <span class="text-[15px] font-semibold">Tổng cộng</span>
+      <span class="text-[26px] font-semibold text-brand">{{ quote.total|vnd }}</span>
+    </div>
+    <div class="-mt-3 text-right text-xs text-mut">Đã gồm VAT{% if quote.saved %} · Tiết kiệm {{ quote.saved|vnd }}{% endif %}</div>
+    {% if summary.count %}
+      <a href="{% url 'orders:checkout' %}" class="btn btn-primary btn-lg w-full">Thanh toán ({{ summary.count }})</a>
+    {% else %}
+      <button class="btn btn-primary btn-lg w-full" disabled>Chọn sản phẩm để thanh toán</button>
+    {% endif %}
+    <span class="text-xs text-mut">Bạn chọn địa chỉ nhận hàng, phương thức thanh toán và yêu cầu xuất hóa đơn VAT ở bước tiếp theo.</span>
+  </aside>
+</section>

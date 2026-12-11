@@ -1,0 +1,18 @@
+{% comment %}Thanh tiến trình đơn: Đặt hàng → Đã xác nhận → Đang giao → Đã giao.{% endcomment %}
+<c-vars order="" />
+{% if order.status == "cancelled" %}
+<div class="rounded-xs border border-brand/30 bg-brand-soft px-4 py-3 text-sm text-brand">Đơn đã hủy lúc {{ order.cancelled_at|date:"H:i · d/m/Y" }}{% if order.cancel_reason %} · Lý do: {{ order.cancel_reason }}{% endif %}</div>
+{% else %}
+<ol class="grid grid-cols-4">
+  {% for step in order.timeline %}
+  <li class="relative flex flex-col gap-1.5 pr-2">
+    <span class="flex items-center">
+      <span class="z-10 flex size-6 items-center justify-center rounded-full text-xs {% if step.done %}bg-ink text-white{% else %}border border-line-2 bg-white text-mut{% endif %}">{% if step.done %}✓{% else %}{{ forloop.counter }}{% endif %}</span>
+      {% if not forloop.last %}<span class="h-px flex-1 {% if step.done %}bg-ink{% else %}bg-line{% endif %}"></span>{% endif %}
+    </span>
+    <span class="text-[13px] {% if step.done %}font-semibold{% else %}text-mut{% endif %}">{{ step.label }}</span>
+    <span class="text-xs text-mut">{% if step.at %}{{ step.at|date:"H:i · d/m" }}{% elif forloop.counter == 2 and order.is_awaiting_transfer %}Sau khi nhận thanh toán{% endif %}</span>
+  </li>
+  {% endfor %}
+</ol>
+{% endif %}

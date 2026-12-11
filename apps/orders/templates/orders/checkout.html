@@ -1,0 +1,153 @@
+{% extends "layouts/shop.html" %}
+{% block title %}Thanh toán{% endblock %}
+{% block content %}
+<div class="flex flex-wrap items-center justify-between gap-4">
+  <h1 class="text-[34px] font-semibold tracking-tight">Thanh toán</h1>
+  <c-shop.steps current="2" />
+</div>
+
+<form method="post" class="mt-8 grid items-start gap-12 lg:grid-cols-[1fr_400px]" novalidate
+      x-data="{ fulfillment: '{{ form.fulfillment.value|default:'delivery' }}', speed: '{{ form.speed.value|default:'standard' }}',
+                addr: '{{ form.address_id.value|default:'' }}', pay: '{{ form.payment_method.value|default:'cod' }}',
+                invoice: {{ form.need_invoice.value|yesno:'true,false' }}, invType: '{{ form.invoice_type.value|default:'company' }}' }">
+  {% csrf_token %}
+  <div class="flex flex-col gap-10">
+    <c-form.errors :form="form" />
+
+    {# 01 Người nhận #}
+    <section>
+      <div class="mb-4 flex items-baseline justify-between"><h2 class="text-[19px] font-semibold"><span class="mr-2 text-mut">01</span>Người nhận</h2><span class="text-[13px] text-mut">Đã đăng nhập: {{ user.full_name }}</span></div>
+      <div class="grid gap-4 sm:grid-cols-2">
+        <c-form.field :field="form.full_name" />
+        <c-form.field :field="form.phone" />
+        <c-form.field :field="form.email" class="sm:col-span-2" />
+      </div>
+    </section>
+
+    {# 02 Nhận hàng #}
+    <section>
+      <h2 class="mb-4 text-[19px] font-semibold"><span class="mr-2 text-mut">02</span>Hình thức nhận hàng</h2>
+      <div class="grid gap-3 sm:grid-cols-2">
+        {% for value, title, sub in "delivery|Giao tận nơi|Giao đến địa chỉ của bạn;pickup|Nhận tại cửa hàng|Miễn phí · Có hàng sau 1 giờ"|split_rows %}
+        <label class="flex cursor-pointer items-start gap-3 rounded-xs border bg-white p-4" :class="fulfillment === '{{ value }}' ? 'border-ink' : 'border-line-2'">
+          <input type="radio" name="fulfillment" value="{{ value }}" x-model="fulfillment" class="mt-0.5 size-[18px] accent-ink">
+          <span class="flex flex-col"><span class="text-[15px] font-semibold">{{ title }}</span><span class="text-[13px] text-mut">{{ sub }}</span></span>
+        </label>
+        {% endfor %}
+      </div>
+
+      <div x-show="fulfillment === 'delivery'" class="mt-5 flex flex-col gap-4">
+        <input type="hidden" name="address_id" :value="addr">
+        {% if addresses %}
+        <div class="grid gap-3 sm:grid-cols-2">
+          {% for a in addresses %}
+          <label class="flex cursor-pointer items-start gap-3 rounded-xs border bg-white p-4" :class="addr === '{{ a.pk }}' ? 'border-ink' : 'border-line-2'">
+            <input type="radio" value="{{ a.pk }}" x-model="addr" class="mt-0.5 size-[18px] accent-ink">
+            <span class="flex flex-col gap-1"><span class="text-[15px] font-semibold">{{ a.full_name }} · {{ a.phone }}</span><span class="text-[13px] text-mut">{{ a.full_text }}</span>
+              {% if a.is_default %}<span class="w-fit rounded-xs bg-stone px-1.5 py-0.5 text-[11px]">Mặc định</span>{% endif %}</span>
+          </label>
+          {% endfor %}
+        </div>
+        <button type="button" class="w-fit text-sm hover:underline" @click="addr = ''" x-show="addr !== ''">+ Thêm địa chỉ mới</button>
+        {% endif %}
+        <div x-show="addr === ''" class="grid gap-4 sm:grid-cols-2">
+          <c-form.field :field="form.province" />
+          <c-form.field :field="form.district" />
+          <c-form.field :field="form.ward" />
+          <c-form.field :field="form.street" />
+          <c-form.checkbox :field="form.save_address" />
+        </div>
+        <div class="text-sm font-semibold">Thời gian giao</div>
+        <div class="grid gap-3 sm:grid-cols-2">
+          <label class="flex cursor-pointer items-start gap-3 rounded-xs border bg-white p-4" :class="speed === 'express' ? 'border-ink' : 'border-line-2'">
+            <input type="radio" name="speed" value="express" x-model="speed" class="mt-0.5 size-[18px] accent-ink">
+            <span class="flex flex-col"><span class="text-[15px] font-semibold">Giao nhanh 2 giờ</span><span class="text-[13px] text-mut">Nội thành TP.HCM, Hà Nội · 30.000đ</span></span>
+          </label>
+          <label class="flex cursor-pointer items-start gap-3 rounded-xs border bg-white p-4" :class="speed === 'standard' ? 'border-ink' : 'border-line-2'">
+            <input type="radio" name="speed" value="standard" x-model="speed" class="mt-0.5 size-[18px] accent-ink">
+            <span class="flex flex-col"><span class="text-[15px] font-semibold">Giao tiêu chuẩn</span><span class="text-[13px] text-mut">Nhận trong 1–2 ngày · {% if quote.subtotal >= STORE.free_ship_threshold %}Miễn phí{% else %}30.000đ{% endif %}</span></span>
+          </label>
+        </div>
+      </div>
+
+      <div x-show="fulfillment === 'pickup'" x-cloak class="mt-5 flex flex-col gap-4">
+        <c-form.field :field="form.store" />
+        <div class="rounded-xs bg-stone p-4 text-[13px]">Hàng có sẵn tại cửa hàng. Giữ hàng trong 48 giờ, mang theo CCCD khi nhận.</div>
+      </div>
+    </section>
+
+    {# 03 Thanh toán #}
+    <section>
+      <h2 class="mb-4 text-[19px] font-semibold"><span class="mr-2 text-mut">03</span>Phương thức thanh toán</h2>
+      <div class="divide-y divide-line-2 rounded-xs border border-line-2">
+        <label class="flex cursor-pointer items-start gap-3 p-4">
+          <input type="radio" name="payment_method" value="cod" x-model="pay" class="mt-0.5 size-[18px] accent-ink">
+          <c-icon name="cash" class="mt-0.5 size-5" />
+          <span class="flex flex-1 flex-col"><span class="text-[15px] font-semibold">Thanh toán khi nhận hàng (COD)</span><span class="text-[13px] text-mut">Trả tiền mặt cho nhân viên giao hàng</span></span>
+          <c-badge>Phổ biến</c-badge>
+        </label>
+        <label class="flex cursor-pointer items-start gap-3 p-4">
+          <input type="radio" name="payment_method" value="bank" x-model="pay" class="mt-0.5 size-[18px] accent-ink">
+          <c-icon name="qr" class="mt-0.5 size-5" />
+          <span class="flex flex-1 flex-col"><span class="text-[15px] font-semibold">Chuyển khoản ngân hàng</span><span class="text-[13px] text-mut">Quét mã QR, xác nhận tự động</span>
+            <span x-show="pay === 'bank'" x-cloak class="mt-3 rounded-xs bg-stone p-3 text-[13px] text-ink-2">Sau khi đặt hàng, bạn sẽ nhận mã QR kèm số tài khoản và nội dung chuyển khoản. Quét bằng ứng dụng ngân hàng bất kỳ, đơn được xác nhận tự động khi nhận được tiền.</span></span>
+        </label>
+      </div>
+    </section>
+
+    {# 04 Hóa đơn #}
+    <section>
+      <h2 class="mb-4 text-[19px] font-semibold"><span class="mr-2 text-mut">04</span>Hóa đơn VAT</h2>
+      <label class="flex cursor-pointer items-center gap-2.5 text-sm"><input type="checkbox" name="need_invoice" x-model="invoice" class="checkbox"> Tôi muốn xuất hóa đơn VAT cho đơn hàng này</label>
+      <div x-show="invoice" x-cloak class="mt-4 flex flex-col gap-4">
+        <div class="flex gap-5 text-sm">
+          <label class="flex items-center gap-2"><input type="radio" name="invoice_type" value="company" x-model="invType" class="size-4 accent-ink"> Công ty</label>
+          <label class="flex items-center gap-2"><input type="radio" name="invoice_type" value="personal" x-model="invType" class="size-4 accent-ink"> Cá nhân</label>
+        </div>
+        <div class="grid gap-4 sm:grid-cols-2">
+          <c-form.field :field="form.invoice_name" />
+          <div x-show="invType === 'company'"><c-form.field :field="form.invoice_tax_code" /></div>
+          <div x-show="invType === 'company'" class="sm:col-span-2"><c-form.field :field="form.invoice_address" /></div>
+          <c-form.field :field="form.invoice_email" />
+        </div>
+        <p class="text-xs text-mut">Hóa đơn điện tử được gửi qua email trong vòng 24 giờ sau khi giao hàng thành công.</p>
+      </div>
+    </section>
+
+    {# 05 Ghi chú #}
+    <section>
+      <h2 class="mb-4 text-[19px] font-semibold"><span class="mr-2 text-mut">05</span>Ghi chú</h2>
+      {{ form.note }}
+    </section>
+    <a href="{% url 'cart:detail' %}" class="text-sm hover:underline">← Quay lại giỏ hàng</a>
+  </div>
+
+  <aside class="flex flex-col gap-4 rounded-xs border border-line p-6 lg:sticky lg:top-24">
+    <div class="flex items-center justify-between"><h2 class="text-lg font-semibold">Đơn hàng ({{ rows|length }} sản phẩm)</h2><a href="{% url 'cart:detail' %}" class="text-sm hover:underline">Sửa</a></div>
+    <div class="flex flex-col divide-y divide-line">
+      {% for i in rows %}
+      <div class="flex items-center gap-3 py-3">
+        <span class="relative"><c-shop.thumb :image="i.variant.image" :kind="i.variant.option.product.category.illustration" size="size-14" /><span class="absolute -top-1.5 -right-1.5 flex size-5 items-center justify-center rounded-full bg-ink text-[11px] text-white">{{ i.quantity }}</span></span>
+        <span class="min-w-0 flex-1"><span class="block truncate text-sm font-semibold">{{ i.variant.option.product.name }}</span><span class="text-xs text-mut">{{ i.variant.variant_label }}</span></span>
+        <span class="text-sm font-semibold">{{ i.line_total|vnd }}</span>
+      </div>
+      {% endfor %}
+    </div>
+    {% if quote.coupon_code %}<div class="rounded-xs bg-stone px-3 py-2.5 text-sm">Mã <b>{{ quote.coupon_code }}</b></div>{% endif %}
+    <div class="flex flex-col gap-2.5 border-t border-line pt-4 text-sm">
+      <div class="flex justify-between"><span class="text-mut">Tạm tính</span><span>{{ quote.subtotal|vnd }}</span></div>
+      {% for a in quote.adjustments %}<div class="flex justify-between"><span class="text-mut">{{ a.label }}</span><span>{{ a.amount|vnd }}</span></div>{% endfor %}
+      <div class="flex justify-between"><span class="text-mut">Phí vận chuyển</span>
+        <span x-text="fulfillment === 'pickup' ? 'Miễn phí' : speed === 'express' ? '30.000đ' : '{% if quote.subtotal >= STORE.free_ship_threshold %}Miễn phí{% else %}30.000đ{% endif %}'"></span></div>
+    </div>
+    <div class="flex items-baseline justify-between border-t border-line pt-4">
+      <span class="text-[15px] font-semibold">Tổng thanh toán</span>
+      <span class="text-[26px] font-semibold text-brand" x-text="money({{ quote.total }} - {{ quote.shipping_fee }} + (fulfillment === 'pickup' ? 0 : speed === 'express' ? 30000 : {% if quote.subtotal >= STORE.free_ship_threshold %}0{% else %}30000{% endif %}))">{{ quote.total|vnd }}</span>
+    </div>
+    <div class="-mt-2 text-right text-xs text-mut">Đã gồm VAT</div>
+    <button type="submit" class="btn btn-primary btn-lg w-full" x-text="pay === 'bank' ? 'Đặt hàng và lấy mã QR' : 'Đặt hàng'">Đặt hàng</button>
+    <p class="text-center text-xs text-mut">Bằng việc đặt hàng, bạn đồng ý với <a href="#" class="underline">Điều khoản mua hàng</a> và <a href="#" class="underline">Chính sách bảo mật</a> của Pixel House.</p>
+  </aside>
+</form>
+{% endblock %}
+{% block scripts %}<script>window.money = n => new Intl.NumberFormat('vi-VN').format(n).replace(/,/g, '.') + 'đ';</script>{% endblock %}

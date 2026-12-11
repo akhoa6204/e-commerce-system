@@ -1,0 +1,20 @@
+{% comment %}Danh sách sản phẩm + bảng tiền của một đơn.{% endcomment %}
+<c-vars order="" compact="" />
+<div class="flex flex-col">
+  {% for item in order.items.all %}
+  <div class="flex items-center gap-4 border-b border-line py-4">
+    <c-shop.thumb :src="item.image_url" size="{% if compact %}size-16{% else %}size-20{% endif %}" />
+    <div class="min-w-0 flex-1">
+      <div class="text-[15px] font-semibold">{{ item.product_name }}</div>
+      <div class="text-[13px] text-mut">{{ item.variant_label }} · x{{ item.quantity }}</div>
+    </div>
+    <span class="text-[15px] font-semibold">{{ item.line_total|vnd }}</span>
+  </div>
+  {% endfor %}
+</div>
+<div class="mt-4 flex flex-col gap-2.5 text-sm">
+  <div class="flex justify-between"><span class="text-mut">Tạm tính</span><span>{{ order.subtotal|vnd }}</span></div>
+  {% for a in order.adjustments.all %}<div class="flex justify-between"><span class="text-mut">{{ a.label }}</span><span>{{ a.amount|vnd }}</span></div>{% endfor %}
+  <div class="flex justify-between"><span class="text-mut">Phí vận chuyển</span><span>{% if order.shipping_fee %}{{ order.shipping_fee|vnd }}{% else %}Miễn phí{% endif %}</span></div>
+  <div class="mt-2 flex items-baseline justify-between border-t border-line pt-4"><span class="text-[15px] font-semibold">Tổng thanh toán</span><span class="text-[22px] font-semibold text-brand">{{ order.total|vnd }}</span></div>
+</div>

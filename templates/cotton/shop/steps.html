@@ -1,0 +1,12 @@
+{% comment %}Thanh bước mua hàng: <c-shop.steps current="2" />{% endcomment %}
+<c-vars current="1" />
+<ol class="flex items-center gap-3 text-sm">
+  {% for label in "Giỏ hàng,Thanh toán,Hoàn tất"|split_csv %}
+    {% with n=forloop.counter|stringformat:"s" %}
+    <li class="flex items-center gap-2 {% if n == current %}font-semibold{% elif n > current %}text-mut{% endif %}">
+      <span class="flex size-6 items-center justify-center rounded-full text-xs {% if n <= current %}bg-ink text-white{% else %}border border-[#C9C6BF]{% endif %}">{% if n < current %}✓{% else %}{{ n }}{% endif %}</span>{{ label }}
+    </li>
+    {% if not forloop.last %}<li class="h-px w-8 bg-line"></li>{% endif %}
+    {% endwith %}
+  {% endfor %}
+</ol>

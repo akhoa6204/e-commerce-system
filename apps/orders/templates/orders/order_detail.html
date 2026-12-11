@@ -1,0 +1,54 @@
+{% extends "layouts/account.html" %}
+{% block title %}Đơn {{ order.code }}{% endblock %}
+{% block crumb %}Chi tiết đơn{% endblock %}
+{% block account_content %}
+<a href="{% url 'orders:list' %}" class="text-sm text-mut hover:text-ink">← Đơn hàng của tôi</a>
+<div class="mt-3 flex flex-wrap items-center gap-3">
+  <h1 class="text-[30px] font-semibold tracking-tight">Đơn {{ order.code }}</h1>
+  <c-badge :tone="order.status_tone">{{ order.get_status_display }}</c-badge>
+</div>
+<div class="mt-6"><c-shop.order_progress :order="order" /></div>
+
+{% if order.is_awaiting_transfer %}
+<div class="mt-6 flex flex-wrap items-center justify-between gap-3 rounded-xs border border-warn/30 bg-warn-soft px-4 py-3 text-sm text-warn">
+  <span>Đơn đang chờ thanh toán chuyển khoản. Đơn sẽ tự hủy nếu chưa thanh toán trước {{ order.payment_due_at|date:"H:i d/m" }}.</span>
+  <a href="{% url 'orders:placed' order.code %}" class="font-semibold underline">Xem mã QR</a>
+</div>
+{% endif %}
+
+<div class="mt-8 grid gap-6 rounded-xs border border-line p-5 text-sm sm:grid-cols-3">
+  <div><div class="text-mut">Người nhận</div><div class="mt-1 font-semibold">{{ order.full_name }}</div><div>{{ order.phone }}</div></div>
+  <div><div class="text-mut">{% if order.fulfillment == "pickup" %}Nhận tại cửa hàng{% else %}Địa chỉ giao{% endif %}</div><div class="mt-1">{% if order.fulfillment == "pickup" %}{{ order.store }}{% else %}{{ order.address }}{% endif %}</div>
+    {% if order.tracking_code %}<div class="mt-1 text-mut">{{ order.carrier }} · {{ order.tracking_code }}</div>{% endif %}</div>
+  <div><div class="text-mut">Thanh toán</div><div class="mt-1">{{ order.get_payment_method_display }}</div><div class="text-mut">{{ order.get_payment_status_display }}</div>
+    {% if order.need_invoice %}<div class="mt-1">Hóa đơn VAT: {{ order.invoice_name }}</div>{% endif %}</div>
+</div>
+
+<div class="mt-6"><c-shop.order_lines :order="order" /></div>
+{% if order.note %}<p class="mt-4 text-sm"><span class="text-mut">Ghi chú:</span> {{ order.note }}</p>{% endif %}
+
+<div class="mt-8 flex flex-wrap gap-3">
+  {% if order.can_cancel and order.status != "shipping" %}<c-button variant="danger" @click="$dispatch('open-modal', 'cancel-order')">Hủy đơn hàng</c-button>{% endif %}
+  <c-button variant="secondary" href="tel:{{ STORE.hotline }}">Liên hệ cửa hàng</c-button>
+  {% if order.is_awaiting_transfer %}<c-button href="{% url 'orders:placed' order.code %}">Thanh toán ngay</c-button>{% endif %}
+  {% if order.can_review %}<c-button href="/tai-khoan/danh-gia/don/{{ order.code }}/">Viết đánh giá</c-button>{% endif %}
+</div>
+
+{% if order.can_cancel %}
+<c-modal id="cancel-order" title="Hủy đơn hàng">
+  <form method="post" action="{% url 'orders:cancel' order.code %}" id="cancel-form" x-data="{ reason: '' }">{% csrf_token %}
+    <p class="text-sm text-mut">Đơn <b class="text-ink">{{ order.code }}</b> chưa được giao cho đơn vị vận chuyển nên có thể hủy. Vui lòng cho chúng tôi biết lý do.</p>
+    <div class="mt-4 flex flex-col gap-2.5 text-sm">
+      {% for r in reasons %}<label class="flex cursor-pointer items-center gap-2.5"><input type="radio" name="reason" value="{{ r }}" x-model="reason" class="size-4 accent-ink"> {{ r }}</label>{% endfor %}
+      <label class="flex cursor-pointer items-center gap-2.5"><input type="radio" name="reason" value="other" x-model="reason" class="size-4 accent-ink"> Lý do khác</label>
+      <textarea name="other" x-show="reason === 'other'" rows="3" class="input" placeholder="Nhập lý do của bạn…"></textarea>
+    </div>
+    {% if order.payment_status == "paid" %}<p class="mt-4 rounded-xs bg-stone p-3 text-xs text-mut">Đơn chuyển khoản sẽ được hoàn tiền trong 1–3 ngày làm việc.</p>{% endif %}
+  </form>
+  <c-slot name="footer">
+    <c-button variant="secondary" @click="$dispatch('close-modal')">Giữ đơn hàng</c-button>
+    <c-button variant="danger-solid" type="submit" form="cancel-form">Xác nhận hủy</c-button>
+  </c-slot>
+</c-modal>
+{% endif %}
+{% endblock %}

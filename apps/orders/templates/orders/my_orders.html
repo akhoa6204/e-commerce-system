@@ -1,0 +1,53 @@
+{% extends "layouts/account.html" %}
+{% block title %}Đơn hàng của tôi{% endblock %}
+{% block crumb %}Đơn hàng{% endblock %}
+{% block account_content %}
+<div class="flex flex-wrap items-center justify-between gap-4">
+  <h1 class="text-[30px] font-semibold tracking-tight">Đơn hàng của tôi</h1>
+  <form class="w-full max-w-xs"><input type="search" name="q" value="{{ q }}" placeholder="Tìm theo mã đơn hoặc tên sản phẩm" class="input">{% if status %}<input type="hidden" name="status" value="{{ status }}">{% endif %}</form>
+</div>
+<div class="mt-6"><c-staff.tabs :items="tabs" :current="status" /></div>
+
+<div class="flex flex-col gap-5">
+{% for order in orders %}
+  <article class="rounded-xs border border-line">
+    <header class="flex flex-wrap items-center justify-between gap-3 border-b border-line px-5 py-4">
+      <span class="text-sm"><a href="{{ order.get_absolute_url }}" class="font-semibold hover:underline">{{ order.code }}</a> <span class="text-mut">· Đặt ngày {{ order.created_at|date:"d/m/Y" }}</span></span>
+      <c-badge :tone="order.status_tone">{{ order.get_status_display }}</c-badge>
+    </header>
+    <div class="px-5">
+      {% for item in order.items.all|slice:":3" %}
+      <div class="flex items-center gap-4 border-b border-line py-4 last:border-0">
+        <c-shop.thumb :src="item.image_url" size="size-16" />
+        <div class="flex-1"><div class="text-[15px] font-semibold">{{ item.product_name }}</div><div class="text-[13px] text-mut">{{ item.variant_label }} · x{{ item.quantity }}</div></div>
+        <span class="text-[15px]">{{ item.line_total|vnd }}</span>
+      </div>
+      {% endfor %}
+      {% if order.items.all|length > 3 %}<div class="pb-3 text-[13px] text-mut">và {{ order.items.all|length|add:"-3" }} sản phẩm khác</div>{% endif %}
+    </div>
+    <footer class="flex flex-wrap items-center justify-between gap-3 border-t border-line bg-[#FCFCFB] px-5 py-4">
+      <span class="text-[13px] text-mut">
+        {% if order.is_awaiting_transfer %}Chờ thanh toán · đơn giữ đến {{ order.payment_due_at|date:"H:i d/m" }}
+        {% elif order.status == "pending" %}Cửa hàng sẽ gọi xác nhận trong 30 phút
+        {% elif order.status == "processing" %}Cửa hàng đang chuẩn bị hàng
+        {% elif order.status == "shipping" %}Đang giao{% if order.tracking_code %} · Mã vận đơn {{ order.carrier }} {{ order.tracking_code }}{% endif %}
+        {% elif order.status == "delivered" %}Đã giao {{ order.delivered_at|date:"d/m/Y" }}
+        {% else %}Lý do hủy: {{ order.cancel_reason|default:"—" }}{% endif %}
+      </span>
+      <span class="flex items-center gap-4">
+        <span class="text-sm">Tổng <b class="text-[17px] font-semibold text-brand">{{ order.total|vnd }}</b></span>
+        {% if order.is_awaiting_transfer %}<c-button size="sm" href="{% url 'orders:placed' order.code %}">Thanh toán ngay</c-button>{% endif %}
+        {% if order.status == "delivered" or order.status == "cancelled" %}
+          <form method="post" action="{% url 'orders:reorder' order.code %}">{% csrf_token %}<c-button type="submit" variant="secondary" size="sm">Mua lại</c-button></form>
+        {% endif %}
+        {% if order.can_review %}<c-button size="sm" href="/tai-khoan/danh-gia/don/{{ order.code }}/">Viết đánh giá</c-button>{% endif %}
+        <c-button variant="secondary" size="sm" href="{{ order.get_absolute_url }}">Xem chi tiết</c-button>
+      </span>
+    </footer>
+  </article>
+{% empty %}
+  <c-empty icon="receipt" title="Chưa có đơn hàng" text="Các đơn bạn đặt sẽ hiện ở đây."><c-button href="/">Mua sắm ngay</c-button></c-empty>
+{% endfor %}
+</div>
+<c-pagination :page="page_obj" class="mt-8" />
+{% endblock %}
