@@ -5,6 +5,8 @@
 @source "../../apps";
 
 @theme {
+  --font-serif: "Noto Serif", Georgia, serif;
+  --font-display: "Be Vietnam Pro", "Inter", sans-serif;
   --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
 
   /* Bảng màu Pixel House */
@@ -97,4 +99,29 @@
   .prose-ph figure { @apply my-6; }
   .prose-ph figcaption { @apply mt-2 text-center text-[13px] text-mut; }
   .prose-ph blockquote { @apply my-6 border-l-2 border-ink pl-4 italic; }
+
+  /* Bài viết tin tức */
+  .article { @apply text-[18px] leading-[1.7] text-ink; }
+  .article > * + * { @apply mt-5; }
+  .article h2 { @apply mt-12 scroll-mt-28 text-[26px] leading-tight font-semibold tracking-tight; }
+  .article h3 { @apply mt-8 text-[21px] font-semibold; }
+  .article a { @apply underline underline-offset-2; }
+  .article ul { @apply list-disc pl-6; }
+  .article ol { @apply list-decimal pl-6; }
+  .article li + li { @apply mt-1.5; }
+  .article mark { @apply bg-[#FDECC8] px-0.5; }
+  .article img { @apply h-auto w-full rounded-[3px] bg-stone object-cover; }
+  .article figure { @apply my-8; }
+  .article figure[data-size="small"] { @apply float-left mr-6 mb-2 w-[45%]; }
+  .article figure[data-size="wide"] { @apply lg:-mx-[180px]; }
+  .article figure[data-size="full"] { @apply lg:-mx-[180px] xl:-mx-[240px]; }
+  .article figure > div { @apply grid grid-cols-2 gap-3; }
+  .article figcaption { @apply mt-2.5 text-[13px] text-mut italic; }
+  .article blockquote { @apply my-10 font-serif text-[24px] leading-snug; }
+  .article table { @apply w-full border-collapse text-[15px]; }
+  .article th, .article td { @apply border border-line px-3 py-2 text-left; }
+  .article th { @apply bg-stone font-semibold; }
+  .article [data-block="stats"] { @apply grid gap-3 sm:grid-cols-3; }
+  .article [data-block="stats"] > div { @apply rounded-[3px] bg-stone p-5 text-[13px] leading-normal text-mut; }
+  .article [data-block="stats"] b { @apply my-1 block text-[26px] font-bold text-ink; }
 }

@@ -15,6 +15,7 @@
     {% else %}<p class="text-sm text-mut">Chưa có đánh giá cho sản phẩm này.</p>{% endif %}
     {% if write_review_url %}<c-button href="{{ write_review_url }}" class="mt-2 h-[46px]">Viết đánh giá</c-button>
     {% else %}<span class="text-xs text-mut">Chỉ khách đã mua và nhận hàng mới có thể đánh giá.</span>{% endif %}
+    {% if product_posts %}<div class="mt-6">{% include "news/partials/product_posts.html" %}</div>{% endif %}
   </div>
   <div>{% if review_summary.total %}{% include "reviews/partials/review_list.html" %}{% endif %}</div>
 </div>

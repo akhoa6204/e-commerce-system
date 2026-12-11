@@ -1,0 +1,6 @@
+{% for post in page %}{% include "news/partials/post_card.html" %}{% endfor %}
+{% if page.has_next %}
+<div class="col-span-full mt-4 flex justify-center" id="more-posts">
+  <button class="btn btn-outline h-11 px-6" hx-get="{% qs trang=page.next_page_number %}" hx-target="#more-posts" hx-swap="outerHTML">Xem thêm bài viết</button>
+</div>
+{% endif %}

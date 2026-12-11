@@ -3,3 +3,4 @@ django-cotton>=2.10,<3
 Pillow>=11
 python-dotenv>=1.0
 django-cloudinary-storage>=0.3
+nh3>=0.2

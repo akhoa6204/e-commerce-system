@@ -16,12 +16,14 @@
         <a href="{{ c.get_absolute_url }}" class="hover:text-ink {% active c.get_absolute_url css='text-ink font-medium' %}">{{ c.name }}</a>
       {% endfor %}
       <a href="/khuyen-mai/" class="text-brand hover:opacity-80">Khuyến mãi</a>
+      {% if news_in_menu %}<a href="/tin-tuc/" class="hover:text-ink {% active '/tin-tuc/' css='text-ink font-medium' %}">Tin tức</a>{% endif %}
     </nav>
     <div class="ml-auto flex items-center gap-5 whitespace-nowrap text-ink-2">
-      <form action="/tim-kiem/" method="get" class="hidden items-center gap-2 border-b border-ink py-1.5 xl:flex">
+      <form action="/tim-kiem/" method="get" class="hidden items-center gap-2 border-b border-ink py-1.5 2xl:flex">
         <c-icon name="search" class="text-mut" />
         <input type="search" name="q" value="{{ request.GET.q|default:'' }}" placeholder="Tìm kiếm" class="w-[150px] bg-transparent text-sm outline-none placeholder:text-mut">
       </form>
+      <a href="/tim-kiem/" class="hover:text-ink 2xl:hidden" aria-label="Tìm kiếm"><c-icon name="search" /></a>
       {% if user.is_authenticated %}
         <a href="/tai-khoan/" class="flex items-center gap-1.5 hover:text-ink"><c-icon name="user" /><span class="hidden sm:inline">{{ user.get_short_name }}</span></a>
       {% else %}
@@ -35,6 +37,7 @@
       <form action="/tim-kiem/" method="get" class="mb-2"><input type="search" name="q" placeholder="Tìm kiếm sản phẩm" class="input"></form>
       {% for c in nav_categories %}<a href="{{ c.get_absolute_url }}" class="py-2">{{ c.name }}</a>{% endfor %}
       <a href="/khuyen-mai/" class="py-2 text-brand">Khuyến mãi</a>
+      {% if news_in_menu %}<a href="/tin-tuc/" class="py-2">Tin tức</a>{% endif %}
     </nav>
   </div>
 </header>

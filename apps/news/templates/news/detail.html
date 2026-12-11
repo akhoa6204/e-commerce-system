@@ -1,0 +1,66 @@
+{% extends "layouts/shop.html" %}
+{% block title %}{{ post.meta_title|default:post.title }}{% endblock %}
+{% block meta_description %}{{ post.meta_description|default:post.excerpt }}{% endblock %}
+{% block head %}
+<meta property="og:title" content="{{ post.title }}">
+<meta property="og:description" content="{{ post.excerpt }}">
+{% if post.cover %}<meta property="og:image" content="{{ post.cover.url }}">{% endif %}
+<meta property="og:type" content="article">
+{% endblock %}
+{% block content %}
+{% if is_preview %}<div class="mb-4 rounded-xs bg-warn-soft px-4 py-2.5 text-sm text-warn">Bản xem trước · trạng thái: {{ post.get_status_display }}{% if post.published_at %} · đăng lúc {{ post.published_at|date:"H:i d/m/Y" }}{% endif %}</div>{% endif %}
+<c-breadcrumbs :items="crumbs" />
+<header class="mx-auto mt-8 max-w-[760px] text-center">
+  <span class="text-[13px] font-semibold text-brand">{{ post.category.name }}</span>
+  <h1 class="mt-3 font-display text-[32px] leading-[1.15] font-semibold tracking-tight md:text-[42px]">{{ post.title }}</h1>
+  {% if post.excerpt %}<p class="mt-4 text-lg text-mut">{{ post.excerpt }}</p>{% endif %}
+  <div class="mt-5 flex items-center justify-center gap-2 text-[13px] text-mut">
+    <span class="flex size-7 items-center justify-center rounded-full bg-stone text-[11px] font-semibold text-ink">{{ post.byline|initials }}</span>
+    {{ post.byline }} · {{ post.published_at|date:"d/m/Y" }} · {{ post.reading_minutes }} phút đọc
+  </div>
+</header>
+<figure class="mx-auto mt-10 max-w-[1040px]">
+  {% include "news/partials/cover.html" with cover_class="h-[260px] md:h-[460px]" %}
+  {% if post.cover_caption %}<figcaption class="mt-2.5 text-center text-[13px] text-mut italic">{{ post.cover_caption }}</figcaption>{% endif %}
+</figure>
+
+<div class="mx-auto mt-12 grid max-w-[1120px] gap-10 lg:grid-cols-[200px_minmax(0,680px)_200px]">
+  <aside class="max-lg:hidden">
+    {% if toc %}
+    <nav class="sticky top-24 flex flex-col gap-2.5" x-data="{ active: '' }"
+         x-init="const obs = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) active = e.target.id }), { rootMargin: '0px 0px -70% 0px' }); document.querySelectorAll('.article h2[id]').forEach(h => obs.observe(h))">
+      <div class="text-xs text-mut">Trong bài</div>
+      {% for anchor, title in toc %}<a href="#{{ anchor }}" class="text-[13px] leading-snug" :class="active === '{{ anchor }}' ? 'font-semibold text-ink' : 'text-mut hover:text-ink'">{{ title }}</a>{% endfor %}
+    </nav>
+    {% endif %}
+  </aside>
+  <article>
+    <div class="article">{{ content|safe }}</div>
+    <div class="mt-12 flex flex-wrap items-center justify-between gap-4 border-t border-line pt-6">
+      <div class="flex flex-wrap gap-2">{% for t in post.tag_list %}<a href="/tin-tuc/?the={{ t|urlencode }}" class="rounded-xs border border-line-2 px-2.5 py-1 text-[13px] hover:border-ink">#{{ t }}</a>{% endfor %}</div>
+      <div class="flex items-center gap-2 text-[13px] text-mut" x-data="{ copied: false }">Chia sẻ
+        <a href="https://www.facebook.com/sharer/sharer.php?u={{ request.build_absolute_uri|urlencode }}" target="_blank" rel="noopener" class="rounded-xs border border-line-2 px-2.5 py-1 text-ink hover:border-ink">Facebook</a>
+        <button type="button" class="rounded-xs border border-line-2 px-2.5 py-1 text-ink hover:border-ink" @click="navigator.clipboard.writeText(location.href); copied = true; setTimeout(() => copied = false, 1500)" x-text="copied ? 'Đã chép' : 'Sao chép link'">Sao chép link</button>
+      </div>
+    </div>
+  </article>
+  <aside class="max-lg:hidden">
+    {% if side_product %}{% with v=side_product.card_variant %}
+    <a href="{{ side_product.get_absolute_url }}" class="sticky top-24 flex flex-col gap-2 rounded-[3px] border border-line p-4">
+      <span class="text-xs text-mut">{% if v.compare_price %}Đang giảm{% else %}Sản phẩm trong bài{% endif %}</span>
+      <c-shop.thumb :image="side_product.card_image" :kind="side_product.category.illustration" size="h-[110px] w-full" />
+      <span class="text-sm font-semibold">{{ side_product.name }}</span>
+      {% if v %}<span class="text-sm font-semibold text-brand">{{ v.price|vnd }}</span>{% endif %}
+      <span class="btn btn-primary mt-1 h-9 text-[13px]">Xem sản phẩm</span>
+    </a>
+    {% endwith %}{% endif %}
+  </aside>
+</div>
+
+{% if related %}
+<section class="mt-20 border-t border-line pt-12">
+  <c-shop.section_head title="Bài viết liên quan" href="/tin-tuc/" />
+  <div class="grid gap-x-6 gap-y-10 md:grid-cols-3">{% for post in related %}{% include "news/partials/post_card.html" %}{% endfor %}</div>
+</section>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,11 @@
+{% with v=product.card_variant %}
+<div class="not-prose my-8 flex items-center gap-5 rounded-[3px] border border-line p-4">
+  <c-shop.thumb :image="product.card_image" :kind="product.category.illustration" size="size-[84px]" />
+  <div class="min-w-0 flex-1 text-base leading-normal">
+    <div class="text-xs text-mut">Sản phẩm trong bài</div>
+    <div class="font-semibold">{{ product.name }}</div>
+    {% if v %}<div class="text-[15px]"><b class="text-brand">{{ v.price|vnd }}</b>{% if v.compare_price %} <s class="text-[13px] text-mut">{{ v.compare_price|vnd }}</s>{% endif %}</div>{% endif %}
+  </div>
+  <a href="{{ product.get_absolute_url }}" class="btn btn-primary h-10 px-4 text-sm no-underline">Xem sản phẩm</a>
+</div>
+{% endwith %}
