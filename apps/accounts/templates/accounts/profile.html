@@ -1,0 +1,81 @@
+{% extends "layouts/account.html" %}
+{% block title %}Thông tin tài khoản{% endblock %}
+{% block crumb %}Thông tin tài khoản{% endblock %}
+{% block account_content %}
+<h1 class="text-[30px] font-semibold tracking-tight">Thông tin tài khoản</h1>
+
+{% if not user.email_verified %}
+<div class="mt-5 flex flex-wrap items-center justify-between gap-3 rounded-xs border border-warn/30 bg-warn-soft px-4 py-3 text-sm text-warn">
+  <span>Email của bạn chưa được xác nhận. Kiểm tra hộp thư để bấm liên kết xác nhận.</span>
+  <form method="post" action="{% url 'accounts:resend_verification' %}">{% csrf_token %}<button class="font-medium underline">Gửi lại email</button></form>
+</div>
+{% endif %}
+
+<form method="post" class="mt-7 grid gap-5 sm:grid-cols-2" novalidate>{% csrf_token %}
+  <c-form.field :field="form.full_name" />
+  <c-form.field :field="form.birthday" />
+  <c-form.field :field="form.phone" />
+  <div>
+    <c-form.field :field="form.email" />
+    <p class="mt-1.5 text-xs {% if user.email_verified %}text-ok{% else %}text-mut{% endif %}">{% if user.email_verified %}Đã xác minh{% else %}Chưa xác minh{% endif %}</p>
+  </div>
+  <div class="sm:col-span-2"><c-form.radios :field="form.gender" /></div>
+  <div class="sm:col-span-2"><c-form.checkbox :field="form.marketing_opt_in" /></div>
+  <div class="flex gap-3 sm:col-span-2">
+    <c-button type="submit">Lưu thay đổi</c-button>
+    <c-button variant="secondary" href="{% url 'accounts:change_password' %}">Đổi mật khẩu</c-button>
+  </div>
+</form>
+
+<section class="mt-12">
+  <div class="flex items-center justify-between">
+    <h2 class="text-[22px] font-semibold">Sổ địa chỉ</h2>
+    <a href="{% url 'accounts:address_create' %}" class="text-sm hover:underline">+ Thêm địa chỉ</a>
+  </div>
+  <div class="mt-4 grid gap-4 sm:grid-cols-2">
+    {% for a in addresses %}
+      <div class="flex flex-col gap-2 rounded-xs border p-5 text-sm {% if a.is_default %}border-ink{% else %}border-line{% endif %}">
+        <div class="flex justify-between gap-3">
+          <b class="text-[15px] font-semibold">{{ a.full_name }} · {{ a.phone }}</b>
+          <span class="flex gap-3 text-[13px] text-mut">
+            <a href="{% url 'accounts:address_update' a.pk %}" class="hover:text-ink">Sửa</a>
+            {% if not a.is_default %}<form method="post" action="{% url 'accounts:address_delete' a.pk %}" onsubmit="return confirm('Xoá địa chỉ này?')">{% csrf_token %}<button class="hover:text-brand">Xoá</button></form>{% endif %}
+          </span>
+        </div>
+        <span class="text-mut">{{ a.full_text }}</span>
+        <div class="mt-1 flex items-center gap-2">
+          {% if a.is_default %}<c-badge>Mặc định</c-badge>{% endif %}
+          <c-badge>{{ a.get_label_display }}</c-badge>
+          {% if not a.is_default %}<form method="post" action="{% url 'accounts:address_default' a.pk %}">{% csrf_token %}<button class="text-xs text-mut hover:text-ink">Đặt làm mặc định</button></form>{% endif %}
+        </div>
+      </div>
+    {% empty %}
+      <p class="text-sm text-mut">Chưa có địa chỉ nào. Thêm địa chỉ để đặt hàng nhanh hơn.</p>
+    {% endfor %}
+  </div>
+</section>
+
+<section class="mt-12">
+  <div class="flex items-center justify-between">
+    <h2 class="text-[22px] font-semibold">Thông tin xuất hóa đơn</h2>
+    <a href="{% url 'accounts:invoice_create' %}" class="text-sm hover:underline">+ Thêm công ty</a>
+  </div>
+  <div class="mt-4 grid gap-4 sm:grid-cols-2">
+    {% for inv in invoices %}
+      <div class="flex flex-col gap-2 rounded-xs border border-line p-5 text-sm">
+        <div class="flex justify-between gap-3">
+          <b class="text-[15px] font-semibold">{{ inv.company_name }}</b>
+          <span class="flex gap-3 text-[13px] text-mut">
+            <a href="{% url 'accounts:invoice_update' inv.pk %}" class="hover:text-ink">Sửa</a>
+            <form method="post" action="{% url 'accounts:invoice_delete' inv.pk %}" onsubmit="return confirm('Xoá thông tin này?')">{% csrf_token %}<button class="hover:text-brand">Xoá</button></form>
+          </span>
+        </div>
+        <span class="text-mut">MST {{ inv.tax_code }} · {{ inv.email }}<br>{{ inv.address }}</span>
+        {% if forloop.first and inv.last_used_at %}<div><c-badge>Dùng gần đây</c-badge></div>{% endif %}
+      </div>
+    {% empty %}
+      <p class="text-sm text-mut">Chưa có thông tin xuất hóa đơn công ty.</p>
+    {% endfor %}
+  </div>
+</section>
+{% endblock %}

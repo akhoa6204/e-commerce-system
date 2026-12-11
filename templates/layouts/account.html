@@ -1,0 +1,13 @@
+{% extends "layouts/shop.html" %}
+{% comment %}Khu tài khoản: breadcrumb + menu trái 240px + nội dung.{% endcomment %}
+{% block content %}
+<nav class="flex flex-wrap items-center gap-2 text-[13px] text-mut">
+  <a href="/" class="hover:text-ink">Trang chủ</a><span>/</span>
+  <a href="{% url 'accounts:profile' %}" class="hover:text-ink">Tài khoản</a><span>/</span>
+  <span class="text-ink">{% block crumb %}{% endblock %}</span>
+</nav>
+<section class="mt-6 grid gap-10 md:grid-cols-[240px_1fr]">
+  <c-shop.account_nav />
+  <div class="min-w-0">{% block account_content %}{% endblock %}</div>
+</section>
+{% endblock %}

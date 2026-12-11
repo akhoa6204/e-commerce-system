@@ -1,0 +1,14 @@
+{% extends "layouts/account.html" %}
+{% block title %}Thông tin xuất hóa đơn{% endblock %}
+{% block crumb %}Thông tin xuất hóa đơn{% endblock %}
+{% block account_content %}
+<h1 class="text-[30px] font-semibold tracking-tight">{% if object %}Sửa thông tin xuất hóa đơn{% else %}Thêm công ty{% endif %}</h1>
+<form method="post" class="mt-7 grid max-w-2xl gap-5 sm:grid-cols-2" novalidate>{% csrf_token %}
+  <input type="hidden" name="next" value="{{ request.GET.next }}">
+  <div class="sm:col-span-2"><c-form.field :field="form.company_name" /></div>
+  <c-form.field :field="form.tax_code" />
+  <c-form.field :field="form.email" />
+  <div class="sm:col-span-2"><c-form.field :field="form.address" /></div>
+  <div class="flex gap-3 sm:col-span-2"><c-button type="submit">Lưu</c-button><c-button variant="secondary" href="{% url 'accounts:profile' %}">Huỷ</c-button></div>
+</form>
+{% endblock %}

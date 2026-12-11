@@ -1,0 +1,9 @@
+{% extends "layouts/shop.html" %}
+{% comment %}Trang đăng nhập/đăng ký: thẻ 460px giữa nền xám.{% endcomment %}
+{% block main_class %}bg-stone px-4 py-14{% endblock %}
+{% block content %}
+<section class="mx-auto w-full max-w-[460px] rounded-xs border border-line bg-white p-8 sm:p-10">
+  {% block card %}{% endblock %}
+</section>
+<p class="mx-auto mt-5 max-w-[460px] text-center text-xs text-mut">Thành viên được theo dõi đơn hàng, lưu địa chỉ và thông tin xuất hóa đơn, đánh giá sản phẩm đã mua.</p>
+{% endblock %}

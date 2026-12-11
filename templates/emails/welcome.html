@@ -1,0 +1,38 @@
+{% extends "emails/base.html" %}
+{% block title %}Chào mừng bạn đến với Pixel House{% endblock %}
+{% block preheader %}Xác nhận email để bảo vệ tài khoản và nhận hoá đơn điện tử{% endblock %}
+{% block label %}Chào mừng{% endblock %}
+{% block content %}
+<div style="font-size:28px;line-height:1.2;font-weight:600;letter-spacing:-0.6px;">Chào mừng {{ user.get_short_name }} đến với Pixel House</div>
+<div style="margin-top:14px;font-size:15px;line-height:1.6;color:#5F5F5F;">
+  Tài khoản của bạn đã được tạo với email <b style="color:#111111;">{{ masked_email }}</b>. Xác nhận email để bảo vệ tài khoản và nhận hoá đơn điện tử.
+</div>
+{% include "emails/_button.html" with href=verify_url label="Xác nhận email" %}
+<div style="margin-top:12px;font-size:12px;color:#5F5F5F;">Nút có hiệu lực trong 24 giờ.</div>
+
+{% if coupon %}
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin-top:28px;background:#111111;border-radius:3px;"><tr>
+  <td style="padding:20px 24px;color:#FFFFFF;">
+    <div style="font-size:12px;opacity:.75;">Quà chào mừng</div>
+    <div style="margin-top:4px;font-size:22px;font-weight:700;">{{ coupon.title }}</div>
+    <div style="margin-top:4px;font-size:13px;opacity:.8;">{{ coupon.condition_text }}</div>
+  </td>
+  <td align="right" style="padding:20px 24px;">
+    <div style="display:inline-block;padding:8px 14px;border:1.5px dashed #FFFFFF;font-size:16px;font-weight:700;color:#FFFFFF;letter-spacing:1px;">{{ coupon.code }}</div>
+  </td>
+</tr></table>
+{% endif %}
+
+<div style="margin-top:32px;font-size:13px;font-weight:600;color:#5F5F5F;">Với tài khoản Pixel House, bạn có thể</div>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin-top:12px;">
+  {% for title, text in perks %}
+  <tr>
+    <td width="40" valign="top" style="padding:8px 0;"><div style="width:28px;height:28px;line-height:28px;text-align:center;background:#F3F2EF;border-radius:50%;font-size:13px;font-weight:600;">{{ forloop.counter }}</div></td>
+    <td valign="top" style="padding:8px 0;font-size:14px;line-height:1.5;"><b>{{ title }}</b><div style="color:#5F5F5F;">{{ text }}</div></td>
+  </tr>
+  {% endfor %}
+</table>
+<div style="margin-top:24px;padding:14px 16px;background:#F3F2EF;border-radius:2px;font-size:13px;line-height:1.6;color:#5F5F5F;">
+  Không phải bạn tạo tài khoản này? Bỏ qua email này. Pixel House không bao giờ hỏi mật khẩu hay mã OTP qua điện thoại.
+</div>
+{% endblock %}
