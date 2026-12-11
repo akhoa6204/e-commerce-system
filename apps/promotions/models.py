@@ -165,6 +165,10 @@ class Promotion(models.Model):
         return " · ".join(parts)
 
     @property
+    def kind_short(self):
+        return {"auto": "Tự động", "coupon": "Mã giảm giá", "bundle": "Mua kèm", "info": "Thông tin"}[self.kind]
+
+    @property
     def method_label(self):
         if self.kind == self.Kind.COUPON:
             return "Mã"
@@ -196,6 +200,13 @@ class PromotionPlacement(models.Model):
 
     def __str__(self):
         return f"{self.get_slot_display()} · {self.promotion}"
+
+    SHORT = {"home_hero": "Trang chủ: ô lớn", "home_strip": "Trang chủ: dải ưu đãi", "category": "Banner danh mục",
+             "product": "Chi tiết sản phẩm", "promo_page": "Trang Khuyến mãi", "cart": "Giỏ hàng"}
+
+    @property
+    def short_label(self):
+        return self.SHORT.get(self.slot, self.get_slot_display())
 
 
 class PromotionUsage(models.Model):

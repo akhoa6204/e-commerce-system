@@ -130,6 +130,11 @@ def product_edit(request, pk=None):
             messages.error(request, error)
         elif form.errors:
             messages.error(request, "Vui lòng kiểm tra lại các trường được đánh dấu.")
+        product.slug = old_slug  # giữ link "Xem trên cửa hàng" đúng khi form lỗi
+        try:
+            json.loads(variants_raw)
+        except ValueError:
+            variants_raw = json.dumps(editing.variant_payload(product if product.pk else None))
         return render(request, "catalog/staff/product_edit.html", _product_context(form, product, variants_raw))
     form = ProductForm(instance=product, initial={} if pk else {"category": request.GET.get("danh-muc") and Category.objects.filter(slug=request.GET["danh-muc"]).first()})
     return render(request, "catalog/staff/product_edit.html", _product_context(form, product, json.dumps(editing.variant_payload(product))))

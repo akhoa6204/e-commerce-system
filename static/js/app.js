@@ -14,8 +14,8 @@ document.addEventListener('alpine:init', () => {
   };
 
   // Soạn thảo văn bản đơn giản (contenteditable) đồng bộ vào <textarea x-ref="field">.
-  Alpine.data('richEditor', (uploadUrl = '') => ({
-    uploadUrl, linking: false, href: '', error: '',
+  Alpine.data('richEditor', (uploadUrl = '', full = false) => ({
+    uploadUrl, full, linking: false, href: '', error: '',
     init() { this.$refs.area.innerHTML = this.$refs.field.value; },
     sync() { this.$refs.field.value = this.$refs.area.innerHTML; },
     cmd(name, value = null) { this.$refs.area.focus(); document.execCommand(name, false, value); this.sync(); },
@@ -24,6 +24,27 @@ document.addEventListener('alpine:init', () => {
     restoreSel() { if (this.range) { const s = window.getSelection(); s.removeAllRanges(); s.addRange(this.range); } },
     openLink() { this.saveSel(); this.href = ''; this.linking = true; this.$nextTick(() => this.$refs.href.focus()); },
     applyLink() { this.linking = false; this.restoreSel(); if (this.href) this.cmd('createLink', this.href); },
+    // ---- Chế độ soạn bài viết (full) ----
+    fig: null,
+    css(prop, value) {
+      this.$refs.area.focus();
+      const sel = window.getSelection();
+      if (!sel.rangeCount || sel.isCollapsed) return;
+      const range = sel.getRangeAt(0);
+      const span = document.createElement('span');
+      span.style.setProperty(prop, value);
+      span.appendChild(range.extractContents());
+      range.insertNode(span);
+      sel.removeAllRanges();
+      this.sync();
+    },
+    html(markup) { this.$refs.area.focus(); this.restoreSel(); document.execCommand('insertHTML', false, markup); this.sync(); },
+    pickFigure(event) { this.fig = event.target.closest('figure'); },
+    figSize(size) { if (this.fig) { this.fig.dataset.size = size; this.sync(); } },
+    figRemove() { if (this.fig) { this.fig.remove(); this.fig = null; this.sync(); } },
+    insertProduct(slug, name) { if (slug) this.html(`<div data-product="${slug}" class="rounded border border-dashed p-3 text-sm">Khối sản phẩm: ${name}</div><p><br></p>`); },
+    insertTable() { this.html('<table><thead><tr><th>Tiêu chí</th><th>Máy A</th><th>Máy B</th></tr></thead><tbody><tr><td>…</td><td>…</td><td>…</td></tr><tr><td>…</td><td>…</td><td>…</td></tr></tbody></table><p><br></p>'); },
+    insertStats() { this.html('<div data-block="stats"><div><b>30%</b><br>Pin còn lại cuối ngày</div><div><b>6,9"</b><br>Màn hình</div><div><b>48MP</b><br>Camera chính</div></div><p><br></p>'); },
     async upload(event) {
       const file = event.target.files[0];
       if (!file) return;
@@ -32,8 +53,21 @@ document.addEventListener('alpine:init', () => {
       const res = await fetch(this.uploadUrl, { method: 'POST', body, headers: { 'X-CSRFToken': JSON.parse(document.body.getAttribute('hx-headers'))['X-CSRFToken'] } });
       const data = await res.json();
       event.target.value = '';
-      if (data.url) { this.restoreSel(); this.cmd('insertImage', data.url); } else { this.error = data.error || 'Không tải được ảnh'; }
+      if (data.url) { this.restoreSel(); this.full ? this.html(`<figure data-size="medium"><img src="${data.url}" alt=""><figcaption>Chú thích ảnh</figcaption></figure><p><br></p>`) : this.cmd('insertImage', data.url); } else { this.error = data.error || 'Không tải được ảnh'; }
     },
+  }));
+
+
+  // Ô chọn nhiều mục có tìm kiếm (danh mục, hãng, sản phẩm...): items [{t, id, label}], selected [{t, id}]
+  Alpine.data('multiPicker', (items, selected) => ({
+    items, q: '', open: false,
+    picked: selected.map(s => items.find(i => i.t === s.t && i.id === s.id)).filter(Boolean),
+    get results() {
+      const q = this.q.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
+      return this.items.filter(i => !this.picked.includes(i) && i.label.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').includes(q)).slice(0, 12);
+    },
+    add(i) { this.picked.push(i); this.q = ''; },
+    remove(i) { this.picked = this.picked.filter(x => x !== i); },
   }));
 
   // Bảng phiên bản + màu của sản phẩm (Option / OptionColor), gửi về server dưới dạng JSON.

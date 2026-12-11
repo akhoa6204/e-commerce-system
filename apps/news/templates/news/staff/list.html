@@ -1,0 +1,109 @@
+{% extends "layouts/staff.html" %}
+{% block title %}Tin tức{% endblock %}
+{% block content %}
+<c-staff.page_header title="Tin tức" crumb="Marketing">
+  <c-button variant="secondary" href="{% url 'news:index' %}" target="_blank" icon="external">Xem trên cửa hàng</c-button>
+  <c-button href="{% url 'staff_news:new' %}" icon="plus">Viết bài</c-button>
+</c-staff.page_header>
+
+<div class="grid items-start gap-5 xl:grid-cols-[1fr_320px]">
+  <div class="min-w-0">
+    <c-staff.tabs :items="tabs" :current="tab" />
+    <form class="mb-4 flex flex-wrap items-center gap-2" x-data @change="$el.requestSubmit()">
+      {% if tab %}<input type="hidden" name="status" value="{{ tab }}">{% endif %}
+      <input type="search" name="q" value="{{ params.q }}" placeholder="Tìm tiêu đề" class="input h-9 w-full max-w-[260px] text-sm">
+      <select name="chuyen-muc" class="input h-9 w-auto text-sm"><option value="">Chuyên mục: Tất cả</option>{% for c in categories %}<option value="{{ c.slug }}" {% if params|get_item:"chuyen-muc" == c.slug %}selected{% endif %}>{{ c.name }}</option>{% endfor %}</select>
+      <select name="tac-gia" class="input h-9 w-auto text-sm"><option value="">Tác giả: Tất cả</option>{% for a in authors %}<option value="{{ a }}" {% if params|get_item:"tac-gia" == a %}selected{% endif %}>{{ a }}</option>{% endfor %}</select>
+    </form>
+    <section class="card">
+      <div class="overflow-x-auto">
+      <table class="table">
+        <thead><tr><th>Bài viết</th><th>Tác giả</th><th>Trạng thái</th><th>Ngày đăng</th><th class="text-right">Lượt xem</th><th></th></tr></thead>
+        <tbody>
+          {% for p in page %}
+          <tr>
+            <td class="max-w-[360px]">
+              <div class="flex items-center gap-3">
+                <span class="flex size-11 shrink-0 items-center justify-center overflow-hidden rounded-xs" style="background: {{ p.cover_bg }}">{% if p.cover %}<img src="{{ p.cover.url }}" alt="" class="size-full object-cover">{% endif %}</span>
+                <div class="min-w-0"><a href="{% url 'staff_news:edit' p.pk %}" class="line-clamp-2 font-medium hover:underline">{{ p.title }}</a><div class="text-xs text-mut">{{ p.category.name }}{% if p.is_featured %} · Nổi bật{% endif %}</div></div>
+              </div>
+            </td>
+            <td class="whitespace-nowrap">{{ p.byline }}</td>
+            <td><c-badge :tone="p.state_tone">{{ p.state_label }}</c-badge></td>
+            <td class="text-[13px] whitespace-nowrap text-mut">{% if p.state == "draft" %}Sửa {{ p.updated_at|date:"d/m H:i" }}{% elif p.state == "hidden" %}Ẩn {{ p.updated_at|date:"d/m" }}{% else %}{{ p.published_at|date:"d/m H:i" }}{% endif %}</td>
+            <td class="text-right">{% if p.view_count %}{{ p.view_count|num }}{% else %}—{% endif %}</td>
+            <td class="whitespace-nowrap text-right text-[13px]">
+              <form method="post" action="{% url 'staff_news:action' p.pk %}" class="inline-flex items-center gap-3" x-data="{ menu: false }">{% csrf_token %}
+                <input type="hidden" name="next" value="{{ request.get_full_path }}">
+                <a href="{% url 'staff_news:edit' p.pk %}" class="underline">Sửa</a>
+                {% if p.state == "published" %}<button name="action" value="hide" class="underline">Ẩn</button>
+                {% elif p.state == "hidden" %}<button name="action" value="show" class="underline">Hiện lại</button>
+                {% else %}<button name="action" value="publish" class="underline">Đăng ngay</button>{% endif %}
+                <span class="relative">
+                  <button type="button" class="px-1 text-mut hover:text-ink" @click="menu = !menu" @click.outside="menu = false" aria-label="Thêm">⋯</button>
+                  <div x-show="menu" x-cloak class="absolute right-0 z-20 mt-1 w-64 rounded-xs border border-line bg-white py-1 text-left shadow-lg">
+                    <a href="{{ p.get_absolute_url }}" target="_blank" class="block px-3 py-2 hover:bg-stone"><b class="font-medium">Xem trên cửa hàng</b><span class="block text-xs text-mut">Mở trang bài viết</span></a>
+                    <button name="action" value="duplicate" class="block w-full px-3 py-2 text-left hover:bg-stone"><b class="font-medium">Nhân bản</b><span class="block text-xs text-mut">Tạo bản nháp mới từ bài này</span></button>
+                    {% if p.state == "draft" or p.state == "hidden" %}<button name="action" value="delete" class="block w-full px-3 py-2 text-left text-brand hover:bg-stone" onclick="return confirm('Xoá bài viết này?')"><b class="font-medium">Xoá bài</b></button>
+                    {% else %}<span class="block px-3 py-2 text-faint"><b class="font-medium">Xoá bài</b><span class="block text-xs">Chỉ xoá được bài đã ẩn hoặc bản nháp</span></span>{% endif %}
+                  </div>
+                </span>
+              </form>
+            </td>
+          </tr>
+          {% empty %}
+          <tr><td colspan="6"><c-empty icon="news" title="Chưa có bài viết phù hợp" /></td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+      </div>
+      {% if page.paginator.num_pages > 1 %}<div class="flex justify-end border-t border-line px-4 py-3"><c-pagination :page="page" /></div>{% endif %}
+    </section>
+    <p class="mt-3 text-xs text-mut">Đăng ngay: bài lên lịch hoặc bản nháp được đăng luôn, ngày đăng đổi thành bây giờ. Ẩn: bài biến khỏi cửa hàng nhưng vẫn giữ lượt xem, link cũ chuyển về trang Tin tức.</p>
+  </div>
+
+  <aside class="flex flex-col gap-5">
+    <section class="card" x-data="{ ids: [{% for c in categories %}{{ c.pk }}{% if not forloop.last %},{% endif %}{% endfor %}], from: null, adding: false, edit: null,
+        drop(to) { if (this.from === null || this.from === to) return; const [x] = this.ids.splice(this.from, 1); this.ids.splice(to, 0, x); this.from = null;
+          htmx.ajax('POST', '{% url 'staff_news:category_reorder' %}', { values: { ids: this.ids.join(',') }, swap: 'none' }); } }">
+      <div class="card-head"><h2 class="card-title">Chuyên mục</h2><span class="text-xs text-mut">Kéo để sắp xếp</span></div>
+      <div class="flex flex-col p-2">
+        {% for c in categories %}
+        <div draggable="true" :style="'order:' + ids.indexOf({{ c.pk }})" @dragstart="from = ids.indexOf({{ c.pk }})" @dragover.prevent @drop.prevent="drop(ids.indexOf({{ c.pk }}))">
+          <button type="button" class="flex h-9 w-full items-center gap-2 rounded-xs px-2 text-left text-sm hover:bg-canvas" @click="edit = edit === {{ c.pk }} ? null : {{ c.pk }}">
+            <span class="cursor-grab text-faint"><c-icon name="grip" class="size-4" /></span>
+            <span class="flex-1 truncate {% if not c.is_active %}text-mut{% endif %}">{{ c.name }}</span><span class="text-xs text-mut">{{ c.n }}</span>
+          </button>
+          <form x-show="edit === {{ c.pk }}" x-cloak method="post" action="{% url 'staff_news:category_edit' c.pk %}" class="mx-2 mb-2 flex flex-col gap-2 rounded-xs bg-canvas p-3">{% csrf_token %}
+            <input name="name" value="{{ c.name }}" class="input h-9 text-[13px]" required aria-label="Tên chuyên mục">
+            <input name="slug" value="{{ c.slug }}" class="input h-9 text-[13px]" aria-label="Đường dẫn">
+            <input name="description" value="{{ c.description }}" class="input h-9 text-[13px]" placeholder="Mô tả ngắn">
+            <label class="flex items-center gap-2 text-xs"><input type="checkbox" name="is_active" class="checkbox size-4" {% if c.is_active %}checked{% endif %}> Hiện nút lọc ở trang Tin tức</label>
+            <button class="btn btn-primary btn-sm h-8">Lưu</button>
+          </form>
+        </div>
+        {% endfor %}
+      </div>
+      <div class="border-t border-line p-3">
+        <button type="button" class="text-[13px] underline" x-show="!adding" @click="adding = true">+ Thêm chuyên mục</button>
+        <form x-show="adding" x-cloak method="post" action="{% url 'staff_news:category_new' %}" class="flex flex-col gap-3">{% csrf_token %}
+          <c-form.field :field="cat_form.name" />
+          <c-form.field :field="cat_form.slug" hint="Để trống: tạo từ tên. Trang riêng /tin-tuc/?chuyen-muc=…" />
+          <c-form.field :field="cat_form.description" />
+          <c-toggle name="is_active" :checked="True" label="Hiện nút lọc ở trang Tin tức" hint="Tắt nếu chỉ dùng để nhóm bài trong quản trị" />
+          <div class="flex justify-end gap-2"><button type="button" class="btn btn-secondary btn-sm" @click="adding = false">Huỷ</button><button class="btn btn-primary btn-sm">Tạo chuyên mục</button></div>
+        </form>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="card-head"><h2 class="card-title">Hiển thị ở cửa hàng</h2><span id="settings-saved"></span></div>
+      <form class="card-body flex flex-col gap-2" hx-post="{% url 'staff_news:settings' %}" hx-trigger="change" hx-target="#settings-saved">
+        <c-toggle name="show_in_menu" :checked="settings.show_in_menu" label="Mục Tin tức trên thanh menu" />
+        <c-toggle name="show_on_home" :checked="settings.show_on_home" label="Khối “Tin mới” ở trang chủ" hint="3 bài mới nhất" />
+        <c-toggle name="show_on_product" :checked="settings.show_on_product" label="Bài liên quan ở trang sản phẩm" hint="Bài có gắn sản phẩm đó" />
+      </form>
+    </section>
+  </aside>
+</div>
+{% endblock %}

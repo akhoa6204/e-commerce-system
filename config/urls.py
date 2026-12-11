@@ -8,6 +8,8 @@ urlpatterns = [
     path("quan-tri/", include("apps.dashboard.urls")),
     path("quan-tri/", include("apps.orders.staff_urls")),
     path("quan-tri/", include("apps.catalog.staff_urls")),
+    path("quan-tri/", include("apps.promotions.staff_urls")),
+    path("quan-tri/", include("apps.news.staff_urls")),
     path("", include("apps.reviews.urls")),
     path("", include("apps.promotions.urls")),
     path("", include("apps.news.urls")),
