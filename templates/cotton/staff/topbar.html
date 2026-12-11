@@ -1,0 +1,8 @@
+<header class="sticky top-0 z-30 flex h-16 items-center gap-4 border-b border-line bg-white px-4 md:px-8">
+  <button type="button" class="lg:hidden" @click="nav = true" aria-label="Mở menu"><c-icon name="menu" class="size-5" /></button>
+  <form action="/quan-tri/tim-kiem/" method="get" class="flex h-9 w-full max-w-[420px] items-center gap-2 rounded-xs border border-line bg-canvas px-3 text-sm">
+    <c-icon name="search" class="text-mut" />
+    <input type="search" name="q" value="{{ request.GET.q|default:'' }}" placeholder="Tìm đơn hàng, sản phẩm, khách hàng" class="w-full bg-transparent outline-none placeholder:text-mut">
+  </form>
+  <span class="ml-auto hidden text-[13px] text-mut sm:block">{% now "l, d/m/Y" %}</span>
+</header>

@@ -1,0 +1,8 @@
+{% comment %}Logo chữ "pixelhouse": dấu chấm chữ i màu đỏ. size: sm | md | lg{% endcomment %}
+<c-vars size="md" href="/" sub="" />
+<a href="{{ href }}" aria-label="Pixel House, trang chủ" class="inline-flex items-center gap-2 {{ class }}">
+  <span class="inline-flex items-baseline leading-none tracking-[-0.8px] text-ink {% if size == 'sm' %}text-[20px]{% elif size == 'lg' %}text-[32px]{% else %}text-[24px]{% endif %}">
+    <b class="font-bold">p</b><b class="relative font-bold">ı<span class="absolute left-1/2 top-[-1px] -ml-[2px] size-[4px] bg-brand"></span></b><b class="font-bold">xel</b><span class="font-normal">house</span>
+  </span>
+  {% if sub %}<span class="rounded-xs bg-stone px-1.5 py-0.5 text-[11px] font-medium text-mut">{{ sub }}</span>{% endif %}
+</a>

@@ -1,0 +1,14 @@
+{% extends "layouts/shop.html" %}
+{% block title %}Đăng nhập{% endblock %}
+{% block content %}
+<div class="mx-auto max-w-md py-10">
+  <h1 class="text-[30px] font-semibold tracking-tight">Đăng nhập</h1>
+  <form method="post" class="mt-6 space-y-4">{% csrf_token %}
+    <c-form.errors :form="form" />
+    <div><label class="label" for="id_username">Email</label><input class="input input-lg" type="email" name="username" id="id_username" required autofocus></div>
+    <div><label class="label" for="id_password">Mật khẩu</label><input class="input input-lg" type="password" name="password" id="id_password" required></div>
+    <input type="hidden" name="next" value="{{ next }}">
+    <c-button type="submit" size="lg" class="w-full">Đăng nhập</c-button>
+  </form>
+</div>
+{% endblock %}

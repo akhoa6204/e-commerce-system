@@ -1,0 +1,17 @@
+{% comment %}<c-pagination :page="page_obj" />  Giữ nguyên các tham số lọc trên URL.{% endcomment %}
+<c-vars page="" class="" />
+{% if page and page.paginator.num_pages > 1 %}
+<nav class="flex items-center justify-between gap-4 text-[13px] {{ class }}" aria-label="Phân trang">
+  <span class="text-mut">Trang {{ page.number }} / {{ page.paginator.num_pages }} · {{ page.paginator.count|num }} kết quả</span>
+  <div class="flex items-center gap-1">
+    {% if page.has_previous %}<a class="btn btn-secondary btn-sm" href="{% qs page=page.previous_page_number %}"><c-icon name="chevron-left" /></a>{% endif %}
+    {% for n in page.paginator.page_range %}
+      {% if n == page.number %}<span class="btn btn-primary btn-sm min-w-9">{{ n }}</span>
+      {% elif n == 1 or n == page.paginator.num_pages or n|add:"-2" <= page.number and n|add:"2" >= page.number %}
+        <a class="btn btn-secondary btn-sm min-w-9" href="{% qs page=n %}">{{ n }}</a>
+      {% elif n == 2 or n == page.paginator.num_pages|add:"-1" %}<span class="px-1 text-mut">…</span>{% endif %}
+    {% endfor %}
+    {% if page.has_next %}<a class="btn btn-secondary btn-sm" href="{% qs page=page.next_page_number %}"><c-icon name="chevron-right" /></a>{% endif %}
+  </div>
+</nav>
+{% endif %}

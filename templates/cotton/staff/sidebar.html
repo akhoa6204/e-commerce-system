@@ -1,0 +1,37 @@
+{% comment %}Sidebar khu quản trị. Số đếm lấy từ context processor staff_badges.{% endcomment %}
+<div x-show="nav" x-cloak class="fixed inset-0 z-40 bg-black/30 lg:hidden" @click="nav = false"></div>
+<aside class="fixed inset-y-0 left-0 z-50 flex w-[232px] -translate-x-full flex-col border-r border-line bg-white transition-transform lg:sticky lg:top-0 lg:h-screen lg:translate-x-0"
+       :class="nav && 'translate-x-0'">
+  <div class="flex h-16 items-center border-b border-line px-5"><c-logo size="sm" href="/quan-tri/" sub="Quản trị" /></div>
+  <nav class="flex-1 overflow-y-auto px-3 py-4">
+    <c-staff.nav_link href="/quan-tri/" icon="chart" exact="1">Tổng quan</c-staff.nav_link>
+    <div class="mt-5 mb-1.5 px-3 text-[11px] font-medium tracking-wide text-faint uppercase">Bán hàng</div>
+    <c-staff.nav_link href="/quan-tri/don-hang/" icon="receipt" :badge="staff_badges.orders">Đơn hàng</c-staff.nav_link>
+    <c-staff.nav_link href="/quan-tri/ban-tai-quay/" icon="store">Tạo đơn tại quầy</c-staff.nav_link>
+    <c-staff.nav_link href="/quan-tri/thu-cu/phieu/" icon="swap" :badge="staff_badges.tradeins">Thu cũ đổi mới</c-staff.nav_link>
+    <c-staff.nav_link href="/quan-tri/khach-hang/" icon="users">Khách hàng</c-staff.nav_link>
+    <div class="mt-5 mb-1.5 px-3 text-[11px] font-medium tracking-wide text-faint uppercase">Marketing</div>
+    <c-staff.nav_link href="/quan-tri/khuyen-mai/" icon="percent">Khuyến mãi</c-staff.nav_link>
+    <c-staff.nav_link href="/quan-tri/tin-tuc/" icon="news">Tin tức</c-staff.nav_link>
+    <c-staff.nav_link href="/quan-tri/email/" icon="mail">Email</c-staff.nav_link>
+    <div class="mt-5 mb-1.5 px-3 text-[11px] font-medium tracking-wide text-faint uppercase">Sản phẩm</div>
+    <c-staff.nav_link href="/quan-tri/san-pham/" icon="box">Tất cả sản phẩm</c-staff.nav_link>
+    <c-staff.nav_link href="/quan-tri/danh-muc/" icon="grid">Danh mục</c-staff.nav_link>
+    <c-staff.nav_link href="/quan-tri/hang/" icon="tag">Hãng</c-staff.nav_link>
+    <c-staff.nav_link href="/quan-tri/thu-cu/bang-gia/" icon="cash">Bảng giá thu cũ</c-staff.nav_link>
+    <c-staff.nav_link href="/quan-tri/thu-cu/mau-kiem-tra/" icon="check-circle">Mẫu kiểm tra máy</c-staff.nav_link>
+    <div class="mt-5 mb-1.5 px-3 text-[11px] font-medium tracking-wide text-faint uppercase">Chăm sóc</div>
+    <c-staff.nav_link href="/quan-tri/danh-gia/" icon="star" :badge="staff_badges.reviews">Đánh giá</c-staff.nav_link>
+  </nav>
+  <div class="border-t border-line p-4 text-[13px]">
+    <a href="/" class="mb-3 flex items-center gap-1.5 text-mut hover:text-ink"><c-icon name="external" class="size-3.5" /> Xem cửa hàng</a>
+    <div class="flex items-center gap-2.5">
+      <span class="flex size-9 items-center justify-center rounded-full bg-stone text-xs font-semibold">{{ user.full_name|initials }}</span>
+      <div class="min-w-0 flex-1">
+        <div class="truncate font-semibold">{{ user.full_name|default:user.email }}</div>
+        <div class="truncate text-xs text-mut">{{ user.staff_title|default:"Nhân viên" }}</div>
+      </div>
+      <form method="post" action="{% url 'accounts:logout' %}">{% csrf_token %}<button class="text-mut hover:text-ink" title="Đăng xuất"><c-icon name="logout" /></button></form>
+    </div>
+  </div>
+</aside>

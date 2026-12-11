@@ -1,0 +1,7 @@
+{% comment %}Mục menu sidebar; tự tô đậm khi URL hiện tại khớp (exact="1" để so khớp tuyệt đối).{% endcomment %}
+<c-vars href="" icon="" badge="" exact="" />
+<a href="{{ href }}" class="flex h-9 items-center gap-2.5 rounded-xs px-3 text-sm {% if exact and request.path == href or not exact and request.path|startswith:href %}bg-stone-2 font-semibold text-ink{% else %}text-ink-2 hover:bg-stone{% endif %}">
+  {% if icon %}<c-icon :name="icon" class="size-4 text-mut" />{% endif %}
+  <span class="flex-1">{{ slot }}</span>
+  {% if badge %}<span class="rounded-full bg-brand px-1.5 text-[11px] leading-[18px] font-semibold text-white">{{ badge }}</span>{% endif %}
+</a>

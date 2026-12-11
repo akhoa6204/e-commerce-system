@@ -1,0 +1,8 @@
+{% comment %}<c-breadcrumbs :items="breadcrumbs" /> với items = [("Trang chủ", "/"), ("Laptop", None)]{% endcomment %}
+<c-vars items="" class="" />
+<nav aria-label="Breadcrumb" class="flex flex-wrap items-center gap-2 text-[13px] text-mut {{ class }}">
+  {% for label, url in items %}
+    {% if url %}<a href="{{ url }}" class="hover:text-ink">{{ label }}</a>{% else %}<span class="text-ink">{{ label }}</span>{% endif %}
+    {% if not forloop.last %}<span>/</span>{% endif %}
+  {% endfor %}
+</nav>

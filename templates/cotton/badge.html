@@ -1,0 +1,4 @@
+{% comment %}Nhãn trạng thái. tone: neutral|dark|ok|warn|info|danger|outline{% endcomment %}
+<c-vars tone="neutral" class="" />
+<span class="inline-flex h-6 items-center gap-1 rounded-xs px-2 text-xs font-medium whitespace-nowrap
+  {% if tone == 'dark' %}bg-ink text-white{% elif tone == 'ok' %}bg-ok-soft text-ok{% elif tone == 'warn' %}bg-warn-soft text-warn{% elif tone == 'info' %}bg-info-soft text-info{% elif tone == 'danger' %}bg-brand-soft text-brand{% elif tone == 'outline' %}border border-line-2 text-ink{% else %}bg-stone text-ink-2{% endif %} {{ class }}" {{ attrs }}>{{ slot }}</span>

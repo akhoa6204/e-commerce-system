@@ -1,0 +1,14 @@
+{% comment %}
+Nút dùng chung. Có href thì render thẻ <a>, không thì <button>.
+<c-button variant="primary|secondary|outline|danger|danger-solid|ghost" size="sm|md|lg" href="..." icon="plus">Lưu</c-button>
+{% endcomment %}
+<c-vars variant="primary" size="md" href="" type="button" icon="" icon_right="" class="" />
+{% if href %}
+<a href="{{ href }}" class="btn btn-{{ variant }} {% if size != 'md' %}btn-{{ size }}{% endif %} {{ class }}" {{ attrs }}>
+  {% if icon %}<c-icon :name="icon" />{% endif %}{{ slot }}{% if icon_right %}<c-icon :name="icon_right" />{% endif %}
+</a>
+{% else %}
+<button type="{{ type }}" class="btn btn-{{ variant }} {% if size != 'md' %}btn-{{ size }}{% endif %} {{ class }}" {{ attrs }}>
+  {% if icon %}<c-icon :name="icon" />{% endif %}{{ slot }}{% if icon_right %}<c-icon :name="icon_right" />{% endif %}
+</button>
+{% endif %}
