@@ -23,10 +23,14 @@ class StyledFormMixin:
             else:
                 css = INPUT
             w.attrs["class"] = (w.attrs.get("class", "") + " " + css).strip()
-            if self.is_bound and name in self.errors:
-                w.attrs["aria-invalid"] = "true"
             if field.required and not isinstance(w, forms.CheckboxInput):
                 w.attrs.setdefault("required", True)
+
+    def full_clean(self):
+        super().full_clean()
+        for name in self.errors:
+            if name in self.fields:
+                self.fields[name].widget.attrs["aria-invalid"] = "true"
 
 
 class StyledForm(StyledFormMixin, forms.Form):

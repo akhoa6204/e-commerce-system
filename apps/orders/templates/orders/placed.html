@@ -1,0 +1,56 @@
+{% extends "layouts/shop.html" %}
+{% block title %}Đặt hàng thành công{% endblock %}
+{% block content %}
+<div class="flex flex-wrap items-center justify-between gap-4">
+  <span class="text-sm text-mut">Hoàn tất</span>
+  <c-shop.steps current="3" />
+</div>
+<section class="mt-8 grid items-start gap-12 lg:grid-cols-[1fr_400px]">
+  <div class="flex flex-col gap-8">
+    <div>
+      <span class="flex size-12 items-center justify-center rounded-full {% if order.status == 'cancelled' %}bg-brand-soft text-brand{% else %}bg-ok-soft text-ok{% endif %}">{% if order.status == "cancelled" %}<c-icon name="x" class="size-6" stroke="2.5" />{% else %}<c-icon name="check" class="size-6" stroke="2.5" />{% endif %}</span>
+      {% if order.status == "cancelled" %}
+        <h1 class="mt-4 text-[34px] font-semibold tracking-tight">Đơn hàng đã hủy</h1>
+        <p class="mt-2 text-mut">{{ order.cancel_reason|default:"Đơn đã bị hủy." }}</p>
+      {% else %}
+        <h1 class="mt-4 text-[34px] font-semibold tracking-tight">{% if order.payment_status == "paid" %}Thanh toán thành công{% else %}Đặt hàng thành công{% endif %}</h1>
+        <p class="mt-2 text-mut">Cảm ơn {{ order.full_name }}! Đơn hàng đã được ghi nhận. Chi tiết đơn đã được gửi về email {{ order.email }}.</p>
+      {% endif %}
+    </div>
+
+    <div class="grid grid-cols-2 gap-4 rounded-card bg-stone p-5 text-sm sm:grid-cols-4">
+      <div><div class="text-mut">Mã đơn hàng</div><div class="mt-1 font-semibold">{{ order.code }}</div></div>
+      <div><div class="text-mut">Ngày đặt</div><div class="mt-1 font-semibold">{{ order.created_at|date:"d/m/Y" }}</div></div>
+      <div><div class="text-mut">Thanh toán</div><div class="mt-1 font-semibold">{% if order.payment_method == "bank" %}Chuyển khoản{% else %}COD{% endif %}</div></div>
+      <div><div class="text-mut">{% if order.payment_status == "paid" %}Đã thanh toán{% else %}Cần thanh toán{% endif %}</div><div class="mt-1 font-semibold text-brand">{{ order.total|vnd }}</div></div>
+    </div>
+
+    {% if order.is_awaiting_transfer %}<c-shop.qr_payment :order="order" :qr="qr_url" :bank="bank" />{% endif %}
+
+    <c-shop.order_progress :order="order" />
+
+    <div class="grid gap-6 border-t border-line pt-6 text-sm sm:grid-cols-2">
+      <div>
+        <div class="text-mut">{% if order.fulfillment == "pickup" %}Nhận tại{% else %}Giao đến{% endif %}</div>
+        <div class="mt-1 font-semibold">{{ order.full_name }} · {{ order.phone }}</div>
+        <div class="mt-0.5">{% if order.fulfillment == "pickup" %}{{ order.store }}{% else %}{{ order.address }}{% endif %}</div>
+        {% if order.fulfillment == "delivery" %}<div class="mt-0.5 text-mut">{{ order.get_speed_display }}</div>{% endif %}
+      </div>
+      <div>
+        <div class="text-mut">Thanh toán</div>
+        <div class="mt-1 font-semibold">{{ order.get_payment_method_display }} · {{ order.get_payment_status_display|lower }}</div>
+        {% if order.need_invoice %}<div class="mt-0.5">Hóa đơn VAT: {{ order.invoice_name }}</div>{% endif %}
+      </div>
+    </div>
+    <div class="flex flex-wrap gap-3">
+      <c-button href="{{ order.get_absolute_url }}">Xem đơn hàng</c-button>
+      <c-button variant="outline" href="/">Tiếp tục mua sắm</c-button>
+    </div>
+    <p class="text-[13px] text-mut">Bạn có thể hủy đơn trong lúc đơn chưa được giao cho đơn vị vận chuyển.</p>
+  </div>
+  <aside class="rounded-xs border border-line p-6">
+    <h2 class="text-lg font-semibold">Đơn hàng {{ order.code }}</h2>
+    <c-shop.order_lines :order="order" compact="1" />
+  </aside>
+</section>
+{% endblock %}

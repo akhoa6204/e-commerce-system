@@ -1,0 +1,57 @@
+{% extends "emails/base.html" %}
+{% block title %}Đơn hàng {{ order.code }}{% endblock %}
+{% block preheader %}Tổng {{ order.total|vnd }}{% if order.is_awaiting_transfer %} · chuyển khoản trước {{ order.payment_due_at|date:"H:i" }} để giữ đơn{% endif %}{% endblock %}
+{% block label %}{% if paid %}Đã thanh toán{% else %}Xác nhận đơn hàng{% endif %}{% endblock %}
+{% block content %}
+<div style="font-size:26px;line-height:1.25;font-weight:600;letter-spacing:-0.6px;">
+  {% if paid %}Đã nhận thanh toán, cảm ơn {{ first_name }}!{% else %}Cảm ơn {{ first_name }}, đơn hàng của bạn đã được ghi nhận{% endif %}
+</div>
+<div style="margin-top:12px;font-size:15px;line-height:1.6;color:#5F5F5F;">
+  Mã đơn <b style="color:#111111;">{{ order.code }}</b> · đặt lúc {{ order.created_at|date:"H:i, d/m/Y" }}.
+  {% if not paid %}Chúng tôi sẽ gọi xác nhận trong 30 phút (8:00 – 22:00).{% endif %}
+</div>
+
+{% if order.is_awaiting_transfer and not paid %}
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin-top:24px;border:1px solid #E6E4DF;">
+  <tr><td style="padding:18px 20px;font-size:14px;line-height:1.7;">
+    <div style="font-size:16px;font-weight:600;">Chờ chuyển khoản {{ order.total|vnd }}</div>
+    <div style="color:#5F5F5F;">Ngân hàng: {{ bank.bank }} · STK {{ bank.account }}{% if bank.name %} · {{ bank.name }}{% endif %}</div>
+    <div style="color:#5F5F5F;">Nội dung: <b style="color:#111111;">{{ order.transfer_content }}</b></div>
+    <div style="color:#5F5F5F;"><b style="color:#B42318;">Giữ đơn đến {{ order.payment_due_at|date:"H:i d/m" }}</b>. Đơn tự xác nhận khi nhận được tiền.</div>
+  </td></tr>
+</table>
+{% endif %}
+
+<div style="margin-top:28px;font-size:13px;font-weight:600;color:#5F5F5F;">Sản phẩm</div>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin-top:8px;">
+  {% for item in items %}
+  <tr>
+    <td style="padding:12px 0;border-bottom:1px solid #E6E4DF;font-size:14px;line-height:1.5;">
+      <b>{{ item.product_name }}</b><div style="color:#5F5F5F;font-size:13px;">{{ item.variant_label }} · SL {{ item.quantity }}</div>
+    </td>
+    <td align="right" valign="top" style="padding:12px 0;border-bottom:1px solid #E6E4DF;font-size:14px;font-weight:600;white-space:nowrap;">{{ item.line_total|vnd }}</td>
+  </tr>
+  {% endfor %}
+</table>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin-top:12px;font-size:14px;line-height:2;">
+  <tr><td style="color:#5F5F5F;">Tạm tính</td><td align="right">{{ order.subtotal|vnd }}</td></tr>
+  {% for a in adjustments %}<tr><td style="color:#5F5F5F;">{{ a.label }}</td><td align="right">{{ a.amount|vnd }}</td></tr>{% endfor %}
+  <tr><td style="color:#5F5F5F;">Phí giao hàng</td><td align="right">{% if order.shipping_fee %}{{ order.shipping_fee|vnd }}{% else %}Miễn phí{% endif %}</td></tr>
+  <tr><td style="padding-top:8px;border-top:1px solid #E6E4DF;font-size:15px;font-weight:600;">Tổng thanh toán</td><td align="right" style="padding-top:8px;border-top:1px solid #E6E4DF;font-size:20px;font-weight:700;color:#B42318;">{{ order.total|vnd }}</td></tr>
+</table>
+
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin-top:24px;background:#F3F2EF;">
+  <tr>
+    <td valign="top" width="50%" style="padding:16px 18px;font-size:13px;line-height:1.6;color:#5F5F5F;">
+      <div style="font-weight:600;color:#111111;">{% if order.fulfillment == "pickup" %}Nhận tại cửa hàng{% else %}Giao đến{% endif %}</div>
+      {{ order.full_name }} · {{ masked_phone }}<br>{% if order.fulfillment == "pickup" %}{{ order.store }}{% else %}{{ order.address }}<br>{{ order.get_speed_display }}{% endif %}
+    </td>
+    <td valign="top" width="50%" style="padding:16px 18px;font-size:13px;line-height:1.6;color:#5F5F5F;">
+      <div style="font-weight:600;color:#111111;">Thanh toán và hoá đơn</div>
+      {{ order.get_payment_method_display }}<br>{% if order.need_invoice %}Có xuất hoá đơn VAT{% else %}Không xuất hoá đơn VAT{% endif %}
+    </td>
+  </tr>
+</table>
+{% include "emails/_button.html" with href=order_url label="Xem đơn hàng" %}
+<div style="margin-top:16px;font-size:13px;line-height:1.6;color:#5F5F5F;">Muốn đổi địa chỉ hay huỷ đơn? Bạn làm được trong trang đơn hàng trước khi đơn được giao, hoặc trả lời email này.</div>
+{% endblock %}

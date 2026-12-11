@@ -1,0 +1,26 @@
+{% comment %}Khối chuyển khoản SePay: mã QR, thông tin tài khoản, nút sao chép, đếm ngược, tự kiểm tra thanh toán.{% endcomment %}
+<c-vars order="" qr="" bank="" />
+<div class="grid gap-6 rounded-card border border-line p-6 md:grid-cols-[220px_1fr]"
+     hx-get="{% url 'orders:payment_status' order.code %}" hx-trigger="every 5s" hx-swap="none">
+  <div class="flex flex-col items-center gap-2">
+    <img src="{{ qr }}" alt="Mã QR chuyển khoản" class="size-[220px] rounded-xs border border-line bg-white object-contain p-2">
+    <span class="flex items-center gap-1.5 text-xs text-mut"><span class="size-2 animate-pulse rounded-full bg-ok"></span> Đang chờ thanh toán…</span>
+  </div>
+  <div class="text-sm" x-data="{ left: Math.max(0, Math.floor((new Date('{{ order.payment_due_at|date:'c' }}') - new Date()) / 1000)), copied: '' }"
+       x-init="setInterval(() => left > 0 && left--, 1000)">
+    <div class="text-[17px] font-semibold">Quét mã để hoàn tất thanh toán</div>
+    <div class="mt-1 text-mut">Đơn được giữ đến {{ order.payment_due_at|date:"H:i" }} · còn
+      <b class="text-ink" x-text="String(Math.floor(left / 60)).padStart(2, '0') + ':' + String(left % 60).padStart(2, '0')"></b></div>
+    <dl class="mt-4 divide-y divide-line border-y border-line">
+      <div class="flex items-center justify-between gap-3 py-2.5"><dt class="text-mut">Ngân hàng</dt><dd class="font-medium">{{ bank.bank }}</dd></div>
+      <div class="flex items-center justify-between gap-3 py-2.5"><dt class="text-mut">Chủ tài khoản</dt><dd class="font-medium">{{ bank.name|default:"—" }}</dd></div>
+      <div class="flex items-center justify-between gap-3 py-2.5"><dt class="text-mut">Số tài khoản</dt><dd class="flex items-center gap-3 font-medium">{{ bank.account|default:"Chưa cấu hình" }}
+        <button type="button" class="text-xs text-mut underline" @click="navigator.clipboard.writeText('{{ bank.account }}'); copied = 'acc'" x-text="copied === 'acc' ? 'Đã chép' : 'Sao chép'"></button></dd></div>
+      <div class="flex items-center justify-between gap-3 py-2.5"><dt class="text-mut">Số tiền</dt><dd class="flex items-center gap-3 font-semibold text-brand">{{ order.total|vnd }}
+        <button type="button" class="text-xs font-normal text-mut underline" @click="navigator.clipboard.writeText('{{ order.total|floatformat:0 }}'); copied = 'amt'" x-text="copied === 'amt' ? 'Đã chép' : 'Sao chép'"></button></dd></div>
+      <div class="flex items-center justify-between gap-3 py-2.5"><dt class="text-mut">Nội dung</dt><dd class="flex items-center gap-3 font-semibold">{{ order.transfer_content }}
+        <button type="button" class="text-xs font-normal text-mut underline" @click="navigator.clipboard.writeText('{{ order.transfer_content }}'); copied = 'des'" x-text="copied === 'des' ? 'Đã chép' : 'Sao chép'"></button></dd></div>
+    </dl>
+    <p class="mt-3 text-xs text-mut">Ghi đúng nội dung để đơn được xác nhận tự động. Trang sẽ tự cập nhật khi nhận được tiền.</p>
+  </div>
+</div>

@@ -27,7 +27,7 @@
       {% else %}
         <a href="{% url 'accounts:login' %}" class="flex items-center gap-1.5 hover:text-ink"><c-icon name="user" /><span class="hidden sm:inline">Đăng nhập</span></a>
       {% endif %}
-      <a href="/gio-hang/" class="flex items-center gap-1.5 hover:text-ink"><c-icon name="cart" /><span class="hidden sm:inline">Giỏ hàng</span><span id="cart-count">({{ cart_count|default:0 }})</span></a>
+      <a href="/gio-hang/" class="flex items-center gap-1.5 hover:text-ink"><c-icon name="cart" /><span class="hidden sm:inline">Giỏ hàng</span><span id="cart-count" x-data @cart-updated.window="$el.textContent = '(' + $event.detail.value + ')'">({{ cart_count|default:0 }})</span></a>
     </div>
   </div>
   <div x-show="menu" x-collapse x-cloak class="border-t border-line lg:hidden">

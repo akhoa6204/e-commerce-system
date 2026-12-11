@@ -1,0 +1,7 @@
+{% comment %}Ảnh nhỏ sản phẩm (giỏ hàng, đơn hàng): truyền image (ImageField) hoặc src (URL).{% endcomment %}
+<c-vars image="" src="" kind="phone" size="size-24" />
+<span class="flex {{ size }} shrink-0 items-center justify-center overflow-hidden rounded-xs bg-stone">
+  {% if image %}<img src="{{ image.url }}" alt="" class="max-h-[85%] max-w-[85%] object-contain" loading="lazy">
+  {% elif src %}<img src="{{ src }}" alt="" class="max-h-[85%] max-w-[85%] object-contain" loading="lazy">
+  {% else %}<span class="scale-[0.3]"><c-shop.illustration :kind="kind" /></span>{% endif %}
+</span>

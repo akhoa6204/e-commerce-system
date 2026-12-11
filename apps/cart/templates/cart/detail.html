@@ -1,0 +1,16 @@
+{% extends "layouts/shop.html" %}
+{% block title %}Giỏ hàng{% endblock %}
+{% block content %}
+<div class="flex flex-wrap items-center justify-between gap-4">
+  <h1 class="text-[34px] font-semibold tracking-tight">Giỏ hàng</h1>
+  <c-shop.steps current="1" />
+</div>
+<div id="cart-body" class="mt-8">{% include "cart/partials/cart_body.html" %}</div>
+
+{% if suggestions %}
+<section class="mt-20">
+  <c-shop.section_head title="Thường được mua kèm" href="/phu-kien/" link="Xem thêm" />
+  <div class="grid grid-cols-2 gap-x-4 gap-y-10 lg:grid-cols-4">{% for p in suggestions %}<c-shop.product_card :product="p" />{% endfor %}</div>
+</section>
+{% endif %}
+{% endblock %}
