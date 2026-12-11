@@ -1,0 +1,24 @@
+{% comment %}
+Hình minh hoạ thiết bị bằng CSS (dùng khi sản phẩm chưa có ảnh), theo phong cách design.
+<c-shop.illustration kind="phone|laptop|monitor|tablet|headphone|watch|mouse|charger" scale="1" />
+{% endcomment %}
+<c-vars kind="phone" scale="1" />
+<span class="inline-flex items-center justify-center" style="transform:scale({{ scale }});transform-origin:center" aria-hidden="true">
+{% if kind == "laptop" %}
+  <span class="flex w-[201px] flex-col items-center"><span class="block h-[111px] w-[180px] rounded-[6px] bg-[#2A2F36] p-[6px]"><span class="block size-full rounded-[3px] bg-[#1F242B]"></span></span><span class="block h-2 w-[201px] rounded-b-[4px] bg-[#D9DCE1]"></span></span>
+{% elif kind == "monitor" %}
+  <span class="flex flex-col items-center"><span class="block h-[104px] w-[180px] rounded-[6px] bg-[#1C1F24] p-[5px]"><span class="block size-full rounded-[2px] bg-[#1F242B]"></span></span><span class="block h-7 w-[18px] bg-[#3A3F46]"></span><span class="block h-1 w-16 rounded-[3px] bg-[#3A3F46]"></span></span>
+{% elif kind == "tablet" %}
+  <span class="block h-[150px] w-[110px] rounded-[9px] bg-[#C9CDD3] p-[7px]"><span class="block size-full rounded-[4px] bg-[#1F242B]"></span></span>
+{% elif kind == "headphone" %}
+  <span class="relative block h-[151px] w-[144px]"><span class="absolute inset-x-0 top-0 block h-[115px] rounded-t-[144px] border-[13px] border-b-0 border-[#2B2D31]"></span><span class="absolute bottom-0 left-0 block h-[63px] w-[43px] rounded-[21px] bg-[#2B2D31]"></span><span class="absolute right-0 bottom-0 block h-[63px] w-[43px] rounded-[21px] bg-[#2B2D31]"></span></span>
+{% elif kind == "watch" %}
+  <span class="flex flex-col items-center"><span class="block h-8 w-12 rounded-t-[8px] bg-[#3B4452]"></span><span class="flex h-[96px] w-[82px] items-center justify-center rounded-[20px] bg-[#C9CDD3] p-[6px]"><span class="flex size-full items-center justify-center rounded-[16px] bg-[#111418] text-[15px] font-semibold text-white">10:09</span></span><span class="block h-8 w-12 rounded-b-[8px] bg-[#3B4452]"></span></span>
+{% elif kind == "mouse" %}
+  <span class="relative block h-[134px] w-[84px] rounded-[42px] bg-[#3A3F46]"><span class="absolute top-6 left-1/2 block h-[25px] w-[7px] -translate-x-1/2 rounded-[3px] bg-[#6B7280]"></span></span>
+{% elif kind == "charger" %}
+  <span class="flex flex-col items-center"><span class="flex gap-3"><span class="block h-4 w-1 rounded-[1px] bg-[#9CA3AF]"></span><span class="block h-4 w-1 rounded-[1px] bg-[#9CA3AF]"></span></span><span class="block size-[96px] rounded-[18px] border border-line bg-[#F7F7F5]"></span></span>
+{% else %}
+  <span class="flex h-[176px] w-[86px] items-start justify-start rounded-[17px] bg-[#C9CDD3] p-[7px]"><span class="grid size-[39px] grid-cols-2 gap-[3px] rounded-[10px] bg-[#B5BAC1] p-[4px]"><span class="block size-[14px] rounded-full bg-[#1F2328]"></span><span class="block size-[14px] rounded-full bg-[#1F2328]"></span><span class="block size-[14px] rounded-full bg-[#1F2328]"></span></span></span>
+{% endif %}
+</span>

@@ -1,0 +1,137 @@
+{% extends "layouts/shop.html" %}
+{% block title %}Điện thoại, laptop, PC và phụ kiện chính hãng{% endblock %}
+{% block title_suffix %} · Pixel House{% endblock %}
+{% block main_class %}pb-20{% endblock %}
+{% block content %}
+
+{# 1. Banner đầu trang: lấy từ vị trí khuyến mãi nếu có, không thì dùng sản phẩm nổi bật #}
+<section class="container-page pt-7">
+  {% if home_hero %}
+    {% include "promotions/partials/home_hero.html" %}
+  {% else %}
+  <div class="grid gap-4 md:grid-cols-2">
+    {% for p in hero %}
+      {% with v=p.card_variant %}
+      {% if forloop.first %}
+      <a href="{{ p.get_absolute_url }}" class="relative flex min-h-[420px] flex-col justify-between overflow-hidden rounded-card bg-[#E6E9ED] p-8 md:row-span-2 md:min-h-[540px] md:p-11">
+        <div class="relative z-10">
+          <div class="text-[13px] text-[#4A5563]">{{ p.category.name }} · Nổi bật</div>
+          <h1 class="mt-2.5 text-[34px] leading-[1.08] font-semibold tracking-[-1.4px] md:text-[46px]">{{ p.name }}</h1>
+          <p class="mt-3 text-base text-ink-2">{{ p.subtitle }}</p>
+          {% if v %}<p class="mt-4"><c-shop.price :price="v.price" :compare="v.compare_price" size="lg" /></p>{% endif %}
+          <span class="mt-6 flex gap-3"><span class="btn btn-primary h-[46px] px-6">Mua ngay</span><span class="btn btn-outline h-[46px] bg-transparent px-6">Xem {{ p.category.name|lower }}</span></span>
+        </div>
+        <div class="relative z-0 flex justify-end">
+          {% if p.card_image %}<img src="{{ p.card_image.url }}" alt="" class="max-h-[220px] object-contain">{% else %}<c-shop.illustration :kind="p.category.illustration" scale="1.3" />{% endif %}
+        </div>
+      </a>
+      {% else %}
+      <a href="{{ p.get_absolute_url }}" class="flex items-center justify-between gap-4 overflow-hidden rounded-card p-8 {% cycle 'bg-[#EDE7DD]' 'bg-stone' %}">
+        <div>
+          <div class="text-[13px] text-mut">{{ p.category.name }}</div>
+          <div class="mt-1.5 text-[26px] leading-tight font-semibold tracking-tight">{{ p.name }}</div>
+          <div class="mt-1.5 text-sm text-ink-2">{{ p.subtitle }}</div>
+          {% if v %}<div class="mt-4 text-sm underline underline-offset-4">Từ {{ v.price|vnd }}</div>{% endif %}
+        </div>
+        {% if p.card_image %}<img src="{{ p.card_image.url }}" alt="" class="max-h-[170px] max-w-[45%] object-contain">{% else %}<c-shop.illustration :kind="p.category.illustration" scale="0.8" />{% endif %}
+      </a>
+      {% endif %}
+      {% endwith %}
+    {% endfor %}
+  </div>
+  {% endif %}
+</section>
+
+{# 2. Dịch vụ nổi bật #}
+<section class="container-page mt-6">
+  <div class="grid rounded-card border border-line text-sm sm:grid-cols-2 lg:grid-cols-4">
+    <div class="flex flex-col gap-1 border-line p-5 max-lg:border-b lg:border-r"><b class="font-semibold">Thu cũ đổi mới</b><span class="text-mut">Trợ giá đến 2.000.000đ</span></div>
+    <div class="flex flex-col gap-1 border-line p-5 max-lg:border-b lg:border-r"><b class="font-semibold">Trả góp 0%</b><span class="text-mut">Qua thẻ tín dụng, kỳ hạn 6–12 tháng</span></div>
+    <div class="flex flex-col gap-1 border-line p-5 max-sm:border-b lg:border-r"><b class="font-semibold">Học sinh, sinh viên</b><span class="text-mut">Giảm thêm 5% laptop, máy tính bảng</span></div>
+    <div class="flex flex-col gap-1 p-5"><b class="font-semibold">Giao nhanh 2 giờ</b><span class="text-mut">Nội thành TP.HCM và Hà Nội</span></div>
+  </div>
+</section>
+
+{% if home_strip %}{% include "promotions/partials/home_strip.html" %}{% endif %}
+
+{# 3. Danh mục #}
+<section class="container-page mt-16">
+  <c-shop.section_head title="Mua theo danh mục" />
+  <div class="grid grid-cols-2 gap-4 lg:grid-cols-4">
+    {% for c in categories %}
+    <a href="{{ c.get_absolute_url }}" class="group relative flex h-[180px] overflow-hidden rounded-card bg-stone p-6">
+      <span class="relative z-10 flex flex-col gap-1">
+        <span class="text-base font-semibold group-hover:underline">{{ c.name }}</span>
+        <span class="text-[13px] text-mut">{{ c.products.count }} sản phẩm</span>
+      </span>
+      <span class="absolute right-5 bottom-4 flex h-[120px] w-[150px] items-center justify-center">
+        {% if c.image %}<img src="{{ c.image.url }}" alt="" class="max-h-full max-w-full object-contain">{% else %}<c-shop.illustration :kind="c.illustration" scale="0.6" />{% endif %}
+      </span>
+    </a>
+    {% endfor %}
+  </div>
+</section>
+
+{# 4. Giá tốt: đổi tab bằng htmx, không tải lại trang #}
+<section class="container-page mt-16">
+  <c-shop.section_head title="Giá tốt tuần này">
+    <span class="flex flex-wrap gap-4 text-sm text-mut" hx-target="#deal-grid" hx-swap="outerHTML" x-data="{ tab: '{{ sale_tab }}' }">
+      <a href="?gia-tot=" hx-get="?gia-tot=" @click="tab = ''" :class="tab === '' && 'font-semibold text-ink'" class="hover:text-ink">Tất cả</a>
+      {% for c in deal_tabs %}<a href="?gia-tot={{ c.slug }}" hx-get="?gia-tot={{ c.slug }}" @click="tab = '{{ c.slug }}'" :class="tab === '{{ c.slug }}' && 'font-semibold text-ink'" class="hover:text-ink">{{ c.name }}</a>{% endfor %}
+    </span>
+  </c-shop.section_head>
+  {% include "catalog/partials/deal_grid.html" %}
+</section>
+
+{# 5. Bán chạy #}
+<section class="container-page mt-16">
+  <c-shop.section_head title="Bán chạy" href="/tim-kiem/?sap-xep=ban-chay" />
+  <div class="grid grid-cols-2 gap-x-4 gap-y-10 lg:grid-cols-4">
+    {% for p in bestsellers %}<c-shop.product_card :product="p" />{% endfor %}
+  </div>
+</section>
+
+{# 6. Laptop theo nhu cầu #}
+{% if laptop_category %}
+<section class="container-page mt-16">
+  <c-shop.section_head title="Laptop theo nhu cầu" :href="laptop_category.get_absolute_url" link="Xem tất cả laptop" />
+  <div class="grid grid-cols-2 gap-4 lg:grid-cols-4">
+    {% for t in laptop_category.tags.all|slice:":4" %}
+    <a href="{{ laptop_category.get_absolute_url }}?nhu-cau={{ t.slug }}" class="group flex flex-col gap-2 rounded-card border border-line p-6 hover:border-ink">
+      <span class="flex h-[120px] items-center justify-center"><c-shop.illustration kind="laptop" scale="0.8" /></span>
+      <b class="text-lg font-semibold">{{ t.name }}</b>
+      <span class="text-sm text-mut">{{ t.products.count }} sản phẩm</span>
+      <span class="text-sm group-hover:underline">Xem ngay ›</span>
+    </a>
+    {% endfor %}
+  </div>
+</section>
+{% endif %}
+
+{# 7. Hãng #}
+{% if brands %}
+<section class="container-page mt-16">
+  <div class="flex flex-wrap items-center gap-3">
+    {% for b in brands %}
+      <a href="/tim-kiem/?hang={{ b.slug }}" class="flex h-12 min-w-[110px] items-center justify-center rounded-xs border border-line px-5 text-sm font-semibold tracking-tight text-ink-2 hover:border-ink">
+        {% if b.logo %}<img src="{{ b.logo.url }}" alt="{{ b.name }}" class="max-h-6">{% else %}{{ b.name }}{% endif %}
+      </a>
+    {% endfor %}
+  </div>
+</section>
+{% endif %}
+
+{% if home_posts %}{% include "news/partials/home_posts.html" %}{% endif %}
+
+{# 8. Cam kết #}
+<section class="container-page mt-16">
+  <div class="grid rounded-card border border-line sm:grid-cols-2 lg:grid-cols-4">
+    {% for icon, title, text in "shield|100% chính hãng|Đủ hóa đơn, nguồn gốc rõ ràng;truck|Bảo hành tận nơi|Kỹ thuật viên đến tận nhà;refresh|Đổi mới trong 30 ngày|Nếu máy có lỗi từ nhà sản xuất;receipt|Xuất hóa đơn VAT|Cho cá nhân và doanh nghiệp"|split_rows %}
+    <div class="flex items-start gap-3 border-line p-6 {% if not forloop.last %}max-lg:border-b lg:border-r{% endif %}">
+      <c-icon :name="icon" class="mt-0.5 size-5" />
+      <span class="text-sm text-mut"><b class="block text-[15px] font-semibold text-ink">{{ title }}</b>{{ text }}</span>
+    </div>
+    {% endfor %}
+  </div>
+</section>
+{% endblock %}

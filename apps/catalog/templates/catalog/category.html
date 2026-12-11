@@ -1,0 +1,28 @@
+{% extends "layouts/shop.html" %}
+{% block title %}{{ category.name }}{% endblock %}
+{% block meta_description %}{{ category.description|default:category.name }} chính hãng tại Pixel House.{% endblock %}
+{% block content %}
+<c-breadcrumbs :items="breadcrumbs" />
+<div class="mt-5 flex flex-wrap items-baseline gap-4">
+  <h1 class="text-[40px] leading-tight font-semibold tracking-[-1px]">{{ category.name }}</h1>
+  <span class="text-sm text-mut">{{ category_total }} sản phẩm chính hãng</span>
+</div>
+{% if category.tags.exists %}
+<div class="mt-5 flex flex-wrap gap-2">
+  <a href="{{ request.path }}" class="chip h-10 px-4 text-sm {% if not request.GET|get_item:"nhu-cau" %}chip-active{% endif %}">Tất cả</a>
+  {% for t in category.tags.all %}<a href="?nhu-cau={{ t.slug }}" class="chip h-10 px-4 text-sm {% if request.GET|get_item:'nhu-cau' == t.slug %}chip-active{% endif %}">{{ t.name }}</a>{% endfor %}
+</div>
+{% endif %}
+{% if top_brands %}
+<div class="mt-5 flex flex-wrap items-center gap-2">
+  <span class="mr-2 text-[13px] text-mut">Thương hiệu</span>
+  {% for b in top_brands %}
+    <a href="?hang={{ b.slug }}" class="flex h-12 min-w-[96px] items-center justify-center rounded-xs border bg-white px-4 text-sm font-semibold {% if request.GET|get_item:'hang' == b.slug %}border-ink{% else %}border-line hover:border-ink{% endif %}">{% if b.logo %}<img src="{{ b.logo.url }}" alt="{{ b.name }}" class="max-h-6">{% else %}{{ b.name }}{% endif %}</a>
+  {% endfor %}
+</div>
+{% endif %}
+<div class="mt-8 flex flex-col gap-10 lg:flex-row">
+  <aside class="w-full shrink-0 lg:w-[260px]">{% include "catalog/partials/filters.html" %}</aside>
+  {% include "catalog/partials/listing_results.html" %}
+</div>
+{% endblock %}

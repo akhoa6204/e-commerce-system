@@ -1,0 +1,6 @@
+{% comment %}Tiêu đề khối nội dung + liên kết "Xem tất cả".{% endcomment %}
+<c-vars title="" href="" link="Xem tất cả" />
+<div class="mb-6 flex items-end justify-between gap-4">
+  <h2 class="text-[26px] font-semibold tracking-tight">{{ title }}</h2>
+  {% if slot %}{{ slot }}{% elif href %}<a href="{{ href }}" class="text-sm hover:underline">{{ link }}</a>{% endif %}
+</div>

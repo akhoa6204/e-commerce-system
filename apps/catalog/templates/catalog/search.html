@@ -1,0 +1,14 @@
+{% extends "layouts/shop.html" %}
+{% block title %}{% if q %}Tìm "{{ q }}"{% else %}Tất cả sản phẩm{% endif %}{% endblock %}
+{% block content %}
+<c-breadcrumbs :items="breadcrumbs" />
+<h1 class="mt-5 text-[34px] leading-tight font-semibold tracking-tight">{% if q %}Kết quả cho “{{ q }}”{% else %}Tất cả sản phẩm{% endif %}</h1>
+<form action="" method="get" class="mt-5 flex max-w-xl gap-2">
+  <input type="search" name="q" value="{{ q }}" placeholder="Tìm điện thoại, laptop, phụ kiện..." class="input input-lg">
+  <c-button type="submit" class="h-[46px]">Tìm</c-button>
+</form>
+<div class="mt-8 flex flex-col gap-10 lg:flex-row">
+  <aside class="w-full shrink-0 lg:w-[260px]">{% include "catalog/partials/filters.html" %}</aside>
+  {% include "catalog/partials/listing_results.html" %}
+</div>
+{% endblock %}

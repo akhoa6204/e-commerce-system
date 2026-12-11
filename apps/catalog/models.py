@@ -11,6 +11,7 @@ from decimal import Decimal
 from django.db import models
 from django.db.models import Min, Sum
 from django.urls import reverse
+from django.utils.functional import cached_property
 
 from apps.core.utils import slugify_vi, unique_slug
 
@@ -22,6 +23,11 @@ class Category(models.Model):
     image = models.ImageField("Ảnh minh hoạ", upload_to="categories/", blank=True)
     order = models.PositiveIntegerField("Thứ tự", default=0)
     show_in_menu = models.BooleanField("Hiện trên menu", default=True)
+    option_label = models.CharField("Tên gọi phiên bản", max_length=40, default="Phiên bản", help_text="Ví dụ: Phiên bản, Cấu hình, Kích thước")
+    illustration = models.CharField("Hình minh hoạ", max_length=20, default="phone", choices=[
+        ("phone", "Điện thoại"), ("laptop", "Laptop"), ("monitor", "Màn hình"), ("tablet", "Máy tính bảng"),
+        ("headphone", "Tai nghe"), ("watch", "Đồng hồ"), ("mouse", "Chuột, bàn phím"), ("charger", "Sạc, cáp"),
+    ])
     is_active = models.BooleanField("Đang hiển thị", default=True)
     # Mẫu thông số: [{"group": "Màn hình", "fields": [{"name": "Kích thước", "filter": false}, ...]}, ...]
     spec_template = models.JSONField("Mẫu thông số kỹ thuật", default=list, blank=True)
@@ -110,6 +116,10 @@ class ProductQuerySet(models.QuerySet):
     def visible(self):
         return self.filter(is_active=True, category__is_active=True)
 
+    def for_cards(self):
+        """Prefetch đủ dữ liệu để render thẻ sản phẩm mà không phát sinh truy vấn N+1."""
+        return self.select_related("category", "brand").prefetch_related("options__colors", "images")
+
     def with_price(self):
         return self.annotate(
             min_price=Min("options__colors__price", filter=models.Q(options__colors__is_active=True, options__is_active=True)),
@@ -188,14 +198,45 @@ class Product(models.Model):
             or qs.order_by("price").first()
         )
 
+    @cached_property
+    def card_variant(self):
+        """Biến thể hiển thị trên thẻ sản phẩm (dùng dữ liệu đã prefetch: options__colors)."""
+        variants = [c for o in self.options.all() if o.is_active for c in o.colors.all() if c.is_active]
+        if not variants:
+            return None
+        for v in variants:
+            if v.is_default:
+                return v
+        in_stock = [v for v in variants if v.stock > 0]
+        return min(in_stock or variants, key=lambda v: v.price)
+
+    @cached_property
+    def card_image(self):
+        images = list(self.images.all())
+        general = [i for i in images if i.variant_id is None]
+        own = [i for i in images if self.card_variant and i.variant_id == self.card_variant.pk]
+        pool = own or general or images
+        return pool[0].image if pool else None
+
+    @property
+    def card_label(self):
+        names = self.label_names
+        return names[0] if names else ""
+
     @property
     def cover(self):
         img = self.images.filter(variant__isnull=True).first() or self.images.first()
         return img.image if img else None
 
-    def spec_groups(self):
-        """[(group, [(name, value), ...]), ...] theo thứ tự mẫu thông số của danh mục."""
+    def spec_groups(self, option=None):
+        """[(group, [(name, value), ...]), ...] theo thứ tự mẫu thông số của danh mục.
+        Nếu truyền option thì thông số riêng của phiên bản sẽ ghi đè."""
         values = {(s.group, s.name): s.value for s in self.specs.all()}
+        if option is not None:
+            for key, value in (option.specs or {}).items():
+                group, _, name = key.partition("|")
+                if value:
+                    values[(group, name)] = value
         result, seen = [], set()
         for g in self.category.spec_template or []:
             rows = []
@@ -249,6 +290,8 @@ class Option(models.Model):
     slug = models.SlugField(max_length=140)
     order = models.PositiveIntegerField(default=0)
     is_active = models.BooleanField(default=True)
+    # Thông số riêng của phiên bản, ghi đè thông số sản phẩm: {"Bộ nhớ|RAM": "16GB"}
+    specs = models.JSONField("Thông số riêng", default=dict, blank=True)
 
     class Meta:
         ordering = ["order", "id"]

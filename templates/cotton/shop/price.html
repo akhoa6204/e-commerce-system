@@ -1,0 +1,6 @@
+{% comment %}Giá bán (đỏ) + giá gốc gạch ngang. <c-shop.price :price="v.price" :compare="v.compare_price" size="lg" />{% endcomment %}
+<c-vars price="" compare="" size="md" />
+<span class="flex flex-wrap items-baseline gap-2.5">
+  <span class="font-semibold text-brand {% if size == 'lg' %}text-[32px] tracking-tight{% elif size == 'sm' %}text-[14px]{% else %}text-[16px]{% endif %}">{{ price|vnd }}</span>
+  {% if compare and compare > price %}<span class="text-mut line-through {% if size == 'lg' %}text-[16px]{% else %}text-[13px]{% endif %}">{{ compare|vnd }}</span>{% endif %}
+</span>

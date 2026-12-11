@@ -1,0 +1,181 @@
+{% extends "layouts/shop.html" %}
+{% block title %}{{ product.meta_title|default:product.name }}{% endblock %}
+{% block meta_description %}{{ product.meta_description|default:product.subtitle }}{% endblock %}
+{% block content %}
+{{ variant_data|json_script:"variant-data" }}
+{{ option_data|json_script:"option-data" }}
+<div x-data="productPage({{ current.pk }})">
+<c-breadcrumbs :items="breadcrumbs" />
+
+<section class="mt-6 grid gap-10 lg:grid-cols-[1.15fr_1fr] lg:gap-14">
+  {# Ảnh sản phẩm #}
+  <div class="flex flex-col gap-3 lg:sticky lg:top-24 lg:self-start">
+    <div class="relative flex h-[380px] items-center justify-center overflow-hidden rounded-card bg-stone md:h-[560px]">
+      {% if product.card_label %}<span class="absolute top-4 left-4 rounded-xs bg-white px-2 py-1 text-xs">{{ product.card_label }}</span>{% endif %}
+      <template x-if="images.length"><img :src="images[active]" alt="{{ product.name }}" class="max-h-[85%] max-w-[85%] object-contain"></template>
+      <template x-if="!images.length"><span><c-shop.illustration :kind="product.category.illustration" scale="1.6" /></span></template>
+      <span x-show="images.length > 1" class="absolute right-4 bottom-4 text-xs text-mut" x-text="(active + 1) + ' / ' + images.length"></span>
+    </div>
+    <div class="grid grid-cols-5 gap-3" x-show="images.length > 1">
+      <template x-for="(src, i) in images" :key="src">
+        <button type="button" @click="active = i" class="flex h-[84px] items-center justify-center rounded-xs bg-stone" :class="i === active ? 'border-[1.5px] border-ink' : 'border border-transparent'">
+          <img :src="src" alt="" class="max-h-[70px] max-w-[80%] object-contain">
+        </button>
+      </template>
+    </div>
+  </div>
+
+  {# Thông tin + chọn biến thể #}
+  <div class="flex flex-col gap-7">
+    <div>
+      <div class="flex items-center gap-3 text-[13px] text-mut">
+        <span class="font-semibold text-ink">{{ product.brand.name }}</span>
+        <span>Mã SP: <span x-text="v.sku">{{ current.sku }}</span></span>
+      </div>
+      <h1 class="mt-2 text-[28px] leading-tight font-semibold tracking-tight md:text-[34px]">{{ product.name }} <span x-text="options.length > 1 ? v.optionName : ''"></span></h1>
+      <div class="mt-3 flex flex-wrap items-center gap-3 text-sm text-mut">
+        {% if product.rating_count %}<span><c-stars :value="product.rating_avg" class="text-sm" /> {{ product.rating_avg|floatformat:1 }}</span>
+        <a href="#reviews" class="underline">{{ product.rating_count }} đánh giá</a>{% else %}<span>Chưa có đánh giá</span>{% endif %}
+        <span>Đã bán {{ product.sold_count|num }}</span>
+      </div>
+      <div class="mt-5 flex flex-wrap items-baseline gap-3">
+        <span class="text-[32px] font-semibold tracking-tight text-brand" x-text="money(v.price)">{{ current.price|vnd }}</span>
+        <span class="text-base text-mut line-through" x-show="v.compare > v.price" x-text="money(v.compare)"></span>
+      </div>
+      <div class="mt-1 text-[13px] text-mut"><span x-show="v.compare > v.price">Tiết kiệm <span x-text="money(v.compare - v.price)"></span> · </span>Giá đã gồm VAT · Trả góp 0% từ <span x-text="money(Math.round(v.price / 12 / 1000) * 1000)"></span>/tháng</div>
+    </div>
+
+    <div x-show="options.length > 1">
+      <div class="mb-3 text-sm">{{ product.category.option_label }}</div>
+      <div class="grid grid-cols-2 gap-3 sm:grid-cols-3">
+        <template x-for="o in options" :key="o.slug">
+          <button type="button" @click="pickOption(o.slug)" class="flex h-[62px] flex-col items-center justify-center rounded-xs bg-white"
+                  :class="v.option === o.slug ? 'border-[1.5px] border-ink' : 'border border-line-2 hover:border-ink'">
+            <span class="text-[15px] font-semibold" x-text="o.name"></span>
+            <span class="text-[13px] text-mut" x-text="money(o.minPrice)"></span>
+          </button>
+        </template>
+      </div>
+    </div>
+
+    <div>
+      <div class="mb-3 text-sm">Màu sắc: <b class="font-semibold" x-text="v.colorName"></b></div>
+      <div class="flex flex-wrap gap-3">
+        <template x-for="c in colors" :key="c.id">
+          <button type="button" @click="pick(c.id)" :title="c.colorName" class="relative flex size-11 items-center justify-center rounded-full bg-white"
+                  :class="c.id === v.id ? 'border-[1.5px] border-ink' : 'border border-line-2'">
+            <span class="size-8 rounded-full border border-black/10" :style="'background:' + c.hex"></span>
+            <span x-show="c.stock <= 0" class="absolute inset-0 m-auto h-px w-9 rotate-45 bg-mut"></span>
+          </button>
+        </template>
+      </div>
+      <div class="mt-3 text-[13px]" :class="v.stock <= 0 ? 'text-brand' : v.stock <= 3 ? 'text-warn' : 'text-ok'"
+           x-text="v.stock <= 0 ? '{% if product.allow_preorder %}Tạm hết hàng · có thể đặt trước{% else %}Tạm hết hàng{% endif %}' : v.stock <= 3 ? 'Chỉ còn ' + v.stock + ' sản phẩm' : 'Còn hàng · giao nhanh 2 giờ'"></div>
+    </div>
+
+    <form method="post" action="/gio-hang/them/" class="flex flex-wrap gap-3">{% csrf_token %}
+      <input type="hidden" name="variant" :value="v.id" value="{{ current.pk }}">
+      <div class="flex h-[52px] items-center rounded-xs border border-line-2">
+        <button type="button" class="h-full w-11 text-lg" @click="qty = Math.max(1, qty - 1)" aria-label="Giảm">−</button>
+        <input name="qty" x-model.number="qty" value="1" class="w-10 text-center font-semibold outline-none" inputmode="numeric" aria-label="Số lượng">
+        <button type="button" class="h-full w-11 text-lg" @click="qty = Math.min(Math.max(v.stock, 1), qty + 1)" aria-label="Tăng">+</button>
+      </div>
+      <button type="submit" class="btn btn-outline btn-lg flex-1" :disabled="v.stock <= 0 && !{{ product.allow_preorder|yesno:'true,false' }}">Thêm vào giỏ</button>
+      <button type="submit" name="buy_now" value="1" class="btn btn-primary btn-lg flex-1" :disabled="v.stock <= 0 && !{{ product.allow_preorder|yesno:'true,false' }}">Mua ngay</button>
+    </form>
+
+    {% if product.perk_list %}
+    <div class="rounded-xs bg-stone p-5">
+      <div class="text-sm font-semibold">Ưu đãi kèm theo</div>
+      <ul class="mt-3 space-y-2 text-sm">{% for perk in product.perk_list %}<li class="flex gap-2"><c-icon name="gift" class="mt-0.5 text-brand" /> {{ perk }}</li>{% endfor %}</ul>
+    </div>
+    {% endif %}
+
+    <div class="grid gap-4 text-sm sm:grid-cols-3">
+      <div class="flex gap-2.5"><c-icon name="truck" class="mt-0.5 size-5" /><span><b class="block font-semibold">Giao nhanh 2 giờ</b><span class="text-mut">tại TP.HCM và Hà Nội</span></span></div>
+      <div class="flex gap-2.5"><c-icon name="shield" class="mt-0.5 size-5" /><span><b class="block font-semibold">{{ product.warranty|default:"Bảo hành 12 tháng" }}</b><span class="text-mut">chính hãng</span></span></div>
+      <div class="flex gap-2.5"><c-icon name="refresh" class="mt-0.5 size-5" /><span><b class="block font-semibold">Đổi mới 30 ngày</b><span class="text-mut">nếu có lỗi từ nhà sản xuất</span></span></div>
+    </div>
+  </div>
+</section>
+
+<nav class="sticky top-16 z-30 mt-16 flex gap-8 border-b border-line bg-white text-[15px]">
+  <a href="#specs" class="-mb-px border-b-2 border-ink py-4 font-semibold">Thông số kỹ thuật</a>
+  {% if product.description %}<a href="#desc" class="py-4 text-mut hover:text-ink">Mô tả sản phẩm</a>{% endif %}
+  <a href="#reviews" class="py-4 text-mut hover:text-ink">Đánh giá ({{ product.rating_count }})</a>
+</nav>
+
+<section id="specs" class="scroll-mt-32 py-12" x-data="{ all: false }">
+  {% if spec_groups %}
+  <div class="relative grid gap-x-12 gap-y-10 md:grid-cols-2 lg:grid-cols-3" :class="!all && 'max-h-[520px] overflow-hidden'">
+    {% for group, rows in spec_groups %}
+    <div>
+      <div class="mb-3 text-[15px] font-semibold">{{ group }}</div>
+      {% for name, value in rows %}
+      <div class="flex justify-between gap-6 border-b border-line py-2.5 text-sm"><span class="shrink-0 text-mut">{{ name }}</span><span class="text-right whitespace-pre-line">{{ value }}</span></div>
+      {% endfor %}
+    </div>
+    {% endfor %}
+    <div x-show="!all" class="pointer-events-none absolute inset-x-0 bottom-0 h-24 bg-gradient-to-t from-white"></div>
+  </div>
+  <div class="mt-8 flex justify-center"><button type="button" class="btn btn-outline h-11 px-6" @click="all = !all" x-text="all ? 'Thu gọn' : 'Xem toàn bộ thông số'">Xem toàn bộ thông số</button></div>
+  {% else %}<p class="text-sm text-mut">Thông số đang được cập nhật.</p>{% endif %}
+</section>
+
+{% if product.description %}
+<section id="desc" class="scroll-mt-32 border-t border-line py-12" x-data="{ more: false }">
+  <div class="text-[13px] text-mut">Mô tả sản phẩm</div>
+  <div class="prose-ph relative mt-2 max-w-3xl" :class="!more && 'max-h-[360px] overflow-hidden'">
+    {{ product.description|safe }}
+    <div x-show="!more" class="pointer-events-none absolute inset-x-0 bottom-0 h-24 bg-gradient-to-t from-white"></div>
+  </div>
+  <button type="button" class="mt-4 text-sm underline" @click="more = !more" x-text="more ? 'Thu gọn' : 'Đọc toàn bộ bài viết'"></button>
+</section>
+{% endif %}
+
+<section id="reviews" class="scroll-mt-32 border-t border-line py-12">
+  {% block reviews %}
+    {% if review_section %}{% include "reviews/partials/product_reviews.html" %}{% else %}
+    <h2 class="text-[26px] font-semibold">Đánh giá</h2><p class="mt-2 text-sm text-mut">Chưa có đánh giá cho sản phẩm này.</p>{% endif %}
+  {% endblock %}
+</section>
+
+{% if related %}
+<section class="border-t border-line pt-12">
+  <c-shop.section_head title="Có thể bạn cũng thích" :href="product.category.get_absolute_url" />
+  <div class="grid grid-cols-2 gap-x-4 gap-y-10 lg:grid-cols-4">{% for p in related %}<c-shop.product_card :product="p" />{% endfor %}</div>
+</section>
+{% endif %}
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  // Chọn phiên bản/màu: cập nhật giá, ảnh, tồn kho và URL (?phien-ban=&mau=) mà không tải lại trang.
+  function productPage(initialId) {
+    const variants = JSON.parse(document.getElementById('variant-data').textContent);
+    const options = JSON.parse(document.getElementById('option-data').textContent);
+    const fmt = new Intl.NumberFormat('vi-VN');
+    return {
+      variants, options, qty: 1, active: 0,
+      id: initialId,
+      get v() { return this.variants.find(x => x.id === this.id) || this.variants[0]; },
+      get colors() { return this.variants.filter(x => x.option === this.v.option); },
+      get images() { return this.v.images; },
+      money(n) { return fmt.format(n).replace(/,/g, '.') + 'đ'; },
+      pick(id) { this.id = id; this.active = 0; this.qty = 1; this.syncUrl(); },
+      pickOption(slug) {
+        const same = this.variants.find(x => x.option === slug && x.color === this.v.color && x.stock > 0)
+          || this.variants.find(x => x.option === slug && x.stock > 0) || this.variants.find(x => x.option === slug);
+        if (same) this.pick(same.id);
+      },
+      syncUrl() {
+        const url = new URL(location.href);
+        url.searchParams.set('phien-ban', this.v.option);
+        url.searchParams.set('mau', this.v.color);
+        history.replaceState(null, '', url);
+      },
+    };
+  }
+</script>
+{% endblock %}
