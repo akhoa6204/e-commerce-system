@@ -1,0 +1,7 @@
+<a href="{{ post.get_absolute_url }}" class="group flex flex-col gap-2">
+  {% include "news/partials/cover.html" with cover_class="h-[190px]" %}
+  <span class="mt-1 text-xs font-semibold text-brand">{{ post.category.name }}</span>
+  <span class="text-[17px] leading-snug font-semibold group-hover:underline">{{ post.title }}</span>
+  {% if post.excerpt %}<span class="line-clamp-2 text-sm text-mut">{{ post.excerpt }}</span>{% endif %}
+  <span class="text-xs text-mut">{{ post.published_at|date:"d/m/Y" }} · {{ post.reading_minutes }} phút đọc</span>
+</a>

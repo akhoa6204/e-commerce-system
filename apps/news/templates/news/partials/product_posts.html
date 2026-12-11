@@ -1,0 +1,13 @@
+<div class="rounded-[3px] border border-line p-5">
+  <div class="flex items-center justify-between"><h3 class="text-base font-semibold">Bài viết về sản phẩm này</h3><a href="/tin-tuc/?q={{ product.name|urlencode }}" class="text-[13px] underline">Xem thêm</a></div>
+  <div class="mt-4 flex flex-col divide-y divide-line">
+    {% for post in product_posts %}
+    <a href="{{ post.get_absolute_url }}" class="group flex gap-3 py-3 first:pt-0 last:pb-0">
+      {% include "news/partials/cover.html" with cover_class="h-16 w-24 shrink-0" cover_label="hidden" %}
+      <span class="flex flex-col gap-1"><span class="text-[11px] font-semibold text-brand">{{ post.category.name }}</span>
+        <span class="text-sm leading-snug font-semibold group-hover:underline">{{ post.title }}</span>
+        <span class="text-[11px] text-mut">{{ post.published_at|date:"d/m/Y" }} · {{ post.reading_minutes }} phút đọc</span></span>
+    </a>
+    {% endfor %}
+  </div>
+</div>

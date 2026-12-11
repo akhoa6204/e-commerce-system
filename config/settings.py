@@ -43,6 +43,7 @@ INSTALLED_APPS = [
     "apps.payments",
     "apps.reviews",
     "apps.promotions",
+    "apps.news",
 ]
 
 MIDDLEWARE = [
@@ -72,6 +73,7 @@ TEMPLATES = [
                 "apps.core.context_processors.site",
                 "apps.dashboard.context_processors.staff_badges",
                 "apps.cart.context_processors.cart",
+                "apps.news.context_processors.news",
             ],
             "builtins": ["apps.core.templatetags.ui"],
         },

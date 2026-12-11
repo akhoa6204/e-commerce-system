@@ -167,6 +167,12 @@ def product_detail(request, category_slug, slug):
     except ImportError:
         pass
     try:
+        from apps.news.services import product_posts
+
+        context["product_posts"] = product_posts(product)
+    except ImportError:
+        pass
+    try:
         from apps.reviews.services import product_review_context
 
         context.update(product_review_context(request, product))

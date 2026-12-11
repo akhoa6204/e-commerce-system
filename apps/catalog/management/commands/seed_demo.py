@@ -18,7 +18,7 @@ class Command(BaseCommand):
 
     def add_arguments(self, parser):
         parser.add_argument("--no-images", action="store_true", help="Không tải ảnh mẫu (nhanh hơn khi dùng Cloudinary)")
-        parser.add_argument("--no-promotions", action="store_true", help="Không tạo khuyến mãi mẫu")
+        parser.add_argument("--no-promotions", action="store_true", help="Không tạo khuyến mãi và bài viết mẫu")
 
     def _image(self, product, rel, variant=None, order=0):
         path = SEED_MEDIA / rel
@@ -83,3 +83,9 @@ class Command(BaseCommand):
             n = seed_promotions()
             if opts["verbosity"] and n:
                 self.stdout.write(self.style.SUCCESS(f"Đã tạo {n} chương trình khuyến mãi mẫu."))
+        if not opts.get("no_promotions") and apps.is_installed("apps.news"):
+            from apps.news.seed import seed_news
+
+            n = seed_news()
+            if opts["verbosity"] and n:
+                self.stdout.write(self.style.SUCCESS(f"Đã tạo {n} bài viết mẫu."))
