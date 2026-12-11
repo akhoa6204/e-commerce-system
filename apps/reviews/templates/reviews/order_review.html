@@ -1,0 +1,26 @@
+{% extends "orders/order_detail.html" %}
+{% block title %}Đánh giá đơn {{ order.code }}{% endblock %}
+{% block after_detail %}
+<c-modal id="order-review" title="Đánh giá đơn {{ order.code }}" width="max-w-[640px]" open="true">
+  <form method="post" enctype="multipart/form-data" id="review-form" class="-m-5 max-h-[65vh] overflow-y-auto">{% csrf_token %}
+    {% if errors|get_item:None %}<p class="mx-5 mt-4 rounded-xs bg-brand-soft p-3 text-sm text-brand">{{ errors|get_item:None }}</p>{% endif %}
+    {% for item in items %}
+    <div class="flex gap-4 border-b border-line px-5 py-5 last:border-0">
+      <c-shop.thumb :src="item.image_url" size="size-14" />
+      <div class="flex min-w-0 flex-1 flex-col gap-3">
+        <div><div class="text-[15px] font-semibold">{{ item.product_name }}</div><div class="text-[13px] text-mut">{{ item.variant_label }}</div></div>
+        <c-shop.rating-input name="rating_{{ item.pk }}" />
+        <textarea name="content_{{ item.pk }}" rows="2" maxlength="2000" class="input h-auto py-2.5" placeholder="Chia sẻ cảm nhận về sản phẩm (không bắt buộc)"></textarea>
+        <c-shop.image-picker name="images_{{ item.pk }}" />
+        {% with err=errors|get_item:item.pk %}{% if err %}<p class="text-xs text-brand">{{ err }}</p>{% endif %}{% endwith %}
+      </div>
+    </div>
+    {% endfor %}
+  </form>
+  <c-slot name="footer">
+    <span class="mr-auto self-center text-[13px] text-mut">Đã chấm <span x-data="{ n: 0 }" x-text="n" @rated.window="$nextTick(() => n = [...document.querySelectorAll('#review-form input[name^=rating_]')].filter(i => i.value).length)">0</span>/{{ items|length }} · sản phẩm chưa chấm sẽ bỏ qua</span>
+    <c-button variant="secondary" href="{{ order.get_absolute_url }}">Để sau</c-button>
+    <c-button type="submit" form="review-form">Gửi đánh giá</c-button>
+  </c-slot>
+</c-modal>
+{% endblock %}

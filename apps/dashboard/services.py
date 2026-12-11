@@ -15,5 +15,5 @@ def badge_counts():
     if apps.is_installed("apps.reviews"):
         from apps.reviews.models import Review
 
-        counts["reviews"] = Review.objects.filter(reply__isnull=True).count() or ""
+        counts["reviews"] = Review.objects.filter(reply="").count() or ""
     return counts

@@ -1,0 +1,58 @@
+{% extends "layouts/account.html" %}
+{% block title %}Đánh giá của tôi{% endblock %}
+{% block crumb %}Đánh giá của tôi{% endblock %}
+{% block account_content %}
+<h1 class="text-[30px] font-semibold tracking-tight">Đánh giá của tôi</h1>
+<div class="mt-6"><c-staff.tabs :items="tabs" :current="tab" param="tab" /></div>
+
+{% if tab == "cho" %}
+<p class="text-[13px] text-mut">Đánh giá theo từng đơn: chấm sao các sản phẩm rồi gửi một lần. Mỗi sản phẩm được đánh giá một lần.</p>
+<div class="mt-4 flex flex-col gap-5">
+  {% for entry in pending %}
+  <div class="rounded-xs border border-line">
+    <div class="flex flex-wrap items-center justify-between gap-3 border-b border-line px-5 py-4 text-sm">
+      <span><b class="font-semibold">Đơn {{ entry.order.code }}</b> <span class="text-mut">· giao {{ entry.order.delivered_at|date:"d/m/Y" }} · còn {{ entry.days_left }} ngày để đánh giá</span></span>
+      <c-button size="sm" href="{% url 'reviews:order' entry.order.code %}">Đánh giá {{ entry.items|length }} sản phẩm</c-button>
+    </div>
+    <div class="px-5">
+      {% for item in entry.items %}
+      <div class="flex items-center gap-4 border-b border-line py-4 last:border-0">
+        <c-shop.thumb :src="item.image_url" size="size-16" />
+        <div class="flex-1"><div class="text-[15px]">{{ item.product_name }}</div><div class="text-[13px] text-mut">{{ item.variant_label }} · x{{ item.quantity }}</div></div>
+        <span class="text-sm">{{ item.line_total|vnd }}</span>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+  {% empty %}
+  <c-empty icon="star" title="Không có sản phẩm chờ đánh giá" text="Sau khi nhận hàng, bạn có 30 ngày để đánh giá sản phẩm đã mua." />
+  {% endfor %}
+</div>
+{% else %}
+<p class="text-[13px] text-mut">Bạn có thể sửa đánh giá trong vòng 7 ngày sau khi gửi.</p>
+<div class="mt-2">
+  {% for review in page %}
+  <article class="flex gap-4 border-b border-line py-6">
+    <c-shop.thumb :src="review.order_item.image_url" size="size-[72px]" />
+    <div class="flex min-w-0 flex-1 flex-col gap-2">
+      <div class="flex flex-wrap items-start justify-between gap-3">
+        <div><div class="text-[15px]">{{ review.product.name }}</div><div class="text-[13px] text-mut">{{ review.variant_label }}{% if review.order_code %} · Đơn {{ review.order_code }}{% endif %}</div></div>
+        <span class="flex gap-4 text-[13px] text-mut">
+          {% if review.can_edit %}<a href="{% url 'reviews:edit' review.pk %}" class="underline hover:text-ink">Sửa</a>{% endif %}
+          <a href="{{ review.product.get_absolute_url }}#reviews" class="underline hover:text-ink">Xem trên trang sản phẩm</a>
+        </span>
+      </div>
+      <div class="flex items-center gap-3 text-[13px]"><c-stars :value="review.rating" /><span class="text-mut">{{ review.created_at|date:"d/m/Y" }}</span>
+        {% if not review.is_visible %}<c-badge tone="neutral">Đang ẩn</c-badge>{% endif %}</div>
+      {% if review.content %}<p class="text-[15px]">{{ review.content|linebreaksbr }}</p>{% endif %}
+      {% if review.images.all %}<div class="flex flex-wrap gap-2">{% for img in review.images.all %}<img src="{{ img.image.url }}" alt="" class="size-16 rounded-xs bg-stone object-cover">{% endfor %}</div>{% endif %}
+      {% if review.reply %}<div class="rounded-xs bg-stone p-4 text-sm"><b class="font-semibold">Phản hồi từ {{ STORE.name }}</b><p class="mt-1 text-ink-2">{{ review.reply|linebreaksbr }}</p></div>{% endif %}
+    </div>
+  </article>
+  {% empty %}
+  <c-empty icon="star" title="Bạn chưa có đánh giá nào" text="Đánh giá giúp khách hàng khác chọn được sản phẩm phù hợp." />
+  {% endfor %}
+  {% if page.paginator.num_pages > 1 %}<div class="mt-6"><c-pagination :page="page" /></div>{% endif %}
+</div>
+{% endif %}
+{% endblock %}

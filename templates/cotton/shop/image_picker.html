@@ -1,0 +1,17 @@
+{% comment %}Tải nhiều ảnh có xem trước: <c-shop.image-picker name="images_12" max="5" />{% endcomment %}
+<c-vars name="images" max="5" size="size-14" />
+<div x-data="imagePicker({{ max }})" {{ attrs }}>
+  <div class="flex flex-wrap gap-2">
+    <template x-for="(f, i) in files" :key="f.url">
+      <span class="relative {{ size }} overflow-hidden rounded-xs bg-stone">
+        <img :src="f.url" alt="" class="size-full object-cover">
+        <button type="button" @click="remove(i)" class="absolute right-0.5 top-0.5 flex size-4 items-center justify-center rounded-full bg-white text-[11px] shadow" aria-label="Xóa ảnh">×</button>
+      </span>
+    </template>
+    <label x-show="files.length < max" class="flex {{ size }} cursor-pointer flex-col items-center justify-center rounded-xs border border-dashed border-[#B9B5AD] text-[11px] text-mut hover:border-ink hover:text-ink">
+      <span class="text-lg leading-none">+</span>Ảnh
+      <input type="file" name="{{ name }}" accept="image/*" multiple class="sr-only" x-ref="input" @change="add($event)">
+    </label>
+  </div>
+  <p x-show="error" x-text="error" class="mt-1 text-xs text-brand"></p>
+</div>

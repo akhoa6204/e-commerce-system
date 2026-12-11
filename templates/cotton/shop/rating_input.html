@@ -1,0 +1,10 @@
+{% comment %}Chọn số sao (1–5) cho form: <c-shop.rating-input name="rating_12" value="5" />{% endcomment %}
+<c-vars name="rating" value="0" />
+<div x-data="ratingInput({{ value|default:0 }})" class="flex items-center gap-1" {{ attrs }}>
+  <input type="hidden" name="{{ name }}" :value="value || ''">
+  <template x-for="n in 5" :key="n">
+    <button type="button" class="text-[22px] leading-none transition-colors" :class="n <= shown ? 'text-ink' : 'text-line-3'"
+            @mouseenter="hover = n" @mouseleave="hover = 0" @click="value = n; $dispatch('rated')" :aria-label="n + ' sao'">★</button>
+  </template>
+  <span class="ml-2 text-[13px]" x-text="labels[shown]"></span>
+</div>
