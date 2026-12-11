@@ -1,0 +1,15 @@
+{% comment %}
+Trường form Django kèm nhãn, gợi ý và lỗi.
+<c-form.field :field="form.email" />   <c-form.field :field="form.name" label="Tên khác" hint="..." />
+{% endcomment %}
+<c-vars field="" label="" hint="" class="" size="" />
+<div class="{{ class }}">
+  {% if field.field.widget.input_type == "checkbox" %}
+    <label class="flex items-center gap-2.5 text-sm">{{ field }} <span>{{ label|default:field.label }}</span></label>
+  {% else %}
+    <label for="{{ field.id_for_label }}" class="label">{{ label|default:field.label }}{% if field.field.required %} <span class="text-brand">*</span>{% endif %}</label>
+    {{ field }}
+  {% endif %}
+  {% if field.errors %}<p class="mt-1.5 text-xs text-brand">{{ field.errors|first }}</p>
+  {% elif hint or field.help_text %}<p class="mt-1.5 text-xs text-mut">{{ hint|default:field.help_text }}</p>{% endif %}
+</div>

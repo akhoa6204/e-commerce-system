@@ -1,0 +1,8 @@
+{% comment %}Trạng thái trống: <c-empty icon="cart" title="Chưa có gì" text="..."><c-button href="/">Mua sắm</c-button></c-empty>{% endcomment %}
+<c-vars icon="box" title="" text="" class="" />
+<div class="flex flex-col items-center justify-center px-6 py-16 text-center {{ class }}">
+  <span class="mb-4 flex size-14 items-center justify-center rounded-full bg-stone text-mut"><c-icon :name="icon" class="size-6" /></span>
+  {% if title %}<h3 class="text-[17px] font-semibold">{{ title }}</h3>{% endif %}
+  {% if text %}<p class="mt-1.5 max-w-sm text-sm text-mut">{{ text }}</p>{% endif %}
+  {% if slot %}<div class="mt-5 flex gap-2">{{ slot }}</div>{% endif %}
+</div>

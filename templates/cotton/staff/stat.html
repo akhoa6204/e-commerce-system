@@ -1,0 +1,11 @@
+{% comment %}Ô số liệu: <c-staff.stat label="Doanh thu" value="12.000.000đ" delta="+12%" :up="True" note="so với hôm qua" />{% endcomment %}
+<c-vars label="" value="" delta="" up="" note="" />
+<div class="card p-5">
+  <div class="text-[13px] text-mut">{{ label }}</div>
+  <div class="mt-2 text-[26px] leading-none font-semibold tracking-tight">{{ value }}</div>
+  {% if delta or note %}
+  <div class="mt-2 text-xs text-mut">
+    {% if delta %}<span class="font-medium {% if up %}text-ok{% else %}text-brand{% endif %}">{{ delta }}</span>{% endif %} {{ note }}
+  </div>
+  {% endif %}
+</div>

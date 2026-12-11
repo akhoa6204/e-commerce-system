@@ -1,0 +1,17 @@
+{% comment %}
+Khối nội dung có tiêu đề (khu quản trị).
+<c-card title="Thông tin chung"><c-slot name="actions">...</c-slot> nội dung </c-card>
+{% endcomment %}
+<c-vars title="" subtitle="" class="" body_class="card-body" />
+<section class="card {{ class }}" {{ attrs }}>
+  {% if title or actions %}
+  <div class="card-head">
+    <div>
+      {% if title %}<h2 class="card-title">{{ title }}</h2>{% endif %}
+      {% if subtitle %}<p class="mt-0.5 text-[13px] text-mut">{{ subtitle }}</p>{% endif %}
+    </div>
+    {% if actions %}<div class="flex items-center gap-3 text-[13px]">{{ actions }}</div>{% endif %}
+  </div>
+  {% endif %}
+  <div class="{{ body_class }}">{{ slot }}</div>
+</section>

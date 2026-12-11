@@ -1,0 +1,13 @@
+{% comment %}
+Tiêu đề trang quản trị với breadcrumb và nút hành động.
+<c-staff.page_header title="Sản phẩm" crumb="Sản phẩm"> <c-button>…</c-button> </c-staff.page_header>
+{% endcomment %}
+<c-vars title="" crumb="" crumb_url="" subtitle="" />
+<div class="mb-6 flex flex-wrap items-end justify-between gap-4">
+  <div>
+    <div class="text-[13px] text-mut">Quản trị{% if crumb %} / {% if crumb_url %}<a href="{{ crumb_url }}" class="hover:text-ink">{{ crumb }}</a>{% else %}{{ crumb }}{% endif %}{% endif %}</div>
+    <h1 class="mt-1 text-[26px] leading-tight font-semibold tracking-tight">{{ title }}</h1>
+    {% if subtitle %}<p class="mt-1 text-sm text-mut">{{ subtitle }}</p>{% endif %}
+  </div>
+  {% if slot %}<div class="flex flex-wrap items-center gap-2">{{ slot }}</div>{% endif %}
+</div>

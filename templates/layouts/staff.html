@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% comment %}Bố cục khu quản trị: sidebar trái + topbar + nội dung.{% endcomment %}
+{% block title_suffix %} · Quản trị Pixel House{% endblock %}
+{% block body_class %}bg-canvas{% endblock %}
+{% block body %}
+<div class="flex min-h-screen" x-data="{ nav: false }">
+  <c-staff.sidebar />
+  <div class="flex min-w-0 flex-1 flex-col">
+    <c-staff.topbar />
+    <main class="flex-1 px-4 py-6 md:px-8">
+      {% block content %}{% endblock %}
+    </main>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,46 @@
+{% extends "layouts/shop.html" %}
+{% block title %}Component{% endblock %}
+{% block content %}
+<h1 class="text-[34px] font-semibold tracking-tight">Component dùng chung</h1>
+<p class="mt-1 text-mut">Các khối giao diện tái sử dụng (django-cotton) nằm trong <code>templates/cotton/</code>.</p>
+
+<section class="mt-10 space-y-4">
+  <h2 class="text-lg font-semibold">Nút &lt;c-button&gt;</h2>
+  <div class="flex flex-wrap gap-3">
+    <c-button>Mua ngay</c-button>
+    <c-button variant="outline">Thêm vào giỏ</c-button>
+    <c-button variant="secondary" icon="plus">Thêm</c-button>
+    <c-button variant="danger">Hủy đơn</c-button>
+    <c-button variant="ghost" size="sm">Ghost</c-button>
+    <c-button size="lg" icon_right="arrow-right">Lớn</c-button>
+  </div>
+</section>
+
+<section class="mt-10 space-y-4">
+  <h2 class="text-lg font-semibold">Nhãn &lt;c-badge&gt;</h2>
+  <div class="flex flex-wrap gap-2">
+    <c-badge>Mặc định</c-badge><c-badge tone="dark">Mới</c-badge><c-badge tone="ok">Đã giao</c-badge>
+    <c-badge tone="warn">Chờ xác nhận</c-badge><c-badge tone="info">Đang giao</c-badge><c-badge tone="danger">Đã hủy</c-badge><c-badge tone="outline">Nháp</c-badge>
+  </div>
+</section>
+
+<section class="mt-10 grid gap-6 md:grid-cols-2">
+  <c-card title="Khối c-card" subtitle="Dùng ở khu quản trị">
+    <c-slot name="actions"><a href="#" class="text-mut">Sửa</a></c-slot>
+    <div class="space-y-4">
+      <div><label class="label">Ô nhập</label><input class="input" placeholder="Nhập nội dung"></div>
+      <div><label class="label">Lựa chọn</label><select class="input"><option>Điện thoại</option></select></div>
+      <c-toggle name="demo" checked="1" label="Đang bán" hint="Hiển thị trên cửa hàng" />
+    </div>
+  </c-card>
+  <c-card title="Hộp thoại c-modal">
+    <c-button variant="secondary" @click="$dispatch('open-modal', 'demo')">Mở hộp thoại</c-button>
+    <p class="mt-4"><c-stars value="4" /> <span class="text-sm text-mut">&lt;c-stars&gt;</span></p>
+  </c-card>
+</section>
+
+<c-modal id="demo" title="Hủy đơn hàng">
+  <p class="text-sm text-mut">Nội dung hộp thoại.</p>
+  <c-slot name="footer"><c-button variant="secondary" @click="$dispatch('close-modal')">Đóng</c-button><c-button variant="danger-solid">Xác nhận</c-button></c-slot>
+</c-modal>
+{% endblock %}

@@ -1,0 +1,77 @@
+"""Filter và tag dùng chung cho mọi template (được nạp sẵn qua TEMPLATES.builtins)."""
+from urllib.parse import urlencode
+
+from django import template
+
+from apps.core.utils import format_vnd, initials as _initials
+
+register = template.Library()
+
+
+@register.filter
+def vnd(value):
+    """12000000 -> 12.000.000đ"""
+    return format_vnd(value)
+
+
+@register.filter
+def num(value):
+    try:
+        return f"{int(value):,}".replace(",", ".")
+    except (TypeError, ValueError):
+        return value
+
+
+@register.filter
+def initials(value):
+    return _initials(str(value or ""))
+
+
+@register.filter
+def get_item(mapping, key):
+    try:
+        return mapping.get(key)
+    except AttributeError:
+        return None
+
+
+@register.filter
+def stars(value):
+    """4 -> '★★★★☆'"""
+    try:
+        n = max(0, min(5, int(round(float(value)))))
+    except (TypeError, ValueError):
+        n = 0
+    return "★" * n + "☆" * (5 - n)
+
+
+@register.filter
+def percent_of(part, whole):
+    try:
+        return round(float(part) * 100 / float(whole)) if float(whole) else 0
+    except (TypeError, ValueError):
+        return 0
+
+
+@register.simple_tag(takes_context=True)
+def qs(context, **kwargs):
+    """Giữ query string hiện tại và thay một số tham số: {% qs page=2 %}"""
+    params = context["request"].GET.copy()
+    for k, v in kwargs.items():
+        if v in (None, ""):
+            params.pop(k, None)
+        else:
+            params[k] = v
+    return "?" + urlencode(params, doseq=True) if params else "?"
+
+
+@register.simple_tag(takes_context=True)
+def active(context, *prefixes, css="is-active"):
+    """Trả về css nếu đường dẫn hiện tại bắt đầu bằng một trong các prefix."""
+    path = context["request"].path
+    return css if any(path.startswith(p) for p in prefixes if p) else ""
+
+
+@register.filter
+def startswith(value, prefix):
+    return str(value or "").startswith(str(prefix or ""))

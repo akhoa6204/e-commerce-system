@@ -1,0 +1,7 @@
+{% comment %}Lỗi chung của form (non_field_errors).{% endcomment %}
+<c-vars form="" />
+{% if form.non_field_errors %}
+<div class="mb-4 flex items-start gap-2 rounded-xs border border-brand/30 bg-brand-soft p-3 text-sm text-brand">
+  <c-icon name="alert" class="mt-0.5" /><div>{% for e in form.non_field_errors %}<p>{{ e }}</p>{% endfor %}</div>
+</div>
+{% endif %}

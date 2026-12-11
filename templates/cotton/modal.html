@@ -1,0 +1,20 @@
+{% comment %}
+Hộp thoại (Alpine). Mở bằng: $dispatch('open-modal', 'cancel-order')
+<c-modal id="cancel-order" title="Hủy đơn hàng"> ... <c-slot name="footer">...</c-slot></c-modal>
+{% endcomment %}
+<c-vars id="" title="" width="max-w-lg" open="false" />
+<div x-data="{ open: {{ open }} }" x-cloak
+     @open-modal.window="if ($event.detail === '{{ id }}') open = true"
+     @close-modal.window="if (!$event.detail || $event.detail === '{{ id }}') open = false"
+     @keydown.escape.window="open = false">
+  <div x-show="open" x-transition.opacity class="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4" @click.self="open = false">
+    <div class="w-full {{ width }} rounded-card bg-white shadow-xl" role="dialog" aria-modal="true" aria-labelledby="{{ id }}-title">
+      <div class="flex items-center justify-between border-b border-line px-5 py-4">
+        <h2 id="{{ id }}-title" class="text-[16px] font-semibold">{{ title }}</h2>
+        <button type="button" class="text-mut hover:text-ink" @click="open = false" aria-label="Đóng"><c-icon name="x" class="size-5" /></button>
+      </div>
+      <div class="p-5">{{ slot }}</div>
+      {% if footer %}<div class="flex justify-end gap-2 border-t border-line px-5 py-4">{{ footer }}</div>{% endif %}
+    </div>
+  </div>
+</div>

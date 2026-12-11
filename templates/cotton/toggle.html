@@ -1,0 +1,13 @@
+{% comment %}Công tắc bật/tắt cho checkbox: <c-toggle name="is_active" :checked="product.is_active" label="Đang bán" hint="Hiển thị trên cửa hàng" />{% endcomment %}
+<c-vars name="" checked="" label="" hint="" value="on" />
+<label class="flex cursor-pointer items-center justify-between gap-4 py-1">
+  <span>
+    <span class="block text-sm">{{ label }}</span>
+    {% if hint %}<span class="block text-xs text-mut">{{ hint }}</span>{% endif %}
+  </span>
+  <span class="relative inline-flex">
+    <input type="checkbox" name="{{ name }}" value="{{ value }}" class="peer sr-only" {% if checked %}checked{% endif %} {{ attrs }}>
+    <span class="h-5 w-9 rounded-full bg-line-2 transition-colors peer-checked:bg-ink"></span>
+    <span class="absolute top-0.5 left-0.5 size-4 rounded-full bg-white shadow transition-transform peer-checked:translate-x-4"></span>
+  </span>
+</label>

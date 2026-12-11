@@ -1,0 +1,40 @@
+{% comment %}Header cửa hàng: thanh thông báo, logo, menu danh mục, tìm kiếm, tài khoản, giỏ hàng.{% endcomment %}
+<div class="bg-stone text-xs text-ink-2">
+  <div class="container-page flex justify-between gap-4 py-2">
+    <span>Miễn phí giao hàng cho đơn từ {{ STORE.free_ship_threshold|vnd }}</span>
+    <span class="hidden md:block">
+      <a href="{% url 'core:home' %}#" class="hover:text-ink">Tra cứu đơn hàng</a> · Hotline <a href="tel:{{ STORE.hotline }}" class="hover:text-ink">{{ STORE.hotline }}</a>
+    </span>
+  </div>
+</div>
+<header class="sticky top-0 z-40 border-b border-line bg-white" x-data="{ menu: false }">
+  <div class="container-page flex h-16 items-center gap-6 text-sm lg:gap-9">
+    <button type="button" class="-ml-1 p-1 lg:hidden" @click="menu = !menu" aria-label="Mở menu"><c-icon name="menu" class="size-5" /></button>
+    <c-logo href="{% url 'core:home' %}" />
+    <nav class="hidden items-center gap-6 text-ink-2 lg:flex">
+      {% for c in nav_categories %}
+        <a href="{{ c.get_absolute_url }}" class="hover:text-ink {% active c.get_absolute_url css='text-ink font-medium' %}">{{ c.name }}</a>
+      {% endfor %}
+      <a href="/khuyen-mai/" class="text-brand hover:opacity-80">Khuyến mãi</a>
+    </nav>
+    <div class="ml-auto flex items-center gap-5 text-ink-2">
+      <form action="/tim-kiem/" method="get" class="hidden items-center gap-2 border-b border-ink py-1.5 md:flex">
+        <c-icon name="search" class="text-mut" />
+        <input type="search" name="q" value="{{ request.GET.q|default:'' }}" placeholder="Tìm kiếm" class="w-[160px] bg-transparent text-sm outline-none placeholder:text-mut">
+      </form>
+      {% if user.is_authenticated %}
+        <a href="/tai-khoan/" class="flex items-center gap-1.5 hover:text-ink"><c-icon name="user" /><span class="hidden sm:inline">{{ user.get_short_name }}</span></a>
+      {% else %}
+        <a href="{% url 'accounts:login' %}" class="flex items-center gap-1.5 hover:text-ink"><c-icon name="user" /><span class="hidden sm:inline">Đăng nhập</span></a>
+      {% endif %}
+      <a href="/gio-hang/" class="flex items-center gap-1.5 hover:text-ink"><c-icon name="cart" /><span class="hidden sm:inline">Giỏ hàng</span><span id="cart-count">({{ cart_count|default:0 }})</span></a>
+    </div>
+  </div>
+  <div x-show="menu" x-collapse x-cloak class="border-t border-line lg:hidden">
+    <nav class="container-page flex flex-col py-3 text-[15px]">
+      <form action="/tim-kiem/" method="get" class="mb-2"><input type="search" name="q" placeholder="Tìm kiếm sản phẩm" class="input"></form>
+      {% for c in nav_categories %}<a href="{{ c.get_absolute_url }}" class="py-2">{{ c.name }}</a>{% endfor %}
+      <a href="/khuyen-mai/" class="py-2 text-brand">Khuyến mãi</a>
+    </nav>
+  </div>
+</header>
