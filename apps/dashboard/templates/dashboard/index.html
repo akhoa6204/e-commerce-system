@@ -1,6 +1,63 @@
 {% extends "layouts/staff.html" %}
 {% block title %}Tổng quan{% endblock %}
 {% block content %}
-<c-staff.page_header title="Tổng quan" />
-<c-card><c-empty icon="chart" title="Bảng tổng quan" text="Số liệu bán hàng sẽ xuất hiện khi có đơn hàng." /></c-card>
+<c-staff.page_header title="Tổng quan">
+  <c-button variant="secondary" href="/quan-tri/don-hang/xuat/">Xuất báo cáo</c-button>
+  <c-button href="/quan-tri/san-pham/them/" icon="plus">Thêm sản phẩm</c-button>
+</c-staff.page_header>
+
+<div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+  <c-staff.stat label="Doanh thu hôm nay" value="{{ today.revenue|vnd }}"
+    delta="{% if today.revenue_delta is not None %}{% if today.revenue_delta >= 0 %}▲{% else %}▼{% endif %} {{ today.revenue_delta|stringformat:'d'|cut:'-' }}%{% endif %}"
+    up="{% if today.revenue_delta >= 0 %}1{% endif %}" note="{% if today.revenue_delta is not None %}so với hôm qua{% else %}chưa có số liệu hôm qua{% endif %}" />
+  <c-staff.stat label="Đơn hàng mới" value="{{ today.new_orders }}" note="Hôm nay · {{ today.new_paid }} đơn đã thanh toán" />
+  <c-staff.stat label="Chờ xác nhận" value="{{ today.pending }}" note="{% if today.pending_oldest %}Cũ nhất: {{ today.pending_oldest|ago }} trước{% else %}Không có đơn chờ{% endif %}" />
+  <c-staff.stat label="Sắp hết hàng" value="{{ today.low_stock }}" note="Phiên bản còn dưới 3 sản phẩm" />
+</div>
+
+<div class="mt-6 grid gap-6 xl:grid-cols-[1fr_340px]">
+  {% include "dashboard/partials/revenue.html" %}
+  <div class="card p-6">
+    <h2 class="text-base font-semibold">Cần xử lý</h2>
+    <div class="mt-3 flex flex-col divide-y divide-line text-sm">
+      {% for label, n, url in todo %}
+      <a href="{{ url }}" class="flex items-center justify-between py-3 hover:text-ink {% if not n %}text-mut{% endif %}">
+        <span>{{ label }}</span><span class="flex items-center gap-2"><b class="{% if n %}font-semibold{% else %}font-normal{% endif %}">{{ n }}</b><span class="text-mut">›</span></span>
+      </a>
+      {% endfor %}
+    </div>
+  </div>
+</div>
+
+<div class="mt-6 grid gap-6 xl:grid-cols-[1fr_340px]">
+  <div class="card overflow-hidden">
+    <div class="flex items-center justify-between px-6 py-4"><h2 class="text-base font-semibold">Đơn hàng mới nhất</h2><a href="/quan-tri/don-hang/" class="text-[13px] underline">Xem tất cả</a></div>
+    <div class="overflow-x-auto"><table class="table">
+      <thead><tr><th>Mã đơn</th><th>Khách hàng</th><th class="text-right">Tổng tiền</th><th>Trạng thái</th></tr></thead>
+      <tbody>{% for o in latest %}
+        <tr><td><a href="/quan-tri/don-hang/{{ o.code }}/" class="font-semibold hover:underline">{{ o.code }}</a> <span class="ml-1 text-xs text-mut">{{ o.created_at|date:"H:i" }}</span></td>
+          <td>{{ o.full_name }}</td><td class="text-right">{{ o.total|vnd }}</td><td><c-badge :tone="o.status_tone">{{ o.get_status_display }}</c-badge></td></tr>
+      {% empty %}<tr><td colspan="4" class="py-8 text-center text-mut">Chưa có đơn hàng.</td></tr>{% endfor %}</tbody>
+    </table></div>
+  </div>
+  <div class="flex flex-col gap-6">
+    <div class="card p-6">
+      <h2 class="text-base font-semibold">Bán chạy 14 ngày</h2>
+      <ol class="mt-3 flex flex-col gap-3 text-sm">
+        {% for b in best %}
+        <li class="flex items-center gap-3"><span class="w-4 text-mut">{{ forloop.counter }}</span>
+          <span class="min-w-0 flex-1"><span class="block truncate font-medium">{{ b.variant__option__product__name }}</span><span class="text-xs text-mut">{{ b.qty }} đã bán</span></span>
+          <span class="text-[13px]">{{ b.revenue|short_vnd }}</span></li>
+        {% empty %}<li class="text-mut">Chưa có dữ liệu.</li>{% endfor %}
+      </ol>
+    </div>
+    <div class="card p-6">
+      <div class="flex items-center justify-between"><h2 class="text-base font-semibold">Sắp hết hàng</h2><a href="/quan-tri/san-pham/?ton=sap-het" class="text-[13px] underline">Quản lý tồn kho</a></div>
+      <div class="mt-3 flex flex-col divide-y divide-line text-sm">
+        {% for v in low_stock %}<div class="flex justify-between gap-3 py-2.5"><span class="min-w-0"><span class="block truncate">{{ v.option.product.name }}</span><span class="text-xs text-mut">{{ v.variant_label }}</span></span><b class="{% if v.stock <= 0 %}text-brand{% endif %}">{{ v.stock }}</b></div>
+        {% empty %}<p class="py-2 text-mut">Tồn kho ổn định.</p>{% endfor %}
+      </div>
+    </div>
+  </div>
+</div>
 {% endblock %}

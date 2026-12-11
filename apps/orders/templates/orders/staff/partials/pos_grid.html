@@ -1,0 +1,11 @@
+<div id="pos-grid" class="grid grid-cols-2 gap-3 md:grid-cols-3 2xl:grid-cols-4">
+  {% for v in variants %}
+  <button type="button" hx-post="{% url 'staff_orders:pos_cart' %}" hx-vals='{"op": "add", "variant": "{{ v.pk }}"}' hx-target="#pos-cart" hx-swap="outerHTML"
+          class="flex flex-col gap-1.5 rounded-xs border border-line bg-white p-3 text-left hover:border-ink {% if v.stock <= 0 %}opacity-50{% endif %}" {% if v.stock <= 0 %}disabled{% endif %}>
+    <c-shop.thumb :image="v.image" :kind="v.option.product.category.illustration" size="h-20 w-full" />
+    <span class="mt-1 truncate text-[13px] font-semibold">{{ v.option.product.name }}</span>
+    <span class="truncate text-xs text-mut">{{ v.variant_label }}</span>
+    <span class="flex items-center justify-between text-[13px]"><b>{{ v.price|vnd }}</b><span class="text-xs {% if v.stock < 3 %}text-brand{% else %}text-mut{% endif %}">Tồn {{ v.stock }}</span></span>
+  </button>
+  {% empty %}<p class="col-span-full py-10 text-center text-sm text-mut">Không tìm thấy sản phẩm.</p>{% endfor %}
+</div>

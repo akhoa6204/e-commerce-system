@@ -88,7 +88,7 @@ def change_status(order, status, actor=None, reason="", note=""):
         order.confirmed_at = now
     if status == Order.Status.DELIVERED and not order.shipped_at:
         order.shipped_at = now
-    if status == Order.Status.DELIVERED and order.payment_method in (Order.Payment.COD, Order.Payment.CASH):
+    if status == Order.Status.DELIVERED and order.payment_method in (Order.Payment.COD, Order.Payment.CASH, Order.Payment.CARD):
         order.payment_status = Order.PaymentStatus.PAID
         order.paid_at = order.paid_at or now
     if status == Order.Status.CANCELLED:
@@ -140,12 +140,13 @@ def mask_phone(phone):
     return f"{phone[:4]} ••• {phone[-3:]}" if len(phone) >= 7 else phone
 
 
-def send_order_email(order, paid=False):
+def send_order_email(order, paid=False, cancelled=False):
     from apps.payments.sepay import bank_info
 
-    subject = (f"Đã nhận thanh toán đơn {order.code}" if paid else f"Đơn hàng {order.code} đã được ghi nhận")
+    subject = (f"Đơn hàng {order.code} đã bị hủy" if cancelled else
+               f"Đã nhận thanh toán đơn {order.code}" if paid else f"Đơn hàng {order.code} đã được ghi nhận")
     send_email(order.email, subject, "order_confirmation", {
-        "order": order, "items": order.items.all(), "adjustments": order.adjustments.all(), "paid": paid,
+        "order": order, "items": order.items.all(), "adjustments": order.adjustments.all(), "paid": paid, "cancelled": cancelled,
         "bank": bank_info(), "masked_phone": mask_phone(order.phone),
         "order_url": absolute_url(order.get_absolute_url()),
         "first_name": order.full_name.split()[-1] if order.full_name else "",

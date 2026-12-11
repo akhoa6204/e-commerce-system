@@ -1,17 +1,18 @@
 {% extends "emails/base.html" %}
 {% block title %}Đơn hàng {{ order.code }}{% endblock %}
 {% block preheader %}Tổng {{ order.total|vnd }}{% if order.is_awaiting_transfer %} · chuyển khoản trước {{ order.payment_due_at|date:"H:i" }} để giữ đơn{% endif %}{% endblock %}
-{% block label %}{% if paid %}Đã thanh toán{% else %}Xác nhận đơn hàng{% endif %}{% endblock %}
+{% block label %}{% if cancelled %}Đơn đã hủy{% elif paid %}Đã thanh toán{% else %}Xác nhận đơn hàng{% endif %}{% endblock %}
 {% block content %}
 <div style="font-size:26px;line-height:1.25;font-weight:600;letter-spacing:-0.6px;">
-  {% if paid %}Đã nhận thanh toán, cảm ơn {{ first_name }}!{% else %}Cảm ơn {{ first_name }}, đơn hàng của bạn đã được ghi nhận{% endif %}
+  {% if cancelled %}Đơn hàng {{ order.code }} đã được hủy{% elif paid %}Đã nhận thanh toán, cảm ơn {{ first_name }}!{% else %}Cảm ơn {{ first_name }}, đơn hàng của bạn đã được ghi nhận{% endif %}
 </div>
 <div style="margin-top:12px;font-size:15px;line-height:1.6;color:#5F5F5F;">
   Mã đơn <b style="color:#111111;">{{ order.code }}</b> · đặt lúc {{ order.created_at|date:"H:i, d/m/Y" }}.
-  {% if not paid %}Chúng tôi sẽ gọi xác nhận trong 30 phút (8:00 – 22:00).{% endif %}
+  {% if cancelled %}Lý do: {{ order.cancel_reason }}.{% if order.payment_status == "refunded" %} Tiền sẽ được hoàn lại trong 1–3 ngày làm việc.{% endif %}
+  {% elif not paid %}Chúng tôi sẽ gọi xác nhận trong 30 phút (8:00 – 22:00).{% endif %}
 </div>
 
-{% if order.is_awaiting_transfer and not paid %}
+{% if order.is_awaiting_transfer and not paid and not cancelled %}
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin-top:24px;border:1px solid #E6E4DF;">
   <tr><td style="padding:18px 20px;font-size:14px;line-height:1.7;">
     <div style="font-size:16px;font-weight:600;">Chờ chuyển khoản {{ order.total|vnd }}</div>

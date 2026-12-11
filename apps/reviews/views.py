@@ -18,7 +18,7 @@ def my_reviews(request):
     pending = services.pending_orders(request.user)
     done = Review.objects.filter(user=request.user).with_relations().select_related("order_item__order")
     tabs = [("cho", "Chờ đánh giá", sum(len(p["items"]) for p in pending)), ("da", "Đã đánh giá", done.count())]
-    page = Paginator(done, 10).get_page(request.GET.get("trang")) if tab == "da" else None
+    page = Paginator(done, 10).get_page(request.GET.get("page")) if tab == "da" else None
     return render(request, "reviews/my_reviews.html", {"tab": tab, "tabs": tabs, "pending": pending, "page": page})
 
 
