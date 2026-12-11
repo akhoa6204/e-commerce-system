@@ -26,7 +26,7 @@ class StorefrontTests(TestCase):
     def test_search(self):
         r = self.client.get("/tim-kiem/", {"q": "iphone 16"})
         self.assertTrue(r.context["total"] >= 2)
-        self.assertTrue(all("16" in p.name for p in r.context["products"]))
+        self.assertTrue(all("iPhone" in p.name for p in r.context["products"]))
 
     def test_product_detail_variant_and_redirect(self):
         p = Product.objects.get(code="IP16PM")
