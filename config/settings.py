@@ -44,6 +44,7 @@ INSTALLED_APPS = [
     "apps.reviews",
     "apps.promotions",
     "apps.news",
+    "apps.tradein",
 ]
 
 MIDDLEWARE = [

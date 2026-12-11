@@ -1,0 +1,24 @@
+<div class="rounded-xs border border-line p-6">
+  <div class="text-sm text-mut">Giá thu ước tính</div>
+  {% if not row %}
+    <div class="mt-2 text-[15px]">Chọn loại máy và dòng máy để xem giá.</div>
+  {% elif valuation.rejected %}
+    <div class="mt-2 text-[22px] font-semibold">Chưa thể thu máy</div>
+    <p class="mt-2 text-sm text-mut">{{ valuation.reject_reasons|join:", " }}. Bạn có thể mang máy tới cửa hàng để được tư vấn sửa chữa hoặc định giá lại.</p>
+  {% else %}
+    <div class="mt-1 flex items-baseline gap-3">
+      <span class="text-[32px] font-semibold text-brand">{% if valuation.complete %}{{ valuation.offer_price|vnd }}{% else %}đến {{ row.price_a|vnd }}{% endif %}</span>
+      {% if valuation.results %}<c-badge tone="dark">Loại {{ valuation.grade }}</c-badge>{% endif %}
+    </div>
+    <div class="mt-1 text-sm">{{ row.model_name }} · {{ row.variant }}</div>
+    {% if valuation.results %}
+    <div class="mt-4 flex flex-col gap-2 border-t border-line pt-4 text-sm">
+      <div class="flex justify-between"><span class="text-mut">Giá loại {{ valuation.grade }}</span><span>{{ valuation.base_price|vnd }}</span></div>
+      {% for r in valuation.results %}{% if r.amount %}<div class="flex justify-between"><span class="text-mut">Trừ: {{ r.item|lower }} {{ r.option|lower }}</span><span>−{{ r.amount|vnd }}</span></div>{% endif %}{% endfor %}
+    </div>
+    {% endif %}
+    {% if not valuation.complete %}<p class="mt-3 text-xs text-mut">Đã chọn {{ valuation.results|length }}/{{ items|length }} mục tình trạng.</p>{% endif %}
+    {% if bonus %}<div class="mt-4 rounded-xs bg-ok-soft px-3 py-2.5 text-sm text-ok">+ Trợ giá đến <b>{{ bonus.amount|vnd }}</b> khi đổi sang {{ device_type.category.name|lower }} mới</div>{% endif %}
+  {% endif %}
+  <p class="mt-4 text-xs text-mut">Giá cuối cùng do nhân viên kiểm tra trực tiếp tại cửa hàng. Nếu chỉ bán máy, không mua mới, cửa hàng trả đúng giá thu, không có trợ giá.</p>
+</div>

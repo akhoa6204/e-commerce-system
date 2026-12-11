@@ -9,6 +9,7 @@ urlpatterns = [
     path("", include("apps.reviews.urls")),
     path("", include("apps.promotions.urls")),
     path("", include("apps.news.urls")),
+    path("", include("apps.tradein.urls")),
     path("tai-khoan/", include("apps.accounts.urls")),
     path("gio-hang/", include("apps.cart.urls")),
     path("thanh-toan/", include("apps.payments.urls")),

@@ -1,0 +1,19 @@
+{% extends "layouts/shop.html" %}
+{% block title %}Đã đặt lịch định giá{% endblock %}
+{% block content %}
+<c-breadcrumbs :items="crumbs" />
+<div class="mx-auto mt-6 max-w-xl">
+  <span class="flex size-12 items-center justify-center rounded-full bg-ok-soft text-ok"><c-icon name="check" class="size-6" /></span>
+  <h1 class="mt-5 text-[30px] font-semibold tracking-tight">Đã đặt lịch định giá</h1>
+  <p class="mt-2 text-[15px] text-mut">Cảm ơn {{ tradein.full_name }}! Cửa hàng sẽ gọi số {{ tradein.phone }} để xác nhận lịch hẹn.</p>
+  <dl class="mt-8 grid grid-cols-2 gap-5 rounded-xs bg-stone p-5 text-sm">
+    <div><dt class="text-mut">Mã phiếu</dt><dd class="mt-1 font-semibold">{{ tradein.code }}</dd></div>
+    <div><dt class="text-mut">Thời gian</dt><dd class="mt-1 font-semibold">{{ tradein.appointment_at|date:"H:i · d/m/Y" }}</dd></div>
+    <div class="col-span-2"><dt class="text-mut">Cửa hàng</dt><dd class="mt-1">{{ tradein.store }}</dd></div>
+    <div><dt class="text-mut">Máy cũ</dt><dd class="mt-1">{{ tradein.model_name }} · {{ tradein.variant }}</dd></div>
+    <div><dt class="text-mut">Giá ước tính</dt><dd class="mt-1 font-semibold text-brand">{% if tradein.offer_price %}{{ tradein.offer_price|vnd }}{% else %}Định giá tại cửa hàng{% endif %}</dd></div>
+  </dl>
+  <p class="mt-4 text-xs text-mut">Mang theo máy, sạc và hộp (nếu có). Nhớ thoát iCloud / tài khoản Google trước khi tới cửa hàng.</p>
+  <div class="mt-8 flex gap-3"><c-button href="/">Về trang chủ</c-button><c-button variant="secondary" href="/khuyen-mai/">Xem khuyến mãi</c-button></div>
+</div>
+{% endblock %}

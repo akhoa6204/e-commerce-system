@@ -48,7 +48,7 @@ def seed_promotions():
              slots=[("category", 2, "laptop"), ("product", 2), ("promo_page", 4)]),
         dict(slug="thu-cu-doi-moi", name="Thu cũ đổi mới", kind="info", tag="Thu cũ đổi mới", eyebrow="Thu cũ đổi mới",
              title="Trợ giá đến 2.000.000đ khi lên đời", description="Mang máy cũ đến cửa hàng để định giá. Áp dụng cho điện thoại, máy tính bảng.",
-             perk_text="Trợ giá đến 2.000.000đ", cta_label="Tìm hiểu thêm", bg_color="#F3F2EF", illustration_kind="phone",
+             perk_text="Trợ giá đến 2.000.000đ", cta_label="Ước tính giá máy cũ", link_url="/thu-cu-doi-moi/", bg_color="#F3F2EF", illustration_kind="phone",
              slots=[("home_strip", 1), ("promo_page", 5)]),
         dict(slug="tra-gop-0", name="Trả góp 0%", kind="info", eyebrow="Trả góp 0%", title="Trả góp 0% qua thẻ tín dụng",
              description="Kỳ hạn 6–12 tháng, duyệt nhanh tại cửa hàng.", perk_text="Kỳ hạn 6–12 tháng", bg_color="#F3F2EF",

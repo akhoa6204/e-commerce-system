@@ -1,0 +1,54 @@
+<form id="estimator-form" method="get" action="{% url 'tradein:estimate' %}" hx-post="{% url 'tradein:estimate' %}" hx-trigger="change"
+      hx-target="this" hx-swap="outerHTML" class="flex flex-col gap-10">{% csrf_token %}
+  <section>
+    <h2 class="text-lg font-semibold"><span class="mr-2 text-mut">1</span>Loại máy</h2>
+    <div class="mt-4 flex flex-wrap gap-3">
+      {% for t in types %}
+      <label class="flex cursor-pointer items-center gap-3 rounded-xs border px-4 py-3 text-sm has-[:checked]:border-ink has-[:checked]:font-semibold {% if t == device_type %}border-ink{% else %}border-line-2 hover:border-ink{% endif %}">
+        <input type="radio" name="loai" value="{{ t.slug }}" class="sr-only" {% if t == device_type %}checked{% endif %}>
+        {{ t.name }}
+      </label>
+      {% endfor %}
+    </div>
+  </section>
+
+  <section>
+    <h2 class="text-lg font-semibold"><span class="mr-2 text-mut">2</span>Dòng máy</h2>
+    <div class="mt-4 grid gap-4 sm:grid-cols-[200px_1fr]">
+      <label class="flex flex-col gap-1.5"><span class="label">Hãng</span>
+        <select name="hang" class="input">
+          <option value="">Tất cả hãng</option>
+          {% for b in brands %}<option value="{{ b.slug }}" {% if b == brand %}selected{% endif %}>{{ b.name }}</option>{% endfor %}
+        </select></label>
+      <label class="flex flex-col gap-1.5"><span class="label">Dòng máy và dung lượng</span>
+        <select name="may" class="input">
+          <option value="">Chọn dòng máy…</option>
+          {% for p in rows %}<option value="{{ p.pk }}" {% if p == row %}selected{% endif %}>{{ p.model_name }} · {{ p.variant }}</option>{% endfor %}
+        </select></label>
+    </div>
+    <p class="mt-2 text-xs text-mut">Không thấy máy của bạn? Mang máy tới cửa hàng, nhân viên sẽ định giá trực tiếp.</p>
+  </section>
+
+  {% if row %}
+  <section>
+    <h2 class="text-lg font-semibold"><span class="mr-2 text-mut">3</span>Tình trạng máy</h2>
+    <p class="mt-1 text-sm text-mut">Chọn đúng tình trạng để giá ước tính sát với giá thu thực tế.</p>
+    <div class="mt-4 flex flex-col divide-y divide-line rounded-xs border border-line">
+      {% for item in items %}
+      <div class="grid gap-3 p-4 sm:grid-cols-[220px_1fr] sm:items-center">
+        <div><div class="text-sm font-semibold">{{ item.name }}</div>{% if item.hint %}<div class="text-xs text-mut">{{ item.hint }}</div>{% endif %}</div>
+        <div class="flex flex-wrap gap-2">
+          {% for o in item.options.all %}
+          <label class="chip cursor-pointer has-[:checked]:border-ink has-[:checked]:bg-ink has-[:checked]:text-white">
+            <input type="radio" name="c{{ item.pk }}" value="{{ o.pk }}" class="sr-only" {% if selections|get_item:item.pk == o.pk %}checked{% endif %}>{{ o.label }}
+          </label>
+          {% endfor %}
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+  </section>
+  {% endif %}
+  <noscript><button class="btn btn-outline">Cập nhật giá ước tính</button></noscript>
+</form>
+{% if is_htmx %}<div id="tradein-result" hx-swap-oob="true">{% include "tradein/partials/result.html" %}</div>{% endif %}
