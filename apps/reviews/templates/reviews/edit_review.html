@@ -1,0 +1,29 @@
+{% extends "layouts/account.html" %}
+{% block title %}Sửa đánh giá{% endblock %}
+{% block crumb %}Sửa đánh giá{% endblock %}
+{% block account_content %}
+<a href="/tai-khoan/danh-gia/?tab=da" class="text-sm text-mut hover:text-ink">← Đánh giá của tôi</a>
+<h1 class="mt-3 text-[30px] font-semibold tracking-tight">Sửa đánh giá</h1>
+<p class="mt-1 text-sm text-mut">Có thể sửa đến {{ review.editable_until|date:"H:i d/m/Y" }}.</p>
+<form method="post" enctype="multipart/form-data" class="mt-8 flex max-w-xl flex-col gap-5">{% csrf_token %}
+  <div class="flex items-center gap-4">
+    <c-shop.thumb :src="review.order_item.image_url" size="size-16" />
+    <div><div class="text-[15px] font-semibold">{{ review.product.name }}</div><div class="text-[13px] text-mut">{{ review.variant_label }}</div></div>
+  </div>
+  {% if error %}<p class="rounded-xs bg-brand-soft p-3 text-sm text-brand">{{ error }}</p>{% endif %}
+  <c-shop.rating-input name="rating" :value="review.rating" />
+  <textarea name="content" rows="4" maxlength="2000" class="input h-auto py-2.5" placeholder="Chia sẻ cảm nhận về sản phẩm">{{ review.content }}</textarea>
+  {% if review.images.all %}
+  <div>
+    <div class="label">Ảnh đã đăng · tích để xóa</div>
+    <div class="mt-2 flex flex-wrap gap-3">{% for img in review.images.all %}
+      <label class="relative block size-16 cursor-pointer overflow-hidden rounded-xs bg-stone has-[:checked]:opacity-40">
+        <img src="{{ img.image.url }}" alt="" class="size-full object-cover">
+        <input type="checkbox" name="remove_image" value="{{ img.pk }}" class="checkbox absolute right-1 top-1">
+      </label>{% endfor %}</div>
+  </div>
+  {% endif %}
+  <div><div class="label">Thêm ảnh</div><c-shop.image-picker name="images" class="mt-2" /></div>
+  <div class="flex gap-3"><c-button type="submit">Lưu thay đổi</c-button><c-button variant="secondary" href="/tai-khoan/danh-gia/?tab=da">Hủy</c-button></div>
+</form>
+{% endblock %}

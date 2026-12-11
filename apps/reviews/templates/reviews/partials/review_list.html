@@ -1,0 +1,12 @@
+<div id="review-list">
+  <div class="flex flex-wrap gap-2">
+    {% for f in review_summary.filters %}
+    <button type="button" hx-get="{% url 'reviews:product' product.pk %}?loc={{ f.key }}" hx-target="#review-list" hx-swap="outerHTML"
+            class="chip {% if f.key == review_filter %}chip-active{% endif %}">{{ f.label }}{% if f.key == "anh" %} ({{ f.count }}){% endif %}</button>
+    {% endfor %}
+  </div>
+  <div class="mt-2">
+    {% include "reviews/partials/review_items.html" %}
+    {% if not review_page.object_list %}<p class="py-10 text-center text-sm text-mut">Chưa có đánh giá nào phù hợp.</p>{% endif %}
+  </div>
+</div>

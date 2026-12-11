@@ -125,7 +125,12 @@ class Order(models.Model):
 
     @property
     def can_review(self):
-        return self.status == self.Status.DELIVERED and not self.has_review
+        from datetime import timedelta
+
+        from django.utils import timezone
+
+        return (self.status == self.Status.DELIVERED and not self.has_review and self.delivered_at is not None
+                and timezone.now() <= self.delivered_at + timedelta(days=30))
 
     @property
     def timeline(self):

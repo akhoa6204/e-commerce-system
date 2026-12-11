@@ -1,0 +1,15 @@
+<article class="flex gap-4 border-b border-line py-6">
+  <span class="flex size-10 shrink-0 items-center justify-center rounded-full bg-stone text-[13px] font-semibold">{{ review.user.full_name|initials }}</span>
+  <div class="flex min-w-0 flex-1 flex-col gap-2">
+    <div class="flex items-baseline gap-3"><b class="text-[15px] font-semibold">{{ review.user.full_name }}</b><span class="text-[13px] text-mut">{{ review.created_at|date:"d/m/Y" }}</span></div>
+    <c-stars :value="review.rating" />
+    {% if review.variant_label %}<span class="text-xs text-mut">Đã mua: {{ review.variant_label }}{% if review.order_item_id %} · <span class="text-ok">Đã xác minh mua hàng</span>{% endif %}</span>{% endif %}
+    {% if review.content %}<p class="text-[15px] leading-relaxed">{{ review.content|linebreaksbr }}</p>{% endif %}
+    {% if review.images.all %}
+    <div class="flex flex-wrap gap-2" x-data>
+      {% for img in review.images.all %}<a href="{{ img.image.url }}" target="_blank" rel="noopener" class="block size-[72px] overflow-hidden rounded-xs bg-stone"><img src="{{ img.image.url }}" alt="Ảnh đánh giá" class="size-full object-cover" loading="lazy"></a>{% endfor %}
+    </div>
+    {% endif %}
+    {% if review.reply %}<div class="mt-1 rounded-xs bg-stone p-4 text-sm"><b class="font-semibold">Phản hồi từ {{ STORE.name }}</b><p class="mt-1 text-ink-2">{{ review.reply|linebreaksbr }}</p></div>{% endif %}
+  </div>
+</article>

@@ -31,7 +31,7 @@
   {% if order.can_cancel and order.status != "shipping" %}<c-button variant="danger" @click="$dispatch('open-modal', 'cancel-order')">Hủy đơn hàng</c-button>{% endif %}
   <c-button variant="secondary" href="tel:{{ STORE.hotline }}">Liên hệ cửa hàng</c-button>
   {% if order.is_awaiting_transfer %}<c-button href="{% url 'orders:placed' order.code %}">Thanh toán ngay</c-button>{% endif %}
-  {% if order.can_review %}<c-button href="/tai-khoan/danh-gia/don/{{ order.code }}/">Viết đánh giá</c-button>{% endif %}
+  {% if order.can_review %}<c-button href="{% url 'reviews:order' order.code %}">Đánh giá đơn hàng</c-button>{% endif %}
 </div>
 
 {% if order.can_cancel %}
@@ -51,4 +51,5 @@
   </c-slot>
 </c-modal>
 {% endif %}
+{% block after_detail %}{% endblock %}
 {% endblock %}

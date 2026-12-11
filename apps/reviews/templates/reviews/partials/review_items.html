@@ -1,0 +1,6 @@
+{% for review in review_page %}{% include "reviews/partials/review_item.html" %}{% endfor %}
+{% if review_page.has_next %}
+<button type="button" class="btn btn-outline mt-6 w-full"
+        hx-get="{% url 'reviews:product' product.pk %}?loc={{ review_filter }}&trang={{ review_page.next_page_number }}&them=1"
+        hx-target="this" hx-swap="outerHTML">Xem thêm đánh giá</button>
+{% endif %}
