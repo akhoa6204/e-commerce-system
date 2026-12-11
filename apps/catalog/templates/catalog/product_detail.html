@@ -84,10 +84,21 @@
       <button type="submit" name="buy_now" value="1" class="btn btn-primary btn-lg flex-1" :disabled="v.stock <= 0 && !{{ product.allow_preorder|yesno:'true,false' }}">Mua ngay</button>
     </form>
 
-    {% if product.perk_list %}
-    <div class="rounded-xs bg-stone p-5">
-      <div class="text-sm font-semibold">Ưu đãi kèm theo</div>
-      <ul class="mt-3 space-y-2 text-sm">{% for perk in product.perk_list %}<li class="flex gap-2"><c-icon name="gift" class="mt-0.5 text-brand" /> {{ perk }}</li>{% endfor %}</ul>
+    {% if promo_perks or product.perk_list %}
+    <div class="rounded-xs bg-stone p-5" x-data="{ all: false }">
+      <div class="flex items-center justify-between"><span class="text-sm font-semibold">Ưu đãi kèm theo</span>
+        {% with n=promo_perks|length|add:product.perk_list|length %}{% if n > 1 %}<span class="text-xs text-mut">{{ n }} ưu đãi</span>{% endif %}{% endwith %}</div>
+      <ul class="mt-3 flex flex-col gap-2.5 text-sm">
+        {% for promo in promo_perks %}
+        <li class="flex items-start gap-2.5" {% if forloop.counter > 4 %}x-show="all" x-cloak{% endif %}>
+          <span class="mt-px shrink-0 rounded-xs border border-line-2 bg-white px-1.5 py-0.5 text-[11px]">{{ promo.method_label }}</span>
+          <a href="{{ promo.get_absolute_url }}" class="flex-1 hover:underline">{{ promo.perk_text|default:promo.title }}{% if promo.kind == "coupon" %} · <b>{{ promo.code }}</b>{% endif %}</a>
+          {% if promo.kind == "coupon" %}<span class="shrink-0 [&_.btn]:h-7 [&_span]:h-7">{% include "promotions/partials/save_button.html" %}</span>{% endif %}
+        </li>
+        {% endfor %}
+        {% for perk in product.perk_list %}<li class="flex gap-2.5" {% if forloop.counter|add:promo_perks|length > 4 %}x-show="all" x-cloak{% endif %}><c-icon name="gift" class="mt-0.5 text-brand" /> {{ perk }}</li>{% endfor %}
+      </ul>
+      {% with n=promo_perks|length|add:product.perk_list|length %}{% if n > 4 %}<button type="button" class="mt-3 text-[13px] underline" x-show="!all" @click="all = true">Xem thêm {{ n|add:"-4" }} ưu đãi</button>{% endif %}{% endwith %}
     </div>
     {% endif %}
 

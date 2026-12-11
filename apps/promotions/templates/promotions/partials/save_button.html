@@ -1,0 +1,7 @@
+{% if promo.saved %}{% include "promotions/partials/saved_button.html" %}
+{% elif user.is_authenticated %}
+<form method="post" action="{% url 'promotions:save' promo.slug %}" hx-post="{% url 'promotions:save' promo.slug %}" hx-swap="outerHTML">{% csrf_token %}
+  <input type="hidden" name="next" value="{{ request.get_full_path }}">
+  <button class="btn btn-primary h-[34px] px-3 text-[13px]">Lưu mã</button>
+</form>
+{% else %}<a href="{% url 'accounts:login' %}?next={{ request.get_full_path|urlencode }}" class="btn btn-primary h-[34px] px-3 text-[13px]">Lưu mã</a>{% endif %}

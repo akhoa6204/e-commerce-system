@@ -100,7 +100,16 @@ def category_detail(request, slug):
         "breadcrumbs": [("Trang chủ", "/"), (category.name, None)],
         "category_total": base.count(),
         "top_brands": category.brands.filter(is_active=True)[:8],
+        "category_banners": _category_banners(category),
     })
+
+
+def _category_banners(category):
+    try:
+        from apps.promotions.services import category_banners
+    except ImportError:
+        return {}
+    return category_banners(category)
 
 
 def search(request):
@@ -151,6 +160,12 @@ def product_detail(request, category_slug, slug):
         "breadcrumbs": [("Trang chủ", "/"), (product.category.name, product.category.get_absolute_url()),
                         (product.brand.name, f"{product.category.get_absolute_url()}?hang={product.brand.slug}"), (product.name, None)],
     }
+    try:
+        from apps.promotions.services import product_perks
+
+        context["promo_perks"] = product_perks(product, request.user)
+    except ImportError:
+        pass
     try:
         from apps.reviews.services import product_review_context
 

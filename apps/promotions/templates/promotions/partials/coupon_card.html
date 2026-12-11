@@ -1,0 +1,18 @@
+<div class="flex rounded-xs border border-line bg-white">
+  <div class="flex w-[120px] shrink-0 flex-col items-center justify-center gap-1 border-r border-dashed border-line-2 p-4 text-center">
+    <span class="text-[22px] font-bold text-brand">{{ promo.amount_label }}</span>
+    <span class="text-[11px] tracking-wide text-mut">{{ promo.code }}</span>
+  </div>
+  <div class="flex min-w-0 flex-1 flex-col gap-1 p-4" x-data="{ info: false }">
+    <span class="text-sm font-semibold">{{ promo.title }}</span>
+    <span class="text-xs text-mut">{{ promo.condition_text }}</span>
+    <div class="mt-auto flex items-end justify-between gap-2 pt-2">
+      <span class="text-xs text-mut">{% if promo.ends_at %}HSD {{ promo.ends_at|date:"d/m" }} · {% endif %}<a href="{{ promo.get_absolute_url }}" class="underline hover:text-ink">Điều kiện</a></span>
+      {% include "promotions/partials/save_button.html" %}
+    </div>
+    {% if promo.usage_pct is not None and promo.usage_pct >= 70 %}
+    <div class="mt-2 h-[3px] bg-line"><div class="h-[3px] bg-brand" style="width: {{ promo.usage_pct }}%"></div></div>
+    <div class="text-[11px] text-brand">Đã dùng {{ promo.usage_pct }}% · sắp hết</div>
+    {% endif %}
+  </div>
+</div>

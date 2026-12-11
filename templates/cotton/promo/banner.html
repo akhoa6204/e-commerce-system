@@ -1,0 +1,30 @@
+{% comment %}
+Banner khuyến mãi dùng chung cho mọi vị trí. Nội dung lấy từ Promotion (chữ + ảnh minh hoạ, hoặc ảnh banner thiết kế sẵn).
+<c-promo.banner :promo="p" variant="hero|card|wide" />
+{% endcomment %}
+<c-vars promo="" variant="card" class="" />
+{% if promo.banner_mode == "image" and promo.banner_image %}
+<a href="{{ promo.url }}" class="block overflow-hidden rounded-card {% if variant == 'hero' %}h-full min-h-[420px] md:min-h-[540px]{% endif %} {{ class }}" style="background: {{ promo.bg_color }}">
+  <picture>
+    {% if promo.banner_image_mobile %}<source media="(max-width: 767px)" srcset="{{ promo.banner_image_mobile.url }}">{% endif %}
+    <img src="{{ promo.banner_image.url }}" alt="{{ promo.banner_alt|default:promo.title }}" class="size-full object-cover" loading="lazy">
+  </picture>
+</a>
+{% else %}
+<article class="relative flex overflow-hidden rounded-card {% if promo.image_position == 'left' %}flex-row-reverse{% endif %}
+  {% if variant == 'hero' %}h-full min-h-[420px] flex-col justify-between p-8 md:min-h-[540px] md:p-11{% elif variant == 'wide' %}min-h-[180px] items-center gap-6 px-8 py-6{% else %}h-[220px] items-center gap-4 p-7{% endif %}
+  {% if promo.is_dark %}text-white{% else %}text-ink{% endif %} {{ class }}" style="background: {{ promo.bg_color }}">
+  <div class="relative z-10 flex {% if variant == 'card' %}w-[330px] max-w-[62%]{% else %}max-w-[460px]{% endif %} flex-col gap-2">
+    {% if promo.eyebrow %}<span class="text-[13px] {% if promo.is_dark %}text-white/75{% else %}text-ink-2{% endif %}">{{ promo.eyebrow }}</span>{% endif %}
+    {% if variant == 'hero' %}<h2 class="text-[34px] leading-[1.08] font-semibold tracking-[-1.4px] md:text-[46px]">{{ promo.title }}</h2>
+    {% else %}<h3 class="text-[22px] leading-tight font-semibold tracking-tight">{{ promo.title }}</h3>{% endif %}
+    {% if promo.description %}<p class="{% if variant == 'hero' %}text-base{% else %}text-sm{% endif %} {% if promo.is_dark %}text-white/85{% else %}text-ink-2{% endif %}">{{ promo.description }}</p>{% endif %}
+    {% if variant == 'card' %}<span class="text-xs {% if promo.is_dark %}text-white/70{% else %}text-mut{% endif %}">{% if promo.ends_at %}Đến {{ promo.ends_at|date:"d/m/Y" }}{% else %}Không thời hạn{% endif %}{% if promo.max_discount %} · tối đa {{ promo.max_discount|vnd }}{% endif %}</span>{% endif %}
+    <span class="mt-2"><a href="{{ promo.url }}" class="btn {% if promo.is_dark %}bg-white text-ink hover:bg-white/90{% else %}btn-primary{% endif %} {% if variant == 'hero' %}h-[46px] px-6{% else %}h-10 px-4 text-[13px]{% endif %}">{{ promo.cta_label|default:"Xem chi tiết" }}</a></span>
+  </div>
+  <div class="pointer-events-none flex flex-1 items-center justify-center {% if variant == 'hero' %}justify-end{% endif %}">
+    {% if promo.illustration %}<img src="{{ promo.illustration.url }}" alt="" class="{% if variant == 'hero' %}max-h-[240px]{% else %}max-h-[160px]{% endif %} max-w-full object-contain">
+    {% elif promo.illustration_kind %}<c-shop.illustration :kind="promo.illustration_kind" scale="{% if variant == 'hero' %}1.3{% else %}0.85{% endif %}" />{% endif %}
+  </div>
+</article>
+{% endif %}
