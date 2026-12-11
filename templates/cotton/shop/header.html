@@ -11,16 +11,16 @@
   <div class="container-page flex h-16 items-center gap-6 text-sm lg:gap-9">
     <button type="button" class="-ml-1 p-1 lg:hidden" @click="menu = !menu" aria-label="Mở menu"><c-icon name="menu" class="size-5" /></button>
     <c-logo href="{% url 'core:home' %}" />
-    <nav class="hidden items-center gap-6 text-ink-2 lg:flex">
+    <nav class="hidden items-center gap-5 whitespace-nowrap text-ink-2 lg:flex xl:gap-6">
       {% for c in nav_categories %}
         <a href="{{ c.get_absolute_url }}" class="hover:text-ink {% active c.get_absolute_url css='text-ink font-medium' %}">{{ c.name }}</a>
       {% endfor %}
       <a href="/khuyen-mai/" class="text-brand hover:opacity-80">Khuyến mãi</a>
     </nav>
-    <div class="ml-auto flex items-center gap-5 text-ink-2">
-      <form action="/tim-kiem/" method="get" class="hidden items-center gap-2 border-b border-ink py-1.5 md:flex">
+    <div class="ml-auto flex items-center gap-5 whitespace-nowrap text-ink-2">
+      <form action="/tim-kiem/" method="get" class="hidden items-center gap-2 border-b border-ink py-1.5 xl:flex">
         <c-icon name="search" class="text-mut" />
-        <input type="search" name="q" value="{{ request.GET.q|default:'' }}" placeholder="Tìm kiếm" class="w-[160px] bg-transparent text-sm outline-none placeholder:text-mut">
+        <input type="search" name="q" value="{{ request.GET.q|default:'' }}" placeholder="Tìm kiếm" class="w-[150px] bg-transparent text-sm outline-none placeholder:text-mut">
       </form>
       {% if user.is_authenticated %}
         <a href="/tai-khoan/" class="flex items-center gap-1.5 hover:text-ink"><c-icon name="user" /><span class="hidden sm:inline">{{ user.get_short_name }}</span></a>

@@ -1,0 +1,26 @@
+{% comment %}
+Thẻ sản phẩm dùng ở trang chủ, danh mục, tìm kiếm, gợi ý.
+<c-shop.product_card :product="p" />   (queryset nên gọi .for_cards() để tránh truy vấn thừa)
+{% endcomment %}
+<c-vars product="" label="" />
+{% with v=product.card_variant img=product.card_image %}
+<a href="{{ product.get_absolute_url }}" class="group flex flex-col">
+  <div class="relative flex h-[260px] items-center justify-center overflow-hidden rounded-card bg-stone">
+    {% with tag=label|default:product.card_label %}{% if tag %}<span class="absolute top-3 left-3 rounded-xs bg-white px-2 py-1 text-xs">{{ tag }}</span>{% endif %}{% endwith %}
+    {% if img %}
+      <img src="{{ img.url }}" alt="{{ product.name }}" loading="lazy" class="max-h-[210px] max-w-[80%] object-contain transition-transform duration-300 group-hover:scale-[1.03]">
+    {% else %}
+      <span class="transition-transform duration-300 group-hover:scale-[1.03]"><c-shop.illustration :kind="product.category.illustration" scale="0.95" /></span>
+    {% endif %}
+    {% if v and v.stock <= 0 %}<span class="absolute right-3 bottom-3 rounded-xs bg-white/90 px-2 py-1 text-xs text-mut">Tạm hết hàng</span>{% endif %}
+  </div>
+  <div class="mt-4 text-[15px] font-semibold group-hover:underline">{{ product.name }}</div>
+  {% if product.subtitle %}<div class="mt-1 text-[13px] text-mut">{{ product.subtitle }}</div>{% endif %}
+  {% if v %}
+    <div class="mt-2"><c-shop.price :price="v.price" :compare="v.compare_price" /></div>
+    <div class="mt-1 text-xs text-mut">{% if v.discount_amount %}Tiết kiệm {{ v.discount_amount|vnd }} · {% endif %}Trả góp 0%</div>
+  {% else %}
+    <div class="mt-2 text-sm text-mut">Liên hệ</div>
+  {% endif %}
+</a>
+{% endwith %}

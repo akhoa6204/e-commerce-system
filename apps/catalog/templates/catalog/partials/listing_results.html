@@ -1,0 +1,28 @@
+<section id="listing-results" class="min-w-0 flex-1">
+  <div class="flex flex-wrap items-center justify-between gap-3">
+    <span class="flex flex-wrap items-center gap-2">
+      {% if chips %}
+        <span class="text-[13px] text-mut">Đang lọc</span>
+        {% for label, url in chips %}
+          <a href="{{ request.path }}{{ url }}" hx-get="{{ request.path }}{{ url }}" hx-target="#listing-results" hx-swap="outerHTML" hx-push-url="true" class="flex h-8 items-center gap-2 rounded-xs bg-stone px-3 text-[13px] hover:bg-stone-2">{{ label }} <span class="text-mut">✕</span></a>
+        {% endfor %}
+        <a href="{{ request.path }}{% if q %}?q={{ q|urlencode }}{% endif %}" class="text-[13px] text-mut hover:text-ink">Xóa lọc</a>
+      {% endif %}
+    </span>
+    <label class="flex items-center gap-2 text-sm">
+      <span class="text-mut">Sắp xếp</span>
+      <select name="sap-xep" class="input h-10 w-auto" onchange="const f=document.getElementById('filter-form'); f.querySelector('[name=sap-xep]').value=this.value; htmx.trigger(f, 'submit')">
+        {% for k, label in sorts %}<option value="{{ k }}" {% if k == sort %}selected{% endif %}>{{ label }}</option>{% endfor %}
+      </select>
+    </label>
+  </div>
+  <div class="mt-4 text-sm text-mut">Tìm thấy <b class="font-semibold text-ink">{{ total }}</b> sản phẩm phù hợp</div>
+  {% if products %}
+  <div class="mt-6 grid grid-cols-2 gap-x-4 gap-y-10 xl:grid-cols-3">
+    {% for p in products %}<c-shop.product_card :product="p" />{% endfor %}
+  </div>
+  <c-pagination :page="page_obj" class="mt-12" />
+  {% else %}
+  <c-empty icon="search" title="Không có sản phẩm phù hợp" text="Thử bỏ bớt bộ lọc hoặc tìm với từ khoá khác." />
+  {% endif %}
+</section>

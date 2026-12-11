@@ -80,3 +80,9 @@ def startswith(value, prefix):
 @register.filter
 def split_csv(value):
     return [v.strip() for v in str(value).split(",")]
+
+
+@register.filter
+def split_rows(value, sep=";"):
+    """'a|b;c|d' -> [['a','b'], ['c','d']] để viết dữ liệu tĩnh ngắn gọn trong template."""
+    return [row.split("|") for row in str(value).split(sep) if row]

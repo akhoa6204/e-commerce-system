@@ -1,0 +1,57 @@
+{% comment %}Sidebar bộ lọc. Đổi lựa chọn là tự lọc lại (htmx), không cần bấm nút.{% endcomment %}
+<form id="filter-form" method="get" hx-get="{{ request.path }}" hx-target="#listing-results" hx-swap="outerHTML" hx-trigger="change, submit" hx-push-url="true" class="text-sm">
+  {% if q %}<input type="hidden" name="q" value="{{ q }}">{% endif %}
+  <input type="hidden" name="sap-xep" value="{{ sort }}">
+  <div class="flex items-center justify-between border-b border-line pb-4">
+    <span class="text-[17px] font-semibold">Bộ lọc</span>
+    <a href="{{ request.path }}{% if q %}?q={{ q|urlencode }}{% endif %}" class="text-[13px] text-mut hover:text-ink">Xóa tất cả</a>
+  </div>
+
+  {% if brand_opts %}
+  <div class="border-b border-line py-4" x-data="{ open: true }">
+    <button type="button" class="flex w-full items-center justify-between text-[15px] font-semibold" @click="open = !open">Hãng <span class="text-mut" x-text="open ? '−' : '+'">−</span></button>
+    <div x-show="open" x-collapse class="mt-2">
+      {% for o in brand_opts %}
+      <label class="flex h-[30px] cursor-pointer items-center gap-2.5"><input type="checkbox" name="hang" value="{{ o.value }}" class="checkbox" {% if o.checked %}checked{% endif %}><span class="flex-1">{{ o.label }}</span><span class="text-[13px] text-mut">{{ o.count }}</span></label>
+      {% endfor %}
+    </div>
+  </div>
+  {% endif %}
+
+  <div class="border-b border-line py-4" x-data="{ open: true }">
+    <button type="button" class="flex w-full items-center justify-between text-[15px] font-semibold" @click="open = !open">Mức giá <span class="text-mut" x-text="open ? '−' : '+'">−</span></button>
+    <div x-show="open" x-collapse class="mt-2">
+      {% for o in price_opts %}
+      <label class="flex h-[30px] cursor-pointer items-center gap-2.5"><input type="checkbox" name="gia" value="{{ o.value }}" class="checkbox" {% if o.checked %}checked{% endif %}><span class="flex-1">{{ o.label }}</span><span class="text-[13px] text-mut">{{ o.count }}</span></label>
+      {% endfor %}
+      <div class="mt-3 flex items-end gap-2">
+        <label class="flex-1"><span class="mb-1 block text-xs text-mut">Giá từ</span><input name="gia-tu" value="{{ request.GET|get_item:'gia-tu'|default:'' }}" inputmode="numeric" class="input h-[38px] text-[13px]" placeholder="0"></label>
+        <span class="pb-2.5 text-mut">–</span>
+        <label class="flex-1"><span class="mb-1 block text-xs text-mut">Giá đến</span><input name="gia-den" value="{{ request.GET|get_item:'gia-den'|default:'' }}" inputmode="numeric" class="input h-[38px] text-[13px]" placeholder="50.000.000"></label>
+      </div>
+    </div>
+  </div>
+
+  {% if tag_opts %}
+  <div class="border-b border-line py-4" x-data="{ open: true }">
+    <button type="button" class="flex w-full items-center justify-between text-[15px] font-semibold" @click="open = !open">Nhu cầu <span class="text-mut" x-text="open ? '−' : '+'">−</span></button>
+    <div x-show="open" x-collapse class="mt-2">
+      {% for o in tag_opts %}
+      <label class="flex h-[30px] cursor-pointer items-center gap-2.5"><input type="checkbox" name="nhu-cau" value="{{ o.value }}" class="checkbox" {% if o.checked %}checked{% endif %}><span class="flex-1">{{ o.label }}</span><span class="text-[13px] text-mut">{{ o.count }}</span></label>
+      {% endfor %}
+    </div>
+  </div>
+  {% endif %}
+
+  {% for g in spec_opts %}
+  <div class="border-b border-line py-4" x-data="{ open: {% if forloop.counter <= 2 %}true{% else %}false{% endif %} }">
+    <button type="button" class="flex w-full items-center justify-between text-[15px] font-semibold" @click="open = !open">{{ g.label }} <span class="text-mut" x-text="open ? '−' : '+'">+</span></button>
+    <div x-show="open" x-collapse class="mt-3 flex flex-wrap gap-2">
+      {% for v in g.values %}
+      <label class="cursor-pointer"><input type="checkbox" name="{{ g.param }}" value="{{ v.value }}" class="peer sr-only" {% if v.checked %}checked{% endif %}><span class="chip h-9 peer-checked:border-ink peer-checked:bg-ink peer-checked:text-white">{{ v.value }}</span></label>
+      {% endfor %}
+    </div>
+  </div>
+  {% endfor %}
+  <noscript><button class="btn btn-primary mt-4 w-full">Lọc</button></noscript>
+</form>

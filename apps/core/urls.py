@@ -1,11 +1,12 @@
 from django.urls import path
-from django.views.generic import TemplateView
+
+from apps.catalog.views import home
 
 from . import views
 
 app_name = "core"
 
 urlpatterns = [
-    path("", TemplateView.as_view(template_name="core/home_placeholder.html"), name="home"),
+    path("", home, name="home"),
     path("styleguide/", views.StyleguideView.as_view(), name="styleguide"),
 ]
