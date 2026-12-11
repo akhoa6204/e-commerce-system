@@ -89,3 +89,9 @@ class Command(BaseCommand):
             n = seed_news()
             if opts["verbosity"] and n:
                 self.stdout.write(self.style.SUCCESS(f"Đã tạo {n} bài viết mẫu."))
+        if apps.is_installed("apps.tradein"):
+            from apps.tradein.seed import seed_tradein
+
+            n = seed_tradein()
+            if opts["verbosity"] and n:
+                self.stdout.write(self.style.SUCCESS(f"Đã tạo mẫu kiểm tra và {n} dòng giá thu cũ."))

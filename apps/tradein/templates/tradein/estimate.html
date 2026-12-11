@@ -1,0 +1,43 @@
+{% extends "layouts/shop.html" %}
+{% block title %}Thu cũ đổi mới · ước tính giá máy cũ{% endblock %}
+{% block content %}
+<c-breadcrumbs :items="crumbs" />
+<div class="mt-2 max-w-2xl">
+  <h1 class="text-[34px] font-semibold tracking-tight">Thu cũ đổi mới</h1>
+  <p class="mt-2 text-[15px] text-mut">Ước tính giá máy cũ trong 1 phút, đặt lịch mang máy tới cửa hàng. Lên đời máy mới được trợ giá thêm đến {{ bonuses.0.amount|vnd }}.</p>
+</div>
+
+<div class="mt-10 grid gap-10 lg:grid-cols-[1fr_380px]">
+  <div>{% include "tradein/partials/estimator.html" %}</div>
+  <aside class="flex flex-col gap-5 lg:sticky lg:top-24 lg:self-start">
+    <div id="tradein-result">{% include "tradein/partials/result.html" %}</div>
+    <form method="post" action="{% url 'tradein:book' %}" class="flex flex-col gap-4 rounded-xs border border-line p-6"
+          @submit="new FormData(document.getElementById('estimator-form')).forEach((v, k) => { if (k !== 'csrfmiddlewaretoken') { const i = document.createElement('input'); i.type = 'hidden'; i.name = k; i.value = v; $el.appendChild(i) } })"
+          x-data id="booking">{% csrf_token %}
+      <div><h2 class="text-base font-semibold">Đặt lịch định giá tại cửa hàng</h2><p class="mt-1 text-xs text-mut">Miễn phí, khoảng 15 phút. Không bắt buộc bán máy.</p></div>
+      {% if booking_open and form.non_field_errors %}<c-form.errors :form="form" />{% endif %}
+      <c-form.field :field="form.full_name" />
+      <c-form.field :field="form.phone" />
+      <c-form.field :field="form.store" />
+      <div class="grid grid-cols-[1fr_110px] gap-3"><c-form.field :field="form.date" /><c-form.field :field="form.slot" /></div>
+      <c-form.field :field="form.note" />
+      <c-button type="submit" class="w-full">Đặt lịch</c-button>
+    </form>
+  </aside>
+</div>
+
+<section class="mt-20 border-t border-line pt-12">
+  <h2 class="text-[26px] font-semibold tracking-tight">Cách thức</h2>
+  <ol class="mt-6 grid gap-6 text-sm sm:grid-cols-3">
+    <li class="rounded-xs bg-stone p-6"><b class="block text-base">1. Ước tính online</b><span class="mt-1 block text-mut">Chọn dòng máy và tình trạng để xem giá thu dự kiến.</span></li>
+    <li class="rounded-xs bg-stone p-6"><b class="block text-base">2. Kiểm tra tại cửa hàng</b><span class="mt-1 block text-mut">Nhân viên kiểm tra IMEI, ngoại hình, pin và chức năng, báo giá chính thức.</span></li>
+    <li class="rounded-xs bg-stone p-6"><b class="block text-base">3. Nhận tiền hoặc lên đời</b><span class="mt-1 block text-mut">Nhận tiền mặt, hoặc trừ thẳng vào máy mới kèm trợ giá đổi mới.</span></li>
+  </ol>
+  {% if bonuses %}
+  <div class="mt-10 max-w-xl">
+    <h3 class="text-base font-semibold">Mức trợ giá đổi mới</h3>
+    <table class="table mt-3"><tbody>{% for b in bonuses %}<tr><td>{{ b.label }}</td><td class="text-right font-semibold">+{{ b.amount|vnd }}</td></tr>{% endfor %}</tbody></table>
+  </div>
+  {% endif %}
+</section>
+{% endblock %}
