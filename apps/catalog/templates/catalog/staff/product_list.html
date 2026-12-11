@@ -1,0 +1,68 @@
+{% extends "layouts/staff.html" %}
+{% block title %}Sản phẩm{% endblock %}
+{% block content %}
+<c-staff.page_header title="Sản phẩm" crumb="Sản phẩm">
+  <c-button variant="secondary" href="{% url 'staff_catalog:product_import' %}" icon="upload">Nhập từ Excel</c-button>
+  <c-button href="{% url 'staff_catalog:product_new' %}{% if cat %}?danh-muc={{ cat }}{% endif %}" icon="plus">Thêm sản phẩm</c-button>
+</c-staff.page_header>
+
+<c-staff.tabs :items="tabs" :current="cat" param="danh-muc" />
+<form class="mb-4 flex flex-wrap items-center gap-2" x-data @change="$el.requestSubmit()">
+  {% if cat %}<input type="hidden" name="danh-muc" value="{{ cat }}">{% endif %}
+  <input type="search" name="q" value="{{ params.q }}" placeholder="Tên sản phẩm hoặc mã SKU" class="input h-9 w-full max-w-[280px] text-sm">
+  <select name="hang" class="input h-9 w-auto text-sm"><option value="">Hãng: Tất cả</option>{% for b in brands %}<option value="{{ b.slug }}" {% if params.hang == b.slug %}selected{% endif %}>{{ b.name }}</option>{% endfor %}</select>
+  <select name="ton" class="input h-9 w-auto text-sm">{% for k, l in stock_filters %}<option value="{{ k }}" {% if params.ton == k %}selected{% endif %}>{{ l }}</option>{% endfor %}</select>
+  <select name="tt" class="input h-9 w-auto text-sm">{% for k, l in status_filters %}<option value="{{ k }}" {% if params.tt == k %}selected{% endif %}>{{ l }}</option>{% endfor %}</select>
+  {% if has_filters %}<a href="?{% if cat %}danh-muc={{ cat }}{% endif %}" class="text-[13px] text-mut underline hover:text-ink">Xoá bộ lọc</a>{% endif %}
+  <select name="sap-xep" class="input ml-auto h-9 w-auto text-sm">{% for k, l in sorts %}<option value="{{ k }}" {% if params|get_item:"sap-xep" == k %}selected{% endif %}>{{ l }}</option>{% endfor %}</select>
+</form>
+
+<form method="post" action="{% url 'staff_catalog:product_bulk' %}" class="card overflow-hidden" x-data="{ picked: [] }">{% csrf_token %}
+  <input type="hidden" name="next" value="{{ request.get_full_path }}">
+  <div x-show="picked.length" x-cloak class="flex flex-wrap items-center gap-3 border-b border-line bg-stone px-4 py-2.5 text-sm">
+    <b x-text="'Đã chọn ' + picked.length + ' sản phẩm'"></b>
+    <button name="action" value="show" class="btn btn-outline h-8 bg-white px-3 text-[13px]">Hiện trên cửa hàng</button>
+    <button name="action" value="hide" class="btn btn-outline h-8 bg-white px-3 text-[13px]">Ẩn khỏi cửa hàng</button>
+  </div>
+  <div class="overflow-x-auto">
+  <table class="table">
+    <thead><tr>
+      <th class="w-10"><input type="checkbox" class="checkbox" aria-label="Chọn tất cả" @change="picked = $event.target.checked ? [...$root.querySelectorAll('input[name=ids]')].map(i => i.value) : []"></th>
+      <th>Sản phẩm</th><th>Danh mục</th><th>Hãng</th><th class="text-right">Giá bán</th><th class="text-right">Tồn kho</th><th>Trạng thái</th><th></th>
+    </tr></thead>
+    <tbody>
+      {% for p in page %}
+      <tr>
+        <td><input type="checkbox" name="ids" value="{{ p.pk }}" class="checkbox" x-model="picked" aria-label="Chọn {{ p.name }}"></td>
+        <td>
+          <div class="flex items-center gap-3">
+            <c-shop.thumb :image="p.card_image" :kind="p.category.illustration" size="size-11" />
+            <div class="min-w-0">
+              <div class="flex flex-wrap items-center gap-1.5"><a href="{% url 'staff_catalog:product_edit' p.pk %}" class="font-medium hover:underline">{{ p.name }}</a>
+                {% for l in p.label_names|slice:":1" %}<span class="rounded-xs bg-stone px-1.5 text-[11px] leading-5">{{ l }}</span>{% endfor %}</div>
+              <div class="text-xs text-mut">{% if p.code %}{{ p.code }} · {% endif %}{{ p.n_options }} {{ p.category.option_label|lower }}{% if p.n_colors > 1 %} · {{ p.n_colors }} màu{% endif %}</div>
+            </div>
+          </div>
+        </td>
+        <td class="whitespace-nowrap">{{ p.category.name }}</td>
+        <td>{{ p.brand.name }}</td>
+        <td class="text-right whitespace-nowrap">{% if p.min_price is None %}<span class="text-mut">Chưa có giá</span>{% elif p.min_price == p.max_price %}{{ p.min_price|vnd }}{% else %}{{ p.min_price|num }} – {{ p.max_price|vnd }}{% endif %}</td>
+        <td class="text-right">
+          <b class="font-semibold {% if not p.total_stock %}text-brand{% endif %}">{{ p.total_stock|default:0 }}</b>
+          {% if p.n_low and p.total_stock %}<div class="text-xs text-brand">{{ p.n_low }} biến thể sắp hết</div>{% endif %}
+        </td>
+        <td class="whitespace-nowrap"><span class="inline-flex items-center gap-1.5 text-[13px]"><span class="size-[7px] rounded-full {% if p.is_active %}bg-ok{% else %}bg-line-2{% endif %}"></span>{% if p.is_active %}Đang bán{% else %}Đang ẩn{% endif %}</span></td>
+        <td class="text-right"><a href="{% url 'staff_catalog:product_edit' p.pk %}" class="text-[13px] underline hover:text-ink">Sửa</a></td>
+      </tr>
+      {% empty %}
+      <tr><td colspan="8"><c-empty icon="box" title="Không có sản phẩm phù hợp" text="Thử bỏ bớt bộ lọc hoặc thêm sản phẩm mới." /></td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  </div>
+  <div class="flex flex-wrap items-center justify-between gap-3 border-t border-line px-4 py-3 text-[13px] text-mut">
+    <span>{% if page.paginator.count %}Hiển thị {{ page.start_index }}–{{ page.end_index }} trong {{ page.paginator.count }} sản phẩm{% endif %}</span>
+    <c-pagination :page="page" />
+  </div>
+</form>
+{% endblock %}

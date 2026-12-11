@@ -36,7 +36,7 @@ def home(request):
 def _home_brands():
     from .models import Brand
 
-    return Brand.objects.filter(is_active=True, products__is_active=True).distinct()[:9]
+    return Brand.objects.filter(is_active=True, show_on_home=True, products__is_active=True).distinct()[:9]
 
 
 def _home_extras(request):

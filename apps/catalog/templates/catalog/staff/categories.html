@@ -1,0 +1,92 @@
+{% extends "layouts/staff.html" %}
+{% block title %}Danh mục{% endblock %}
+{% block content %}
+<c-staff.page_header title="Danh mục" crumb="Sản phẩm">
+  <c-button href="{% url 'staff_catalog:category_new' %}" icon="plus">Thêm danh mục</c-button>
+</c-staff.page_header>
+
+<div class="grid items-start gap-5 lg:grid-cols-[260px_1fr]">
+  {# Danh sách danh mục, kéo thả để đổi thứ tự hiển thị trên menu #}
+  <section class="card" x-data="{ ids: [{% for c in categories %}{{ c.pk }}{% if not forloop.last %},{% endif %}{% endfor %}], from: null,
+      drop(to) { if (this.from === null || this.from === to) return; const [x] = this.ids.splice(this.from, 1); this.ids.splice(to, 0, x); this.from = null;
+        htmx.ajax('POST', '{% url 'staff_catalog:category_reorder' %}', { values: { ids: this.ids.join(',') }, swap: 'none' }); } }">
+    <div class="card-head"><h2 class="card-title">Danh mục</h2><span class="text-xs text-mut">Kéo để sắp xếp</span></div>
+    <div class="flex flex-col p-2">
+      {% for c in categories %}
+      <a href="{% url 'staff_catalog:category_edit' c.pk %}" draggable="true" :style="'order:' + ids.indexOf({{ c.pk }})"
+         @dragstart="from = ids.indexOf({{ c.pk }})" @dragover.prevent @drop.prevent="drop(ids.indexOf({{ c.pk }}))"
+         class="flex h-10 items-center gap-2 rounded-xs px-2 text-sm {% if c.pk == category.pk %}bg-stone font-semibold{% else %}hover:bg-canvas{% endif %}">
+        <span class="cursor-grab text-faint"><c-icon name="grip" class="size-4" /></span>
+        <span class="flex-1 truncate {% if not c.is_active %}text-mut line-through{% endif %}">{{ c.name }}</span>
+        <span class="text-xs text-mut">{{ c.n }}</span>
+      </a>
+      {% endfor %}
+    </div>
+  </section>
+
+  <form method="post" enctype="multipart/form-data" class="card">{% csrf_token %}
+    <div class="card-head"><h2 class="card-title">{% if category.pk %}Sửa danh mục: {{ category.name }}{% else %}Thêm danh mục{% endif %}</h2>
+      {% if category.pk %}<a href="{{ category.get_absolute_url }}" target="_blank" class="text-[13px] underline">Xem trên cửa hàng ↗</a>{% endif %}</div>
+    <div class="card-body flex flex-col gap-5">
+      <div class="grid gap-4 sm:grid-cols-2">
+        <c-form.field :field="form.name" />
+        <div>
+          <label class="label" for="id_slug">Đường dẫn</label>
+          <span class="flex h-10 items-center rounded-xs border border-line-2 bg-white text-sm focus-within:border-ink"><span class="pl-3 text-mut">/</span>
+            <input id="id_slug" name="slug" value="{{ form.slug.value|default:'' }}" class="h-full flex-1 bg-transparent pr-3 outline-none" placeholder="tu-tao-tu-ten"></span>
+          {% if form.slug.errors %}<p class="mt-1.5 text-xs text-brand">{{ form.slug.errors|first }}</p>{% endif %}
+        </div>
+        <c-form.field :field="form.description" class="sm:col-span-2" />
+        <c-form.field :field="form.option_label" />
+        <c-form.field :field="form.illustration" hint="Hiện khi sản phẩm chưa có ảnh" />
+        <c-form.field :field="form.tag_names" class="sm:col-span-2" />
+        <c-form.field :field="form.image" />
+        <div class="flex flex-col justify-end gap-1">
+          <c-toggle name="is_active" :checked="form.is_active.value" label="Hiển thị trên cửa hàng" />
+          <c-toggle name="show_in_menu" :checked="form.show_in_menu.value" label="Hiện trên menu" />
+        </div>
+      </div>
+
+      <div x-data="specTemplate({{ spec_json }})">
+        <input type="hidden" name="spec_template" :value="json">
+        <div class="mb-3">
+          <h3 class="text-sm font-semibold">Mẫu thông số kỹ thuật</h3>
+          <p class="mt-0.5 text-[13px] text-mut">Sản phẩm trong danh mục sẽ có sẵn các nhóm và trường này. Thứ tự ở đây cũng là thứ tự hiển thị trên trang chi tiết. Bật “Lọc” để trường xuất hiện trong bộ lọc trang danh mục.</p>
+        </div>
+        <div class="grid gap-3 md:grid-cols-2">
+          <template x-for="(g, gi) in groups" :key="gi">
+            <div class="rounded-xs border border-line" :draggable="grab === gi" @dragstart="drag(gi)" @dragend="grab = null" @dragover.prevent @drop="move(groups, gi)">
+              <div class="flex items-center gap-2 border-b border-line bg-[#FCFCFB] px-3 py-2">
+                <span class="cursor-grab text-faint" @mousedown="grab = gi" @mouseup="grab = null"><c-icon name="grip" class="size-4" /></span>
+                <input x-model="g.group" class="h-8 min-w-0 flex-1 bg-transparent text-sm font-semibold outline-none" placeholder="Tên nhóm">
+                <span class="text-xs text-mut" x-text="g.fields.length + ' trường'"></span>
+                <button type="button" class="text-faint hover:text-brand" @click="groups.splice(gi, 1)" aria-label="Xoá nhóm"><c-icon name="trash" class="size-4" /></button>
+              </div>
+              <div class="flex flex-col gap-1.5 p-3">
+                <template x-for="(f, fi) in g.fields" :key="fi">
+                  <div class="flex items-center gap-2">
+                    <input x-model="f.name" class="input h-8 text-[13px]" placeholder="Tên trường">
+                    <label class="flex shrink-0 items-center gap-1 text-xs text-mut" title="Dùng làm bộ lọc"><input type="checkbox" x-model="f.filter" class="checkbox size-3.5"> Lọc</label>
+                    <button type="button" class="text-faint hover:text-brand" @click="g.fields.splice(fi, 1)" aria-label="Xoá trường"><c-icon name="x" class="size-4" /></button>
+                  </div>
+                </template>
+                <button type="button" class="self-start text-[13px] underline" @click="addField(g)">+ Thêm trường</button>
+              </div>
+            </div>
+          </template>
+        </div>
+        <button type="button" class="btn btn-secondary btn-sm mt-3" @click="addGroup()"><c-icon name="plus" /> Thêm nhóm</button>
+      </div>
+    </div>
+    <div class="flex flex-wrap items-center justify-between gap-3 border-t border-line px-5 py-4">
+      <span class="text-[13px] text-mut">{% if category.pk %}{{ product_count }} sản phẩm đang dùng danh mục này{% endif %}</span>
+      <div class="flex gap-2">
+        {% if category.pk and not product_count %}<button type="submit" form="delete-form" class="btn btn-danger btn-sm h-10">Xoá</button>{% endif %}
+        <c-button variant="secondary" href="{{ request.path }}">Huỷ</c-button>
+        <c-button type="submit">Lưu danh mục</c-button>
+      </div>
+    </div>
+  </form>
+</div>
+{% if category.pk %}<form id="delete-form" method="post" action="{% url 'staff_catalog:category_delete' category.pk %}">{% csrf_token %}</form>{% endif %}
+{% endblock %}
