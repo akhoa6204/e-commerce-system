@@ -1,0 +1,38 @@
+{% comment %}
+Khung email: bảng lồng nhau, CSS inline, rộng 600px để hiển thị đúng trên Gmail/Outlook.
+Block: preheader, label (nhãn góc phải), content.
+{% endcomment %}<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% block title %}Pixel House{% endblock %}</title>
+</head>
+<body style="margin:0;padding:0;background:#F3F2EF;">
+<div style="display:none;max-height:0;overflow:hidden;opacity:0;color:#F3F2EF;">{% block preheader %}{% endblock %}</div>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:#F3F2EF;">
+  <tr><td align="center" style="padding:24px 12px;">
+    <table role="presentation" width="600" cellpadding="0" cellspacing="0" border="0" style="width:600px;max-width:100%;background:#FFFFFF;font-family:Inter,Arial,Helvetica,sans-serif;color:#111111;">
+      <tr><td style="padding:28px 40px 20px;border-bottom:1px solid #E6E4DF;">
+        <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr>
+          <td style="font-size:22px;letter-spacing:-0.6px;line-height:1;"><a href="{{ SITE_URL }}/" style="color:#111111;text-decoration:none;"><b>p<span style="color:#111111;">ı</span>xel</b>house</a></td>
+          <td align="right" style="font-size:12px;color:#5F5F5F;">{% block label %}{% endblock %}</td>
+        </tr></table>
+      </td></tr>
+      <tr><td style="padding:32px 40px 36px;">
+        {% block content %}{% endblock %}
+      </td></tr>
+      <tr><td style="padding:24px 40px;background:#F3F2EF;font-size:12px;line-height:1.7;color:#5F5F5F;">
+        <div style="font-size:13px;font-weight:600;color:#111111;">{{ STORE.name }}</div>
+        Hotline {{ STORE.hotline }} · {{ STORE.email }}<br>{{ STORE.address }}
+        <div style="margin-top:10px;">
+          <a href="{{ SITE_URL }}/" style="color:#5F5F5F;">Cửa hàng</a> ·
+          <a href="{{ SITE_URL }}/tai-khoan/don-hang/" style="color:#5F5F5F;">Tra cứu đơn</a>
+          {% block footer_links %}{% endblock %}
+        </div>
+      </td></tr>
+    </table>
+  </td></tr>
+</table>
+</body>
+</html>

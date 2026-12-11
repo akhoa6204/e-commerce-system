@@ -1,0 +1,17 @@
+{% comment %}Menu bên trái khu tài khoản khách hàng.{% endcomment %}
+<aside class="flex flex-col gap-6">
+  <div class="flex items-center gap-3">
+    <span class="flex size-12 items-center justify-center rounded-full bg-stone font-semibold">{{ user.full_name|initials }}</span>
+    <div>
+      <div class="text-[15px] font-semibold">{{ user.full_name }}</div>
+      <div class="text-[13px] text-mut">Thành viên từ {{ user.date_joined|date:"m/Y" }}</div>
+    </div>
+  </div>
+  <nav class="flex flex-col gap-3 text-[15px]">
+    <a href="/tai-khoan/don-hang/" class="{% if request.path|startswith:'/tai-khoan/don-hang/' %}font-semibold{% else %}text-ink-2 hover:text-ink{% endif %}">Đơn hàng của tôi</a>
+    <a href="/tai-khoan/danh-gia/" class="{% if request.path|startswith:'/tai-khoan/danh-gia/' %}font-semibold{% else %}text-ink-2 hover:text-ink{% endif %}">Đánh giá của tôi</a>
+    <a href="{% url 'accounts:profile' %}" class="{% if request.path|startswith:'/tai-khoan/thong-tin/' or request.path|startswith:'/tai-khoan/dia-chi/' or request.path|startswith:'/tai-khoan/hoa-don/' or request.path|startswith:'/tai-khoan/doi-mat-khau/' %}font-semibold{% else %}text-ink-2 hover:text-ink{% endif %}">Thông tin tài khoản</a>
+    {% if user.is_staff %}<a href="{% url 'dashboard:index' %}" class="text-ink-2 hover:text-ink">Khu quản trị</a>{% endif %}
+    <form method="post" action="{% url 'accounts:logout' %}">{% csrf_token %}<button class="text-mut hover:text-ink">Đăng xuất</button></form>
+  </nav>
+</aside>

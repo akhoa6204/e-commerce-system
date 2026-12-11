@@ -1,0 +1,11 @@
+{% comment %}Nhóm radio nằm ngang cho trường choice: <c-form.radios :field="form.gender" />{% endcomment %}
+<c-vars field="" label="" />
+<div>
+  <div class="flex flex-wrap items-center gap-5 text-sm">
+    <span class="text-mut">{{ label|default:field.label }}</span>
+    {% for radio in field %}
+      <label class="flex cursor-pointer items-center gap-2"><input type="radio" name="{{ radio.data.name }}" value="{{ radio.data.value }}" class="size-4 accent-ink" {% if radio.data.selected %}checked{% endif %}> {{ radio.choice_label }}</label>
+    {% endfor %}
+  </div>
+  {% if field.errors %}<p class="mt-1.5 text-xs text-brand">{{ field.errors|first }}</p>{% endif %}
+</div>

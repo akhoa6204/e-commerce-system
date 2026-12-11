@@ -1,0 +1,18 @@
+{% extends "layouts/account.html" %}
+{% block title %}{% if object %}Sửa địa chỉ{% else %}Thêm địa chỉ{% endif %}{% endblock %}
+{% block crumb %}{% if object %}Sửa địa chỉ{% else %}Thêm địa chỉ{% endif %}{% endblock %}
+{% block account_content %}
+<h1 class="text-[30px] font-semibold tracking-tight">{% if object %}Sửa địa chỉ{% else %}Thêm địa chỉ{% endif %}</h1>
+<form method="post" class="mt-7 grid max-w-2xl gap-5 sm:grid-cols-2" novalidate>{% csrf_token %}
+  <input type="hidden" name="next" value="{{ request.GET.next }}">
+  <c-form.field :field="form.full_name" />
+  <c-form.field :field="form.phone" />
+  <c-form.field :field="form.province" />
+  <c-form.field :field="form.district" />
+  <c-form.field :field="form.ward" />
+  <c-form.field :field="form.street" />
+  <div class="sm:col-span-2"><c-form.radios :field="form.label" /></div>
+  <div class="sm:col-span-2"><c-form.checkbox :field="form.is_default" /></div>
+  <div class="flex gap-3 sm:col-span-2"><c-button type="submit">Lưu địa chỉ</c-button><c-button variant="secondary" href="{% url 'accounts:profile' %}">Huỷ</c-button></div>
+</form>
+{% endblock %}

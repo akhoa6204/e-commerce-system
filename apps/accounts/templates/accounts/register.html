@@ -1,0 +1,24 @@
+{% extends "layouts/auth.html" %}
+{% block title %}Tạo tài khoản{% endblock %}
+{% block card %}
+<h1 class="text-[28px] font-semibold tracking-tight">Tạo tài khoản</h1>
+<p class="mt-1.5 text-sm text-mut">Chỉ mất một phút. Bạn có thể thêm địa chỉ và thông tin xuất hóa đơn sau.</p>
+<form method="post" class="mt-7 space-y-5" novalidate>{% csrf_token %}
+  <input type="hidden" name="next" value="{{ request.GET.next }}">
+  <c-form.errors :form="form" />
+  <c-form.field :field="form.full_name" />
+  <div class="grid gap-5 sm:grid-cols-2">
+    <div>
+      <c-form.field :field="form.phone" />
+      {% if form.phone.errors and "đã được sử dụng" in form.phone.errors.0 %}<a href="{% url 'accounts:login' %}" class="mt-1 inline-block text-xs underline">Đăng nhập?</a>{% endif %}
+    </div>
+    <c-form.field :field="form.email" />
+  </div>
+  <c-form.password :field="form.password1" strength="1" />
+  <c-form.password :field="form.password2" />
+  <c-form.checkbox :field="form.agree">Tôi đồng ý với <a href="#" class="underline">Điều khoản sử dụng</a> và <a href="#" class="underline">Chính sách bảo mật</a></c-form.checkbox>
+  <c-form.checkbox :field="form.marketing_opt_in" />
+  <c-button type="submit" size="lg" class="w-full">Tạo tài khoản</c-button>
+</form>
+<p class="mt-6 text-center text-sm text-mut">Đã có tài khoản? <a href="{% url 'accounts:login' %}" class="font-semibold text-ink hover:underline">Đăng nhập</a></p>
+{% endblock %}

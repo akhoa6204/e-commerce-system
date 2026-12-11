@@ -75,3 +75,8 @@ def active(context, *prefixes, css="is-active"):
 @register.filter
 def startswith(value, prefix):
     return str(value or "").startswith(str(prefix or ""))
+
+
+@register.filter
+def split_csv(value):
+    return [v.strip() for v in str(value).split(",")]

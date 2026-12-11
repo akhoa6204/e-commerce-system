@@ -1,0 +1,6 @@
+{% comment %}Checkbox Django kèm nhãn (nhãn có thể chứa HTML qua slot).{% endcomment %}
+<c-vars field="" />
+<div>
+  <label class="flex cursor-pointer items-start gap-2.5 text-sm">{{ field }}<span>{% if slot %}{{ slot }}{% else %}{{ field.label }}{% endif %}</span></label>
+  {% if field.errors %}<p class="mt-1.5 text-xs text-brand">{{ field.errors|first }}</p>{% endif %}
+</div>
