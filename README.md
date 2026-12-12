@@ -61,6 +61,20 @@ npm run dev      # theo dõi thay đổi
 npm run build    # build bản rút gọn trước khi commit
 ```
 
+## Email marketing
+
+Quản trị › Email: tạo chiến dịch (lấy sẵn từ chương trình khuyến mãi hoặc soạn tự do), dựng nội dung bằng trình kéo thả,
+chọn nhóm người nhận, gửi thử, gửi ngay hoặc hẹn giờ. Chỉ gửi cho khách đã đồng ý nhận tin; mỗi email có link huỷ nhận tin
+và header `List-Unsubscribe` (Gmail/Outlook hiện nút huỷ một chạm).
+
+Việc gửi chạy nền theo lô, cần cron mỗi phút:
+
+```
+* * * * * cd /srv/pixelhouse && .venv/bin/python manage.py send_campaigns
+```
+
+Lệnh này cũng gửi email mời đánh giá (3 ngày sau khi giao) và nhắc giỏ hàng (sau 24 giờ, chỉ khách nhận tin).
+
 ## Component (django-cotton)
 
 ```html

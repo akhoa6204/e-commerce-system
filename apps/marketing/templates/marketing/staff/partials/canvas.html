@@ -1,0 +1,10 @@
+{% comment %}Thân email trong trình dựng: giống emails/campaign.html nhưng không có <html>, mỗi khối bấm chọn được.{% endcomment %}
+<div style="background:#FFFFFF;font-family:Inter,Arial,Helvetica,sans-serif;color:#111111;">
+  <div style="padding:24px 40px 18px;border-bottom:1px solid #E6E4DF;display:flex;justify-content:space-between;align-items:center;">
+    <span style="font-size:22px;letter-spacing:-0.6px;line-height:1;"><b>pıxel</b>house</span><span style="font-size:12px;color:#5F5F5F;">Khuyến mãi</span>
+  </div>
+  {% include "emails/_campaign_blocks.html" %}
+  <div style="padding:20px 40px;background:#F3F2EF;font-size:12px;line-height:1.7;color:#5F5F5F;">
+    <b style="color:#111111;">{{ STORE.name }}</b> · Hotline {{ STORE.hotline }}<br>Bạn nhận email này vì đã đăng ký nhận tin. <u>Huỷ nhận tin</u>
+  </div>
+</div>

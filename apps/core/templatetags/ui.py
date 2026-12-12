@@ -125,3 +125,10 @@ def mask_phone(value):
     """0903123218 -> 0903 ••• 218 (ẩn bớt số điện thoại trên danh sách)."""
     digits = "".join(c for c in str(value or "") if c.isdigit())
     return f"{digits[:4]} ••• {digits[-3:]}" if len(digits) >= 8 else value
+
+
+@register.filter(name="mask_email")
+def mask_email_filter(value):
+    from apps.accounts.services import mask_email
+
+    return mask_email(str(value or "")) if value else ""

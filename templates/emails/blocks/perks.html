@@ -1,0 +1,13 @@
+<div style="padding:28px 40px 0;">
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr>
+    {% for c in b.cells %}
+    <td width="50%" valign="top" style="padding:{% if forloop.first %}0 6px 0 0{% else %}0 0 0 6px{% endif %};">
+      <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:{{ c.bg|default:'#F3F2EF' }};border-radius:3px;"><tr><td style="padding:18px;color:{% if c.dark %}#FFFFFF{% else %}#111111{% endif %};">
+        <div style="font-size:12px;opacity:.7;">{{ c.eyebrow }}</div>
+        <div style="margin-top:4px;font-size:17px;font-weight:600;line-height:1.35;">{{ c.title }}</div>
+        {% if c.cta %}<a href="{{ c.url|default:'/' }}" style="display:inline-block;margin-top:10px;font-size:13px;color:inherit;">{{ c.cta }}</a>{% endif %}
+      </td></tr></table>
+    </td>
+    {% endfor %}
+  </tr></table>
+</div>

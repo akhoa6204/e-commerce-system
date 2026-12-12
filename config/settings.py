@@ -45,6 +45,7 @@ INSTALLED_APPS = [
     "apps.promotions",
     "apps.news",
     "apps.tradein",
+    "apps.marketing",
 ]
 
 MIDDLEWARE = [
@@ -144,6 +145,9 @@ if env("EMAIL_HOST"):
 else:
     EMAIL_BACKEND = "django.core.mail.backends.console.EmailBackend"
 DEFAULT_FROM_EMAIL = env("DEFAULT_FROM_EMAIL", "Pixel House <no-reply@pixelhouse.vn>")
+# Email khuyến mãi nên gửi từ địa chỉ/tên miền phụ riêng để không ảnh hưởng email đơn hàng
+MARKETING_FROM_EMAIL = env("MARKETING_FROM_EMAIL", DEFAULT_FROM_EMAIL)
+MARKETING_REPLY_TO = env("MARKETING_REPLY_TO", "")
 
 # Thông tin cửa hàng hiển thị ở header/footer
 STORE = {

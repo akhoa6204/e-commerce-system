@@ -1,0 +1,17 @@
+{% extends "emails/base.html" %}
+{% block title %}Giỏ hàng của bạn vẫn đang chờ{% endblock %}
+{% block preheader %}Sản phẩm bạn chọn vẫn còn hàng, hoàn tất đơn trong vài phút{% endblock %}
+{% block label %}Giỏ hàng{% endblock %}
+{% block content %}
+<div style="font-size:26px;line-height:1.25;font-weight:600;letter-spacing:-0.6px;">{{ user.get_short_name }} ơi, giỏ hàng vẫn đang chờ bạn</div>
+<div style="margin-top:12px;font-size:15px;line-height:1.6;color:#5F5F5F;">Những sản phẩm bạn chọn vẫn còn hàng. Giá có thể thay đổi theo chương trình khuyến mãi.</div>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin-top:20px;">
+  {% for item in items %}
+  <tr><td style="padding:12px 0;border-bottom:1px solid #E6E4DF;font-size:14px;line-height:1.5;"><b>{{ item.variant.product.name }}</b><div style="color:#5F5F5F;font-size:13px;">{{ item.variant.variant_label }} · SL {{ item.quantity }}</div></td>
+    <td align="right" valign="top" style="padding:12px 0;border-bottom:1px solid #E6E4DF;font-size:14px;font-weight:600;white-space:nowrap;">{{ item.line_total|vnd }}</td></tr>
+  {% endfor %}
+  {% if more %}<tr><td colspan="2" style="padding:10px 0;font-size:13px;color:#5F5F5F;">và {{ more }} sản phẩm khác</td></tr>{% endif %}
+</table>
+{% include "emails/_button.html" with href=cart_url label="Xem giỏ hàng" %}
+{% endblock %}
+{% block footer_links %}<div style="margin-top:10px;">Bạn nhận email này vì đã đăng ký nhận tin tại {{ STORE.name }}. Tắt trong Tài khoản › Thông tin cá nhân.</div>{% endblock %}
