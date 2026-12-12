@@ -1,0 +1,14 @@
+{% extends "layouts/staff.html" %}
+{% block title %}{% if slip %}Phiếu thu {{ slip.code }}{% else %}Tạo phiếu thu{% endif %}{% endblock %}
+{% block content %}
+<c-staff.page_header title="{% if slip %}Phiếu thu {{ slip.code }}{% else %}Tạo phiếu thu máy cũ{% endif %}" crumb="Thu cũ đổi mới" crumb_url="{% url 'staff_tradein:list' %}"
+  subtitle="{% if slip %}{{ slip.get_status_display }} · {{ slip.get_channel_display }}{% if slip.appointment_at %} · hẹn {{ slip.appointment_at|date:'H:i d/m' }}{% endif %}{% if slip.store %} · {{ slip.store }}{% endif %}{% endif %}">
+  {% if slip and slip.status != "collected" and slip.status != "cancelled" %}<button type="submit" form="slip-form" name="action" value="cancel" class="btn btn-secondary" onclick="return confirm('Huỷ phiếu {{ slip.code }}?')">Huỷ phiếu</button>{% endif %}
+  {% if slip %}<c-button variant="secondary" href="{% url 'staff_tradein:print' slip.code %}" target="_blank" icon="print">In phiếu báo giá</c-button>{% endif %}
+</c-staff.page_header>
+
+<form id="slip-form" method="post" hx-post="{{ request.path }}" hx-trigger="change[target.matches('select, [type=radio]')]"
+      hx-vals='{"action": "recalc"}' hx-target="#slip-body" hx-swap="innerHTML">{% csrf_token %}
+  <div id="slip-body">{% include "tradein/staff/partials/slip_form.html" %}</div>
+</form>
+{% endblock %}

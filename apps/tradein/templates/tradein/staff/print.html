@@ -1,0 +1,33 @@
+{% load static %}<!doctype html>
+<html lang="vi"><head><meta charset="utf-8"><title>Phiếu báo giá {{ slip.code }}</title>
+<link rel="stylesheet" href="{% static 'dist/app.css' %}">
+<style>@page { size: A5; margin: 10mm } @media print { .no-print { display: none } .sheet { border: 0 !important } }</style>
+</head>
+<body class="bg-canvas p-6 text-[13px] text-ink print:bg-white print:p-0">
+<div class="no-print mx-auto mb-4 flex max-w-[560px] justify-between"><a href="javascript:history.back()" class="underline">← Quay lại</a><button onclick="window.print()" class="btn btn-primary h-9 px-4">In</button></div>
+<section class="sheet mx-auto max-w-[560px] border border-line bg-white p-8">
+  <div class="flex items-start justify-between">
+    <div><c-logo size="sm" /><div class="mt-1 text-xs text-mut">{{ STORE.address }} · {{ STORE.hotline }}</div></div>
+    <div class="text-right"><div class="text-base font-semibold">PHIẾU BÁO GIÁ THU MÁY CŨ</div><div class="font-mono">{{ slip.code }}</div><div class="text-xs text-mut">{{ slip.updated_at|date:"H:i d/m/Y" }}</div></div>
+  </div>
+  <div class="my-5 grid grid-cols-2 gap-4 border-y border-line py-4">
+    <div><div class="text-xs text-mut">Khách hàng</div><b>{{ slip.full_name }}</b><div>{{ slip.phone }}</div></div>
+    <div><div class="text-xs text-mut">Máy cũ</div><b>{{ slip.model_name }} {{ slip.variant }}</b>
+      <div class="text-xs text-mut">{% for k, v in slip.info.items %}{% if v and k != "verified" %}{{ v }}{% if not forloop.last %} · {% endif %}{% endif %}{% endfor %}</div></div>
+  </div>
+  <table class="w-full text-[13px]">
+    <thead><tr class="text-left text-xs text-mut"><th class="pb-2 font-medium">Mục kiểm tra</th><th class="pb-2 font-medium">Kết quả</th><th class="pb-2 text-right font-medium">Trừ</th></tr></thead>
+    <tbody>{% for r in slip.results %}<tr class="border-t border-line"><td class="py-1.5">{{ r.item }}</td><td>{{ r.option }}</td><td class="text-right">{% if r.amount %}−{{ r.amount|vnd }}{% elif r.reject %}Không thu{% else %}—{% endif %}</td></tr>{% endfor %}</tbody>
+  </table>
+  <div class="mt-4 ml-auto flex w-64 flex-col gap-1.5">
+    <div class="flex justify-between"><span>Giá thu loại {{ slip.grade|default:"—" }}</span><span>{{ slip.base_price|vnd }}</span></div>
+    {% if slip.deductions %}<div class="flex justify-between"><span>Tổng trừ</span><span>−{{ slip.deductions|vnd }}</span></div>{% endif %}
+    <div class="flex justify-between border-t border-ink pt-1.5 text-base font-semibold"><span>Giá thu máy cũ</span><span>{{ slip.offer_price|vnd }}</span></div>
+    {% if slip.new_variant %}
+    {% if slip.bonus %}<div class="flex justify-between"><span>Trợ giá đổi mới</span><span>+{{ slip.bonus|vnd }}</span></div>{% endif %}
+    <div class="flex justify-between"><span>{{ slip.new_variant.option.product.name }} {{ slip.new_variant.option.name }}</span><span>{{ slip.new_variant.price|vnd }}</span></div>
+    {% endif %}
+  </div>
+  <p class="mt-6 text-center text-xs text-mut">Báo giá có hiệu lực trong ngày. Giá có thể thay đổi nếu tình trạng máy khác khi bàn giao.</p>
+</section>
+</body></html>
