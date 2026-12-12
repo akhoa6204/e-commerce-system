@@ -112,7 +112,7 @@
   <div class="flex flex-wrap items-center justify-center gap-x-10 gap-y-4 border-y border-line py-5 md:justify-between">
     {% for b in brands %}
       <a href="/tim-kiem/?hang={{ b.slug }}" class="flex h-12 items-center justify-center opacity-90 transition hover:opacity-100" title="{{ b.name }}">
-        {% if b.logo %}<img src="{{ b.logo.url }}" alt="{{ b.name }}" class="h-7 w-auto max-w-[110px] object-contain" loading="lazy">
+        {% if b.logo %}<img src="{{ b.logo.url }}" alt="{{ b.name }}" height="28" class="h-7 w-auto max-w-[110px] object-contain" loading="lazy">
         {% else %}<span class="text-[15px] font-semibold tracking-tight text-ink-2">{{ b.name }}</span>{% endif %}
       </a>
     {% endfor %}
