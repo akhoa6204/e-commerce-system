@@ -24,7 +24,7 @@
           <tr>
             <td class="max-w-[360px]">
               <div class="flex items-center gap-3">
-                <span class="flex size-11 shrink-0 items-center justify-center overflow-hidden rounded-xs" style="background: {{ p.cover_bg }}">{% if p.cover %}<img src="{{ p.cover.url }}" alt="" class="size-full object-cover">{% endif %}</span>
+                <span class="flex size-11 shrink-0 items-center justify-center overflow-hidden rounded-xs" {% style "background: " p.cover_bg %}>{% if p.cover %}<img src="{{ p.cover.url }}" alt="" class="size-full object-cover">{% endif %}</span>
                 <div class="min-w-0"><a href="{% url 'staff_news:edit' p.pk %}" class="line-clamp-2 font-medium hover:underline">{{ p.title }}</a><div class="text-xs text-mut">{{ p.category.name }}{% if p.is_featured %} · Nổi bật{% endif %}</div></div>
               </div>
             </td>

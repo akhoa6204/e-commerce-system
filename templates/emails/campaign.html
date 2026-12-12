@@ -3,7 +3,7 @@
 {% block title %}{{ campaign.subject }}{% endblock %}
 {% block preheader %}{{ preheader }}{% endblock %}
 {% block label %}Khuyến mãi{% endblock %}
-{% block body_padding %}0{% endblock %}
+{% block body_style %} style="padding:0;"{% endblock %}
 {% block content %}{% include "emails/_campaign_blocks.html" %}{% endblock %}
 {% block footer_links %} · <a href="{{ SITE_URL }}/khuyen-mai/" style="color:#5F5F5F;">Khuyến mãi</a>
 <div style="margin-top:10px;">Bạn nhận email này vì đã đăng ký nhận tin khuyến mãi tại {{ STORE.name }}. <a href="{{ unsubscribe_url }}" style="color:#5F5F5F;">Huỷ nhận tin</a></div>{% endblock %}

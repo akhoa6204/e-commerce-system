@@ -3,7 +3,7 @@ Hình minh hoạ thiết bị bằng CSS (dùng khi sản phẩm chưa có ảnh
 <c-shop.illustration kind="phone|laptop|monitor|tablet|headphone|watch|mouse|charger" scale="1" />
 {% endcomment %}
 <c-vars kind="phone" scale="1" />
-<span class="inline-flex items-center justify-center" style="transform:scale({{ scale }});transform-origin:center" aria-hidden="true">
+<span class="inline-flex items-center justify-center" {% style "transform:scale(" scale ");transform-origin:center" %} aria-hidden="true">
 {% if kind == "laptop" %}
   <span class="flex w-[201px] flex-col items-center"><span class="block h-[111px] w-[180px] rounded-[6px] bg-[#2A2F36] p-[6px]"><span class="block size-full rounded-[3px] bg-[#1F242B]"></span></span><span class="block h-2 w-[201px] rounded-b-[4px] bg-[#D9DCE1]"></span></span>
 {% elif kind == "monitor" %}

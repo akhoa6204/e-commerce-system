@@ -15,7 +15,7 @@
 {% if c.status == "sending" or c.status == "paused" %}
 <section class="card mb-5 p-5">
   <div class="flex items-center justify-between text-sm"><span class="font-medium">{% if c.status == "paused" %}Đã tạm dừng{% else %}Đang gửi dần trong {{ c.spread_minutes }} phút{% endif %}</span><span class="text-mut">{{ s.sent|add:s.failed|add:s.skipped|num }} / {{ s.total|num }}</span></div>
-  <div class="mt-3 h-2 overflow-hidden rounded-full bg-stone"><div class="h-full bg-ink" style="width: {{ s.progress }}%"></div></div>
+  <div class="mt-3 h-2 overflow-hidden rounded-full bg-stone"><div class="h-full bg-ink" {% style "width: " s.progress "%" %}></div></div>
 </section>
 {% endif %}
 
