@@ -1,0 +1,56 @@
+{% extends "layouts/staff.html" %}
+{% block title %}Chiến dịch: {{ c.name }}{% endblock %}
+{% block content %}
+<c-staff.page_header title="{{ c.subject|default:c.name|truncatechars:70 }}" crumb="Email" crumb_url="{% url 'staff_marketing:list' %}"
+  subtitle="{{ c.get_status_display }}{% if c.started_at %} · bắt đầu {{ c.started_at|date:'H:i d/m/Y' }}{% endif %}{% if c.finished_at %} · xong {{ c.finished_at|date:'H:i d/m' }}{% endif %}">
+  <form method="post" action="{% url 'staff_marketing:action' c.pk %}" class="flex flex-wrap gap-2">{% csrf_token %}
+    {% if c.status == "sending" %}<button name="action" value="pause" class="btn btn-secondary">Tạm dừng</button>{% endif %}
+    {% if c.status == "paused" %}<button name="action" value="resume" class="btn btn-primary">Tiếp tục gửi</button>{% endif %}
+    {% if c.status == "sending" or c.status == "paused" %}<button name="action" value="cancel" class="btn btn-ghost text-brand">Dừng hẳn</button>{% endif %}
+    <button name="action" value="duplicate" class="btn btn-secondary">Nhân bản để gửi lại</button>
+    {% if c.status == "cancelled" %}<button name="action" value="delete" class="btn btn-ghost text-brand">Xoá</button>{% endif %}
+  </form>
+</c-staff.page_header>
+
+{% if c.status == "sending" or c.status == "paused" %}
+<section class="card mb-5 p-5">
+  <div class="flex items-center justify-between text-sm"><span class="font-medium">{% if c.status == "paused" %}Đã tạm dừng{% else %}Đang gửi dần trong {{ c.spread_minutes }} phút{% endif %}</span><span class="text-mut">{{ s.sent|add:s.failed|add:s.skipped|num }} / {{ s.total|num }}</span></div>
+  <div class="mt-3 h-2 overflow-hidden rounded-full bg-stone"><div class="h-full bg-ink" style="width: {{ s.progress }}%"></div></div>
+</section>
+{% endif %}
+
+<div class="grid gap-3 sm:grid-cols-2 xl:grid-cols-5">
+  <c-staff.stat label="Đã gửi" value="{{ s.sent|num }}" note="{% if s.failed %}{{ s.failed }} lỗi · {% endif %}{% if s.skipped %}{{ s.skipped }} bỏ qua{% endif %}" />
+  <c-staff.stat label="Tỉ lệ mở" value="{% if s.open_rate is not None %}{{ s.open_rate|floatformat:1 }}%{% else %}—{% endif %}" note="{{ s.opened|num }} người mở" />
+  <c-staff.stat label="Tỉ lệ bấm" value="{% if s.click_rate is not None %}{{ s.click_rate|floatformat:1 }}%{% else %}—{% endif %}" note="{{ s.clicked|num }} người bấm" />
+  <c-staff.stat label="Doanh thu" value="{{ s.revenue|short_vnd }}" note="{{ s.orders }} đơn trong 3 ngày sau khi bấm" />
+  <c-staff.stat label="Huỷ nhận tin" value="{{ s.unsub|num }}" note="{% if s.unsub_rate is not None %}{{ s.unsub_rate|floatformat:1 }}%{% endif %}" />
+</div>
+
+<div class="mt-5 grid items-start gap-5 xl:grid-cols-[1fr_400px]">
+  <section class="card overflow-hidden">
+    <div class="card-head"><h2 class="card-title">Email đã gửi</h2><a href="{% url 'staff_marketing:preview' c.pk %}" target="_blank" class="text-[13px] text-mut hover:text-ink">Mở bản đầy đủ ↗</a></div>
+    <div class="h-[640px] overflow-hidden bg-stone"><iframe src="{% url 'staff_marketing:preview' c.pk %}" title="Email đã gửi" class="h-full w-full border-0" loading="lazy"></iframe></div>
+  </section>
+  <div class="flex flex-col gap-5">
+    <section class="card">
+      <div class="card-head"><h2 class="card-title">Bấm gần đây</h2></div>
+      <ul class="divide-y divide-line text-sm">
+        {% for r in clicked %}<li class="flex justify-between gap-3 px-5 py-2.5"><span class="truncate">{{ r.name|default:r.email }}</span><span class="shrink-0 text-xs text-mut">{{ r.clicked_at|ago }} trước</span></li>
+        {% empty %}<li class="px-5 py-6 text-center text-mut">Chưa có ai bấm</li>{% endfor %}
+      </ul>
+    </section>
+    {% if failed %}
+    <section class="card">
+      <div class="card-head"><h2 class="card-title">Gửi lỗi</h2></div>
+      <ul class="divide-y divide-line text-[13px]">{% for r in failed %}<li class="px-5 py-2.5"><div>{{ r.email }}</div><div class="truncate text-xs text-brand">{{ r.error }}</div></li>{% endfor %}</ul>
+    </section>
+    {% endif %}
+    <section class="card p-5 text-[13px] text-mut">
+      <div class="font-medium text-ink">Đối tượng</div>
+      <div class="mt-1">{% for s in c.segments.all %}{{ s.name }}{% if not forloop.last %}, {% endif %}{% empty %}—{% endfor %}</div>
+      <p class="mt-3">Tỉ lệ mở chỉ là ước tính: một số hộp thư chặn ảnh theo dõi hoặc tự tải ảnh trước.</p>
+    </section>
+  </div>
+</div>
+{% endblock %}

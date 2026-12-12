@@ -149,4 +149,119 @@ document.addEventListener('alpine:init', () => {
     labels: ['', 'Rất tệ', 'Tệ', 'Bình thường', 'Tốt', 'Tuyệt vời'],
     get shown() { return this.hover || this.value; },
   }));
+
+  // ---- Email marketing ----
+  const clone = (o) => JSON.parse(JSON.stringify(o));
+
+  // Danh sách bố cục ở trang soạn chiến dịch: đổi thứ tự, xoá, thêm khối; gửi về server qua input blocks.
+  Alpine.data('layoutList', (rows, defaults) => ({
+    ...sortableMixin,
+    rows, defaults,
+    get json() { return JSON.stringify(this.rows.map(r => r.block)); },
+    add(type, label) { this.rows.push({ block: clone(this.defaults[type]), label, summary: 'Mới thêm · sửa trong trình dựng' }); },
+    remove(i) { this.rows.splice(i, 1); },
+  }));
+
+  // Trình dựng email kéo thả: khung giữa do server dựng (giống email thật), bảng phải sửa thuộc tính khối đang chọn.
+  Alpine.data('emailBuilder', (cfg) => ({
+    blocks: cfg.blocks, accent: cfg.accent, defaults: cfg.defaults, products: cfg.products, coupons: cfg.coupons,
+    sel: cfg.sel === '' ? null : Number(cfg.sel), device: 'desktop', history: [], dropAt: null, dropY: 0,
+    productQuery: '', loading: false, uploadError: '', dirty: false,
+    snapshot() { return JSON.stringify({ b: this.blocks, a: this.accent }); },
+    init() {
+      this._last = this.snapshot();
+      this.render();
+      this.$watch('blocks', () => this.changed());
+      this.$watch('accent', () => this.changed());
+      window.addEventListener('beforeunload', (e) => { if (this.dirty) { e.preventDefault(); e.returnValue = ''; } });
+    },
+    changed() {
+      const now = this.snapshot();
+      if (now === this._last) return;
+      this.history.push(this._last);
+      if (this.history.length > 50) this.history.shift();
+      this._last = now; this.dirty = true;
+      clearTimeout(this._t); this._t = setTimeout(() => this.render(), 250);
+    },
+    undo() {
+      const prev = this.history.pop();
+      if (!prev) return;
+      const s = JSON.parse(prev);
+      this._last = prev; this.blocks = s.b; this.accent = s.a;
+      if (this.sel !== null && this.sel >= this.blocks.length) this.sel = null;
+      this.render();
+    },
+    async render() {
+      this.loading = true;
+      const body = new FormData();
+      body.append('blocks', JSON.stringify(this.blocks)); body.append('accent', this.accent);
+      body.append('csrfmiddlewaretoken', cfg.csrf);
+      const res = await fetch(cfg.renderUrl, { method: 'POST', body, headers: { 'X-CSRFToken': cfg.csrf } });
+      if (res.ok) this.$refs.canvas.innerHTML = await res.text();
+      this.loading = false;
+    },
+    get current() { return this.sel === null ? null : this.blocks[this.sel]; },
+    label(type) { return cfg.labels[type] || type; },
+    insert(type, at = null) {
+      const b = clone(this.defaults[type]);
+      const i = at === null ? this.blocks.length : at;
+      this.blocks.splice(i, 0, b); this.sel = i;
+    },
+    moveBlock(i, d) {
+      const j = i + d;
+      if (j < 0 || j >= this.blocks.length) return;
+      const [b] = this.blocks.splice(i, 1); this.blocks.splice(j, 0, b); this.sel = j;
+    },
+    dupBlock(i) { this.blocks.splice(i + 1, 0, clone(this.blocks[i])); this.sel = i + 1; },
+    removeBlock(i) { this.blocks.splice(i, 1); this.sel = null; },
+    // Kéo từ bảng trái (type mới) hoặc kéo khối có sẵn trong email (move)
+    dragNew(e, type) { e.dataTransfer.setData('text/plain', 'new:' + type); e.dataTransfer.effectAllowed = 'copy'; },
+    dragExisting(e) {
+      const el = e.target.closest && e.target.closest('[data-block]');
+      if (!el) return;
+      e.dataTransfer.setData('text/plain', 'move:' + el.dataset.block);
+    },
+    over(e) {
+      const els = [...this.$refs.canvas.querySelectorAll('[data-block]')];
+      const box = this.$refs.wrap.getBoundingClientRect();
+      let at = els.length, y = els.length ? els[els.length - 1].getBoundingClientRect().bottom : box.top + 60;
+      for (let k = 0; k < els.length; k++) {
+        const r = els[k].getBoundingClientRect();
+        if (e.clientY < r.top + r.height / 2) { at = k; y = r.top; break; }
+      }
+      this.dropAt = at; this.dropY = y - box.top + this.$refs.wrap.scrollTop;
+    },
+    drop(e) {
+      const data = e.dataTransfer.getData('text/plain') || '';
+      const at = this.dropAt ?? this.blocks.length;
+      this.dropAt = null;
+      if (data.startsWith('new:')) this.insert(data.slice(4), at);
+      else if (data.startsWith('move:')) {
+        const from = Number(data.slice(5));
+        const [b] = this.blocks.splice(from, 1);
+        const to = from < at ? at - 1 : at;
+        this.blocks.splice(to, 0, b); this.sel = to;
+      }
+    },
+    // Sản phẩm chọn tay
+    get productResults() {
+      const q = this.productQuery.trim().toLowerCase();
+      const ids = (this.current && this.current.ids) || [];
+      return this.products.filter(p => !ids.includes(p.id) && (!q || p.name.toLowerCase().includes(q))).slice(0, 8);
+    },
+    product(id) { return this.products.find(p => p.id === Number(id)) || { name: 'Sản phẩm đã ẩn', price: 0, compare: 0, stock: 0 }; },
+    addProduct(p) { this.current.ids.push(p.id); this.productQuery = ''; },
+    vnd(n) { return Number(n || 0).toLocaleString('vi-VN') + 'đ'; },
+    async upload(e, field) {
+      const file = e.target.files[0];
+      if (!file) return;
+      this.uploadError = '';
+      const body = new FormData(); body.append('image', file);
+      const res = await fetch(cfg.uploadUrl, { method: 'POST', body, headers: { 'X-CSRFToken': cfg.csrf } });
+      const data = await res.json();
+      if (res.ok) this.current[field] = data.url; else this.uploadError = data.error || 'Không tải được ảnh.';
+      e.target.value = '';
+    },
+    get json() { return JSON.stringify(this.blocks); },
+  }));
 });

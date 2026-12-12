@@ -1,0 +1,68 @@
+{% extends "layouts/staff.html" %}
+{% block title %}Email{% endblock %}
+{% block content %}
+<c-staff.page_header title="Email" crumb="Marketing">
+  <c-button href="{% url 'staff_marketing:new' %}" icon="plus">Tạo chiến dịch</c-button>
+</c-staff.page_header>
+
+<div class="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+  <c-staff.stat label="Người nhận tin khuyến mãi" value="{{ subscribers|num }}" note="+{{ new_subscribers|num }} trong 30 ngày" />
+  <c-staff.stat label="Tỉ lệ mở trung bình" value="{% if open_rate is not None %}{{ open_rate|floatformat:1 }}%{% else %}—{% endif %}" note="5 chiến dịch gần nhất" />
+  <c-staff.stat label="Doanh thu từ email" value="{{ revenue|short_vnd }}" note="đơn đặt trong 3 ngày sau khi bấm" />
+  <c-staff.stat label="Huỷ nhận tin" value="{% if unsub_rate is not None %}{{ unsub_rate|floatformat:1 }}%{% else %}—{% endif %}" note="trên tổng email đã gửi" />
+</div>
+
+<div class="mt-5 grid gap-5 xl:grid-cols-[1fr_420px]">
+  <section class="card overflow-hidden self-start">
+    <div class="flex flex-wrap items-center justify-between gap-2 border-b border-line px-5 py-4">
+      <h2 class="text-[15px] font-semibold">Chiến dịch khuyến mãi</h2>
+      <span class="text-[13px] text-mut">Gửi thủ công cho một nhóm khách</span>
+    </div>
+    <div class="overflow-x-auto">
+    <table class="table">
+      <thead><tr><th>Chiến dịch</th><th>Gửi đến</th><th>Trạng thái</th><th>Thời gian</th><th class="text-right">Tỉ lệ mở</th><th class="text-right">Tỉ lệ bấm</th></tr></thead>
+      <tbody>
+      {% for c in campaigns %}
+        <tr>
+          <td class="max-w-[300px]"><a href="{{ c.get_absolute_url }}" class="font-medium hover:underline">{{ c.subject|default:c.name }}</a>
+            {% if c.name and c.name != c.subject %}<div class="truncate text-xs text-mut">{{ c.name }}</div>{% endif %}</td>
+          <td class="text-[13px]">{{ c.audience|truncatechars:34 }}<div class="text-xs text-mut">{{ c.audience_count|num }} người</div></td>
+          <td><c-badge :tone="c.status_tone">{{ c.get_status_display }}{% if c.status == "sending" and c.stats %} {{ c.stats.progress }}%{% endif %}</c-badge></td>
+          <td class="text-[13px] whitespace-nowrap text-mut">
+            {% if c.status == "scheduled" %}{{ c.send_at|date:"d/m H:i" }}{% elif c.status == "sending" or c.status == "paused" %}Bắt đầu {{ c.started_at|date:"H:i d/m" }}{% elif c.status == "sent" %}{{ c.started_at|date:"d/m H:i" }}{% else %}Sửa {{ c.updated_at|date:"d/m" }}{% endif %}</td>
+          <td class="text-right">{% if c.stats.open_rate is not None %}{{ c.stats.open_rate|floatformat:1 }}%{% else %}—{% endif %}</td>
+          <td class="text-right">{% if c.stats.click_rate is not None %}{{ c.stats.click_rate|floatformat:1 }}%{% else %}—{% endif %}</td>
+        </tr>
+      {% empty %}
+        <tr><td colspan="6"><c-empty icon="mail" title="Chưa có chiến dịch nào" text="Tạo chiến dịch từ một chương trình khuyến mãi để có sẵn banner, mã và sản phẩm." /></td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+    </div>
+    <p class="border-t border-line px-5 py-3 text-xs text-mut">Chỉ gửi cho khách đã đồng ý nhận tin. Ai bấm huỷ nhận tin sẽ tự bị loại khỏi mọi chiến dịch sau.</p>
+  </section>
+
+  <div class="space-y-5">
+    <section class="card">
+      <div class="flex items-center justify-between border-b border-line px-5 py-4"><h2 class="text-[15px] font-semibold">Email tự động</h2><span class="text-xs text-mut">Gửi 30 ngày</span></div>
+      <ul class="divide-y divide-line">
+        {% for title, when, required, count, key in automatic %}
+        <li class="flex items-center gap-3 px-5 py-3">
+          <div class="min-w-0 flex-1"><div class="text-sm font-medium">{{ title }}</div><div class="text-xs text-mut">{{ when }}{% if required %} · <span class="text-ink">bắt buộc</span>{% endif %}</div></div>
+          <span class="text-sm tabular-nums">{% if count is None %}—{% else %}{{ count|num }}{% endif %}</span>
+          <a href="{% url 'staff_marketing:auto_preview' key %}" target="_blank" class="text-xs text-mut underline hover:text-ink">Xem mẫu</a>
+        </li>
+        {% endfor %}
+      </ul>
+      <p class="border-t border-line px-5 py-3 text-xs text-mut">Mời đánh giá và nhắc giỏ hàng chạy cùng lệnh <code class="rounded-xs bg-stone px-1">send_campaigns</code> mỗi phút.</p>
+    </section>
+    <section class="card">
+      <div class="border-b border-line px-5 py-4"><h2 class="text-[15px] font-semibold">Người gửi</h2></div>
+      <dl class="space-y-2.5 px-5 py-4 text-[13px]">
+        {% for k, v in sender %}<div class="flex justify-between gap-4"><dt class="text-mut">{{ k }}</dt><dd class="text-right break-all">{{ v }}</dd></div>{% endfor %}
+      </dl>
+      <p class="border-t border-line px-5 py-3 text-xs text-mut">Đổi trong file <code class="rounded-xs bg-stone px-1">.env</code>: EMAIL_HOST, DEFAULT_FROM_EMAIL, MARKETING_FROM_EMAIL.</p>
+    </section>
+  </div>
+</div>
+{% endblock %}

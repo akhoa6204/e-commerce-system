@@ -1,0 +1,203 @@
+{% extends "layouts/staff.html" %}
+{% block title %}Dựng email: {{ c.subject|default:c.name }}{% endblock %}
+{% block content %}
+<form method="post" id="builder-form" x-data="emailBuilder({
+    blocks: {{ blocks_json }}, accent: '{{ c.accent }}', defaults: {{ defaults_json }}, products: {{ products_json }}, coupons: {{ coupons_json }},
+    labels: { {% for k, l in block_types %}'{{ k }}': '{{ l }}'{% if not forloop.last %}, {% endif %}{% endfor %} },
+    sel: '{{ initial_sel }}', renderUrl: '{% url 'staff_marketing:builder_render' c.pk %}', uploadUrl: '{% url 'core:upload_image' %}', csrf: '{{ csrf_token }}' })"
+      @submit="dirty = false" @keydown.enter="if ($event.target.tagName === 'INPUT') $event.preventDefault()">
+  {% csrf_token %}
+  <input type="hidden" name="blocks" :value="json">
+  <input type="hidden" name="accent" :value="accent">
+
+  <c-staff.page_header title="Dựng email: {{ c.subject|default:c.name|truncatechars:50 }}" crumb="Email / Chiến dịch" crumb_url="{{ c.get_absolute_url }}">
+    <div class="relative" x-data="{ open: false }" @click.outside="open = false">
+      <button type="button" class="btn btn-secondary" @click="open = !open">Gửi thử</button>
+      <div x-show="open" x-cloak class="absolute right-0 z-30 mt-2 w-80 rounded-xs border border-line bg-white p-4 shadow-lg">
+        <label class="label" for="test-emails">Gửi thử đến (lưu trước khi gửi)</label>
+        <input id="test-emails" name="test_emails" value="{{ test_email }}" class="input">
+        <button type="submit" name="action" value="test" class="btn btn-primary mt-3 w-full">Lưu và gửi thử</button>
+      </div>
+    </div>
+    <button type="submit" name="action" value="save" class="btn btn-secondary">Lưu</button>
+    <button type="submit" name="action" value="done" class="btn btn-primary">Xong, quay lại</button>
+  </c-staff.page_header>
+
+  <ol class="mb-4 grid gap-2 text-[13px] text-mut sm:grid-cols-2 xl:grid-cols-4">
+    {% for tip in "Bấm vào một phần trong email, viền xanh hiện ra;Sửa chữ, màu, sản phẩm ở bảng bên phải, email đổi ngay;Kéo phần mới từ cột trái vào, hoặc ↑ ↓ để đổi chỗ;Xem trên điện thoại, gửi thử, rồi bấm Xong"|split_rows %}
+    <li class="flex gap-2 rounded-xs bg-white px-3 py-2 ring-1 ring-line"><b class="text-ink">{{ forloop.counter }}</b>{{ tip.0 }}</li>
+    {% endfor %}
+  </ol>
+
+  <div class="grid items-start gap-4 xl:grid-cols-[196px_1fr_300px] 2xl:grid-cols-[220px_1fr_340px]">
+    {# Cột trái: thêm phần + cài đặt chung #}
+    <div class="flex flex-col gap-4 xl:sticky xl:top-4">
+      <section class="card">
+        <div class="border-b border-line px-4 py-3"><h2 class="text-[15px] font-semibold">Thêm phần</h2><p class="text-xs text-mut">Kéo vào email, thả ở vị trí muốn chèn, hoặc bấm để thêm cuối</p></div>
+        <div class="grid gap-1.5 p-3">
+          {% for key, label in block_types %}
+          <button type="button" draggable="true" @dragstart="dragNew($event, '{{ key }}')" @click="insert('{{ key }}')"
+                  class="flex cursor-grab items-center gap-2 rounded-xs border border-line px-3 py-2 text-left text-sm hover:border-ink active:cursor-grabbing">
+            <span class="text-mut">⋮⋮</span>{{ label }}</button>
+          {% endfor %}
+        </div>
+      </section>
+      <section class="card">
+        <div class="border-b border-line px-4 py-3"><h2 class="text-[15px] font-semibold">Cài đặt chung</h2></div>
+        <div class="flex flex-col gap-3 p-4 text-sm">
+          <div><span class="label">Phông chữ</span><div class="input flex items-center bg-canvas text-mut">Inter</div></div>
+          <div><span class="label">Màu nhấn</span>
+            <div class="flex flex-wrap gap-1.5">
+              {% for color in "#B42318,#111111,#1D4ED8,#047857,#B45309"|split_csv %}
+              <button type="button" class="size-7 rounded-full ring-offset-2" style="background: {{ color }}" :class="accent === '{{ color }}' && 'ring-2 ring-ink'" @click="accent = '{{ color }}'" aria-label="Màu {{ color }}"></button>
+              {% endfor %}
+              <input type="color" x-model="accent" class="size-7 cursor-pointer rounded-full border border-line" aria-label="Màu khác">
+            </div>
+          </div>
+          <p class="text-xs text-mut">Đầu và chân email dùng chung cho mọi chiến dịch.</p>
+        </div>
+      </section>
+    </div>
+
+    {# Giữa: email #}
+    <section class="card min-w-0 overflow-hidden">
+      <div class="flex items-center justify-between gap-2 border-b border-line px-4 py-2.5">
+        <div class="flex rounded-xs bg-stone p-1 text-[13px]">
+          <button type="button" class="rounded-xs px-3 py-1" :class="device === 'desktop' && 'bg-white shadow-sm font-medium'" @click="device = 'desktop'">Máy tính</button>
+          <button type="button" class="rounded-xs px-3 py-1" :class="device === 'mobile' && 'bg-white shadow-sm font-medium'" @click="device = 'mobile'">Điện thoại</button>
+        </div>
+        <div class="flex items-center gap-3 text-[13px]">
+          <span x-show="loading" class="text-mut">Đang cập nhật…</span>
+          <span x-show="dirty && !loading" x-cloak class="text-warn">Chưa lưu</span>
+          <button type="button" class="text-mut hover:text-ink disabled:opacity-40" :disabled="!history.length" @click="undo()">↶ Hoàn tác</button>
+        </div>
+      </div>
+      <div x-ref="wrap" class="relative max-h-[calc(100vh-200px)] min-h-[560px] overflow-auto bg-stone px-3 py-6"
+           @dragover.prevent="over($event)" @dragleave.self="dropAt = null" @drop.prevent="drop($event)">
+        <div x-ref="canvas" class="mx-auto bg-white shadow-sm transition-[width]" :style="`width: ${device === 'mobile' ? 375 : 600}px`" @click.self="sel = null"></div>
+        <div x-show="dropAt !== null" x-cloak class="pointer-events-none absolute inset-x-6 h-1 rounded-full bg-[#2563EB]" :style="`top: ${dropY - 2}px`"></div>
+      </div>
+    </section>
+
+    {# Phải: thuộc tính khối đang chọn #}
+    <section class="card xl:sticky xl:top-4">
+      <template x-if="!current">
+        <div class="px-5 py-12 text-center text-sm text-mut">Bấm vào một phần trong email để sửa.<br>Email có <b class="text-ink" x-text="blocks.length"></b> phần.</div>
+      </template>
+      <template x-if="current">
+        <div>
+          <div class="flex items-center justify-between border-b border-line px-5 py-3">
+            <div><h2 class="text-[15px] font-semibold" x-text="label(current.type)"></h2><span class="text-xs text-mut">Đang chọn · phần <span x-text="sel + 1"></span></span></div>
+            <button type="button" class="text-mut hover:text-ink" @click="sel = null" aria-label="Bỏ chọn">×</button>
+          </div>
+          <div class="flex max-h-[calc(100vh-220px)] flex-col gap-3.5 overflow-y-auto p-5 text-sm">
+
+            <template x-if="current.type === 'banner'"><div class="flex flex-col gap-3.5">
+              <div class="flex rounded-xs bg-stone p-1 text-[13px]">
+                <button type="button" class="flex-1 rounded-xs py-1" :class="!current.image && 'bg-white font-medium shadow-sm'" @click="current.image = ''">Chữ trên nền màu</button>
+                <label class="flex-1 cursor-pointer rounded-xs py-1 text-center" :class="current.image && 'bg-white font-medium shadow-sm'">Ảnh có sẵn<input type="file" accept="image/*" class="hidden" @change="upload($event, 'image')"></label>
+              </div>
+              <template x-if="current.image"><div><img :src="current.image" alt="" class="w-full rounded-xs border border-line"><p class="mt-1.5 text-xs text-mut">Ảnh rộng 1200px, bấm “Ảnh có sẵn” để đổi.</p></div></template>
+              <div><span class="label">Dòng nhỏ phía trên</span><input class="input" x-model="current.eyebrow"></div>
+              <div><span class="label">Tiêu đề dòng 1</span><input class="input" x-model="current.title"></div>
+              <div><span class="label">Tiêu đề dòng 2 (màu nhấn)</span><input class="input" x-model="current.title2"></div>
+              <div><span class="label">Mô tả</span><textarea class="input h-auto py-2" rows="3" x-model="current.text"></textarea></div>
+              <div class="grid grid-cols-2 gap-2"><div><span class="label">Chữ trên nút</span><input class="input" x-model="current.cta"></div><div><span class="label">Nút dẫn đến</span><input class="input" x-model="current.url" placeholder="/khuyen-mai/"></div></div>
+              <div><span class="label">Màu nền</span><div class="flex flex-wrap gap-1.5">
+                <template x-for="col in ['#111111', '#B42318', '#1F2A44', '#F3F2EF', '#EDE7DD', '#E6EEE9']"><button type="button" class="size-7 rounded-full border border-line ring-offset-2" :style="`background:${col}`" :class="current.bg === col && 'ring-2 ring-ink'" @click="current.bg = col"></button></template>
+                <input type="color" x-model="current.bg" class="size-7 cursor-pointer rounded-full border border-line"></div></div>
+            </div></template>
+
+            <template x-if="current.type === 'coupon'"><div class="flex flex-col gap-3.5">
+              <div><span class="label">Chọn mã</span>
+                <select class="input pr-8" x-model.number="current.promotion"><option value="">— Chọn mã giảm giá —</option>
+                  <template x-for="cp in coupons" :key="cp.id"><option :value="cp.id" x-text="cp.label" :selected="cp.id === current.promotion"></option></template></select>
+                <p class="mt-1.5 text-xs text-mut">Lấy từ Marketing › Khuyến mãi. Số tiền, điều kiện và hạn dùng tự điền theo mã.</p></div>
+              <div><span class="label">Ghi chú thay cho điều kiện (tuỳ chọn)</span><input class="input" x-model="current.note" placeholder="Cộng được với giá sale"></div>
+            </div></template>
+
+            <template x-if="current.type === 'products'"><div class="flex flex-col gap-3.5">
+              <div><span class="label">Tiêu đề khối</span><input class="input" x-model="current.title"></div>
+              <div><span class="label">Chọn sản phẩm bằng cách</span>
+                <div class="grid grid-cols-2 gap-2">
+                  <label class="cursor-pointer rounded-xs border p-2.5" :class="current.rule !== 'manual' ? 'border-ink bg-canvas' : 'border-line-2'"><input type="radio" class="hidden" :checked="current.rule !== 'manual'" @change="current.rule = 'deals'"><b class="block text-[13px]">Tự động theo quy tắc</b><span class="text-xs text-mut">Hệ thống chọn lúc gửi</span></label>
+                  <label class="cursor-pointer rounded-xs border p-2.5" :class="current.rule === 'manual' ? 'border-ink bg-canvas' : 'border-line-2'"><input type="radio" class="hidden" :checked="current.rule === 'manual'" @change="current.rule = 'manual'"><b class="block text-[13px]">Chọn tay</b><span class="text-xs text-mut">Bạn chọn và sắp thứ tự</span></label>
+                </div></div>
+              <template x-if="current.rule !== 'manual'"><div class="grid grid-cols-[1fr_90px] gap-2">
+                <select class="input pr-8" x-model="current.rule">{% for k, l in product_rules %}{% if k != "manual" %}<option value="{{ k }}">{{ l }}</option>{% endif %}{% endfor %}</select>
+                <select class="input pr-8" x-model.number="current.count"><template x-for="n in [2, 4, 6, 8]"><option :value="n" x-text="n + ' SP'" :selected="n === current.count"></option></template></select>
+              </div></template>
+              <template x-if="current.rule === 'manual'"><div>
+                <div class="relative"><input class="input" x-model="productQuery" placeholder="Tìm tên sản phẩm để thêm">
+                  <div x-show="productQuery" class="absolute inset-x-0 top-full z-20 mt-1 max-h-56 overflow-y-auto rounded-xs border border-line bg-white py-1 shadow-lg">
+                    <template x-for="p in productResults" :key="p.id"><button type="button" class="flex w-full justify-between gap-2 px-3 py-2 text-left text-[13px] hover:bg-stone" @click="addProduct(p)"><span x-text="p.name"></span><span class="shrink-0 text-mut" x-text="vnd(p.price)"></span></button></template>
+                    <p x-show="!productResults.length" class="px-3 py-2 text-[13px] text-mut">Không tìm thấy</p>
+                  </div></div>
+                <ul class="mt-2 divide-y divide-line rounded-xs border border-line">
+                  <template x-for="(id, i) in current.ids" :key="id">
+                    <li class="flex items-center gap-2 px-3 py-2">
+                      <div class="flex flex-col text-[10px] leading-none text-mut"><button type="button" @click="i > 0 && current.ids.splice(i - 1, 0, current.ids.splice(i, 1)[0])">▲</button><button type="button" @click="i < current.ids.length - 1 && current.ids.splice(i + 1, 0, current.ids.splice(i, 1)[0])">▼</button></div>
+                      <div class="min-w-0 flex-1"><div class="truncate text-[13px] font-medium" x-text="product(id).name"></div>
+                        <div class="text-xs"><b class="text-brand" x-text="vnd(product(id).price)"></b> <s class="text-mut" x-show="product(id).compare" x-text="vnd(product(id).compare)"></s> · <span :class="product(id).stock > 3 ? 'text-mut' : 'text-warn'" x-text="product(id).stock > 3 ? 'còn hàng' : (product(id).stock > 0 ? 'còn ' + product(id).stock : 'hết hàng')"></span></div></div>
+                      <button type="button" class="text-mut hover:text-brand" @click="current.ids.splice(i, 1)">×</button>
+                    </li>
+                  </template>
+                  <li x-show="!current.ids.length" class="px-3 py-4 text-center text-[13px] text-mut">Chưa chọn sản phẩm</li>
+                </ul></div></template>
+              <div class="grid gap-2 text-[13px]">
+                <label class="flex items-center gap-2"><input type="checkbox" class="checkbox" x-model="current.show_compare"> Giá gốc gạch ngang</label>
+                <label class="flex items-center gap-2"><input type="checkbox" class="checkbox" x-model="current.show_badge"> Nhãn % giảm</label>
+                <label class="flex items-center gap-2"><input type="checkbox" class="checkbox" x-model="current.show_button"> Nút Mua ngay</label>
+              </div>
+              <p class="text-xs text-mut">Giá và tồn kho lấy đúng lúc gửi; sản phẩm tự động hết hàng sẽ được thay bằng sản phẩm kế tiếp. Link tự gắn mã chiến dịch.</p>
+            </div></template>
+
+            <template x-if="current.type === 'posts'"><div class="flex flex-col gap-3.5">
+              <div><span class="label">Tiêu đề khối</span><input class="input" x-model="current.title"></div>
+              <div><span class="label">Số bài mới nhất</span><input type="number" min="1" max="4" class="input" x-model.number="current.count"></div>
+            </div></template>
+
+            <template x-if="current.type === 'perks'"><div class="flex flex-col gap-4">
+              <template x-for="(cell, k) in current.cells" :key="k"><div class="flex flex-col gap-2 rounded-xs border border-line p-3">
+                <b class="text-[13px]" x-text="'Ô ' + (k + 1)"></b>
+                <input class="input" x-model="cell.eyebrow" placeholder="Dòng nhỏ"><input class="input" x-model="cell.title" placeholder="Tiêu đề">
+                <div class="grid grid-cols-2 gap-2"><input class="input" x-model="cell.cta" placeholder="Chữ link"><input class="input" x-model="cell.url" placeholder="/duong-dan/"></div>
+                <div class="flex items-center gap-2 text-xs text-mut">Nền <input type="color" x-model="cell.bg" class="size-6 cursor-pointer rounded-full border border-line"></div>
+              </div></template>
+            </div></template>
+
+            <template x-if="current.type === 'text'"><div class="flex flex-col gap-3.5">
+              <div><span class="label">Nội dung</span><textarea class="input h-auto py-2" rows="8" x-model="current.text"></textarea>
+                <p class="mt-1.5 text-xs text-mut">Cách một dòng trống để tách đoạn. Chèn {tên khách} để gọi tên.</p></div>
+              <div class="flex rounded-xs bg-stone p-1 text-[13px]"><template x-for="a in [['left', 'Trái'], ['center', 'Giữa']]"><button type="button" class="flex-1 rounded-xs py-1" :class="current.align === a[0] && 'bg-white font-medium shadow-sm'" @click="current.align = a[0]" x-text="a[1]"></button></template></div>
+            </div></template>
+
+            <template x-if="current.type === 'image'"><div class="flex flex-col gap-3.5">
+              <template x-if="current.src"><img :src="current.src" alt="" class="w-full rounded-xs border border-line"></template>
+              <label class="btn btn-secondary cursor-pointer"><span x-text="current.src ? 'Đổi ảnh' : 'Tải ảnh lên'"></span><input type="file" accept="image/*" class="hidden" @change="upload($event, 'src')"></label>
+              <div><span class="label">Mô tả ảnh (alt)</span><input class="input" x-model="current.alt"></div>
+              <div><span class="label">Bấm ảnh dẫn đến</span><input class="input" x-model="current.url" placeholder="/khuyen-mai/"></div>
+            </div></template>
+
+            <template x-if="current.type === 'button'"><div class="flex flex-col gap-3.5">
+              <div><span class="label">Chữ trên nút</span><input class="input" x-model="current.label"></div>
+              <div><span class="label">Dẫn đến</span><input class="input" x-model="current.url"></div>
+              <div class="flex rounded-xs bg-stone p-1 text-[13px]"><template x-for="a in [['left', 'Trái'], ['center', 'Giữa']]"><button type="button" class="flex-1 rounded-xs py-1" :class="current.align === a[0] && 'bg-white font-medium shadow-sm'" @click="current.align = a[0]" x-text="a[1]"></button></template></div>
+            </div></template>
+
+            <template x-if="current.type === 'spacer'"><div>
+              <span class="label">Chiều cao: <b x-text="current.height + 'px'"></b></span><input type="range" min="8" max="80" step="4" class="w-full accent-ink" x-model.number="current.height">
+            </div></template>
+
+            <p x-show="uploadError" class="text-xs text-brand" x-text="uploadError"></p>
+            <div class="flex gap-2 border-t border-line pt-3.5">
+              <button type="button" class="btn btn-ghost flex-1" @click="dupBlock(sel)">Nhân bản</button>
+              <button type="button" class="btn btn-ghost flex-1 text-brand" @click="removeBlock(sel)">Xoá phần</button>
+            </div>
+          </div>
+        </div>
+      </template>
+    </section>
+  </div>
+</form>
+{% endblock %}

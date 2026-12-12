@@ -1,0 +1,15 @@
+{% for b in blocks %}
+{% if editor %}<div data-block="{{ forloop.counter0 }}" class="group relative cursor-pointer outline-2 -outline-offset-2" :class="sel === {{ forloop.counter0 }} ? 'outline outline-[#2563EB]' : 'hover:outline hover:outline-[#93C5FD]'" @click="sel = {{ forloop.counter0 }}">
+  <div x-show="sel === {{ forloop.counter0 }}" class="absolute top-2 right-2 z-10 flex gap-1 rounded-xs bg-white p-1 text-xs shadow" @click.stop>
+    <button type="button" class="size-6 rounded-xs hover:bg-stone" @click="moveBlock({{ forloop.counter0 }}, -1)" title="Lên">↑</button>
+    <button type="button" class="size-6 rounded-xs hover:bg-stone" @click="moveBlock({{ forloop.counter0 }}, 1)" title="Xuống">↓</button>
+    <button type="button" class="size-6 rounded-xs hover:bg-stone" @click="dupBlock({{ forloop.counter0 }})" title="Nhân bản">⧉</button>
+    <button type="button" class="size-6 rounded-xs text-brand hover:bg-stone" @click="removeBlock({{ forloop.counter0 }})" title="Xoá">×</button>
+  </div>
+{% endif %}
+{% include "emails/blocks/"|add:b.type|add:".html" %}
+{% if editor %}</div>{% endif %}
+{% empty %}
+<div style="padding:48px 40px;text-align:center;color:#5F5F5F;font-size:14px;">Email chưa có nội dung. Kéo một phần từ cột trái vào đây.</div>
+{% endfor %}
+<div style="height:36px;"></div>

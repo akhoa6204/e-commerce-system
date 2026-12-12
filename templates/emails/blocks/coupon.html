@@ -1,0 +1,13 @@
+<div style="padding:28px 40px 0;">
+{% if b.coupon %}
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="border:1.5px dashed {{ accent }};border-radius:3px;">
+  <tr>
+    <td width="130" align="center" style="padding:18px 8px;border-right:1.5px dashed {{ accent }};">
+      <div style="font-size:26px;font-weight:700;color:{{ accent }};">{{ b.coupon.amount }}</div><div style="font-size:11px;color:#5F5F5F;">riêng cho bạn</div></td>
+    <td style="padding:16px 20px;font-size:14px;line-height:1.6;">
+      <b>Mã {{ b.coupon.code }}</b> · {{ b.coupon.text|lower }}
+      <div style="font-size:13px;color:#5F5F5F;">{% if b.note %}{{ b.note }}{% else %}{{ b.coupon.condition }}{% endif %}{% if b.coupon.ends %} · hạn hết {{ b.coupon.ends|date:"d/m" }}{% endif %}</div></td>
+  </tr>
+</table>
+{% elif editor %}<div style="padding:18px;border:1.5px dashed #D6D3CC;color:#5F5F5F;font-size:13px;text-align:center;">Chọn mã giảm giá ở bảng bên phải</div>{% endif %}
+</div>

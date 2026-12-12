@@ -1,0 +1,178 @@
+{% extends "layouts/staff.html" %}
+{% block title %}{% if c.pk %}Chiến dịch: {{ c.name }}{% else %}Tạo chiến dịch email{% endif %}{% endblock %}
+{% block content %}
+<c-staff.page_header title="{% if c.pk %}Chiến dịch: {{ c.name|truncatechars:60 }}{% else %}Tạo chiến dịch email{% endif %}" crumb="Email" crumb_url="{% url 'staff_marketing:list' %}"
+  subtitle="{% if c.pk %}{{ c.get_status_display }}{% if c.status == 'scheduled' %} · gửi lúc {{ c.send_at|date:'H:i d/m/Y' }}{% endif %}{% endif %}">
+  {% if c.status == "scheduled" %}<button type="submit" form="action-form" name="action" value="cancel" class="btn btn-secondary">Chuyển về nháp</button>{% endif %}
+  {% if c.pk %}<button type="submit" form="action-form" name="action" value="duplicate" class="btn btn-ghost">Nhân bản</button>{% endif %}
+  {% if c.pk and c.status == "draft" %}<button type="submit" form="action-form" name="action" value="delete" class="btn btn-ghost text-brand">Xoá</button>{% endif %}
+  <button type="submit" form="campaign-form" name="action" value="save" class="btn btn-secondary">Lưu nháp</button>
+</c-staff.page_header>
+{% if c.pk %}<form id="action-form" method="post" action="{% url 'staff_marketing:action' c.pk %}">{% csrf_token %}</form>{% endif %}
+
+<ol class="mb-5 flex flex-wrap gap-2 text-sm">
+  {% with content_ok=c.subject segments_ok=recipients %}
+  <li class="inline-flex h-9 items-center gap-2 rounded-xs border px-3 {% if content_ok and c.blocks %}border-line-2{% else %}border-ink bg-ink text-white{% endif %}"><b>{% if content_ok and c.blocks %}✓{% else %}1{% endif %}</b> Nội dung</li>
+  <li class="inline-flex h-9 items-center gap-2 rounded-xs border px-3 {% if content_ok and c.blocks and not segments_ok %}border-ink bg-ink text-white{% else %}border-line-2{% endif %}"><b>{% if segments_ok %}✓{% else %}2{% endif %}</b> Người nhận</li>
+  <li class="inline-flex h-9 items-center gap-2 rounded-xs border border-line-2 px-3"><b>3</b> Lịch gửi</li>
+  <li class="inline-flex h-9 items-center gap-2 rounded-xs border px-3 {% if content_ok and c.blocks and segments_ok %}border-ink bg-ink text-white{% else %}border-line-2{% endif %}"><b>4</b> Kiểm tra và gửi</li>
+  {% endwith %}
+</ol>
+
+<form id="campaign-form" method="post" class="grid items-start gap-5 xl:grid-cols-[1fr_340px]"
+      x-data="{ when: '{% if c.status == 'scheduled' or c.send_at %}later{% else %}now{% endif %}', sure: false }">
+  {% csrf_token %}
+  <div class="flex min-w-0 flex-col gap-5">
+    <c-form.errors :form="form" />
+
+    {# 1. Nội dung #}
+    <section class="card">
+      <div class="card-head"><h2 class="card-title">1. Nội dung</h2>{% if c.subject and c.blocks %}<span class="text-[13px] text-ok">Xong</span>{% endif %}</div>
+      <div class="card-body flex flex-col gap-4">
+        <div x-data="{ n: {{ form.subject.value|default:''|length }} }">
+          <label class="label" for="id_subject">Tiêu đề email <span class="text-brand">*</span></label>
+          <input id="id_subject" name="subject" value="{{ form.subject.value|default:'' }}" maxlength="150" required class="input" @input="n = $event.target.value.length" placeholder="Sale 12.12: giảm đến 50%, thêm mã 200K cho bạn">
+          <p class="mt-1.5 text-xs" :class="n > 60 ? 'text-warn' : 'text-mut'"><span x-text="n"></span> / 60 ký tự · có thể chèn {tên khách}</p>
+          {% if form.subject.errors %}<p class="mt-1 text-xs text-brand">{{ form.subject.errors|first }}</p>{% endif %}
+        </div>
+        <c-form.field :field="form.preheader" hint="Hiện cạnh tiêu đề trong hộp thư, nên dưới 90 ký tự" />
+        <c-form.field :field="form.name" hint="Chỉ nhân viên thấy. Để trống thì lấy theo tiêu đề." />
+
+        <div x-data="{ src: '{% if c.promotion_id %}promo{% else %}free{% endif %}' }">
+          <span class="label">Lấy nội dung từ</span>
+          <div class="grid gap-2 sm:grid-cols-2">
+            <label class="flex cursor-pointer gap-3 rounded-xs border p-3.5" :class="src === 'promo' ? 'border-ink bg-canvas' : 'border-line-2'">
+              <input type="radio" x-model="src" value="promo" class="mt-0.5 accent-ink"><span><span class="block text-sm font-medium">Chương trình khuyến mãi</span><span class="block text-xs text-mut">Tự lấy banner, mã, sản phẩm</span></span></label>
+            <label class="flex cursor-pointer gap-3 rounded-xs border p-3.5" :class="src === 'free' ? 'border-ink bg-canvas' : 'border-line-2'">
+              <input type="radio" x-model="src" value="free" class="mt-0.5 accent-ink"><span><span class="block text-sm font-medium">Soạn tự do</span><span class="block text-xs text-mut">Kéo thả các phần trong trình dựng</span></span></label>
+          </div>
+          <div x-show="src === 'promo'" class="mt-3 flex flex-wrap items-end gap-2">
+            <div class="min-w-[240px] flex-1">{{ form.promotion }}</div>
+            <button type="submit" name="action" value="from_promo" class="btn btn-secondary">Dựng bố cục từ chương trình</button>
+          </div>
+          <p x-show="src === 'promo'" class="mt-1.5 text-xs text-mut">Dựng lại sẽ thay bố cục hiện tại.</p>
+        </div>
+
+        <div x-data="layoutList({{ layout_json }}, {{ defaults_json }})">
+          <input type="hidden" name="blocks" :value="json">
+          <span class="label">Bố cục email · đọc từ trên xuống, kéo để đổi thứ tự</span>
+          <div class="rounded-xs border border-line">
+            <template x-for="(r, i) in rows" :key="i + r.label + r.summary">
+              <div class="flex items-center gap-3 border-b border-line px-3 py-2.5 last:border-b-0" draggable="true"
+                   @dragstart="drag(i)" @dragover.prevent @drop="move(rows, i)" :class="dragFrom === i && 'opacity-50'">
+                <span class="cursor-grab text-mut select-none">⋮⋮</span>
+                <span class="w-4 text-xs text-mut" x-text="i + 1"></span>
+                <div class="min-w-0 flex-1"><div class="text-sm font-medium" x-text="r.label"></div><div class="truncate text-xs text-mut" x-text="r.summary"></div></div>
+                <button type="submit" name="action" value="builder" class="text-[13px] text-mut hover:text-ink">Sửa</button>
+                <button type="button" class="px-1 text-mut hover:text-brand" @click="remove(i)" aria-label="Xoá phần">×</button>
+              </div>
+            </template>
+            <p x-show="!rows.length" class="px-3 py-6 text-center text-sm text-mut">Chưa có phần nào. Chọn chương trình khuyến mãi hoặc thêm phần bên dưới.</p>
+            <div class="flex flex-wrap items-center gap-1.5 border-t border-line bg-canvas px-3 py-2.5 text-[13px]">
+              <span class="text-mut">+ Thêm phần:</span>
+              {% for key, label in block_types %}<button type="button" class="rounded-xs border border-line-2 bg-white px-2 py-1 hover:border-ink" @click="add('{{ key }}', '{{ label }}')">{{ label }}</button>{% endfor %}
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    {# 2. Người nhận #}
+    <section class="card">
+      <div class="card-head"><h2 class="card-title">2. Người nhận</h2><span class="text-[13px] text-mut">Chọn một hoặc nhiều nhóm</span></div>
+      <div class="card-body">
+        <div class="divide-y divide-line rounded-xs border border-line">
+          {% for row in segments %}
+          <label class="flex cursor-pointer items-center gap-3 px-3.5 py-3 hover:bg-canvas">
+            <input type="checkbox" name="segments" value="{{ row.seg.pk }}" class="checkbox" {% if row.checked %}checked{% endif %}>
+            <span class="min-w-0 flex-1"><span class="block text-sm font-medium">{{ row.seg.name }}</span><span class="block text-xs text-mut">{{ row.seg.description|default:row.seg.get_rule_display }}</span></span>
+            <span class="text-sm tabular-nums">{{ row.count|num }}</span>
+          </label>
+          {% endfor %}
+        </div>
+        <div class="mt-3 flex flex-wrap items-center justify-between gap-2 text-[13px]">
+          <button type="button" class="font-medium underline" @click="$dispatch('open-modal', 'segment')">+ Tạo nhóm theo điều kiện</button>
+          <span class="text-mut">Gộp nhiều nhóm thì không gửi trùng</span>
+        </div>
+        <p class="mt-3 rounded-xs bg-stone px-3 py-2.5 text-xs text-mut"><b class="text-ink">Loại trừ tự động:</b> chưa đồng ý nhận tin ({{ exclusions.not_opted|num }}) · đã huỷ nhận tin hoặc email bị trả lại ({{ exclusions.suppressed|num }}) · tài khoản bị khoá ({{ exclusions.locked|num }})</p>
+      </div>
+    </section>
+
+    {# 3. Lịch gửi #}
+    <section class="card">
+      <div class="card-head"><h2 class="card-title">3. Lịch gửi</h2></div>
+      <div class="card-body flex flex-col gap-4">
+        <div class="grid gap-2 sm:grid-cols-2">
+          <label class="flex cursor-pointer gap-3 rounded-xs border p-3.5" :class="when === 'now' ? 'border-ink bg-canvas' : 'border-line-2'">
+            <input type="radio" x-model="when" value="now" class="mt-0.5 accent-ink"><span><span class="block text-sm font-medium">Gửi ngay</span><span class="block text-xs text-mut">Bắt đầu gửi sau khi bấm xác nhận</span></span></label>
+          <label class="flex cursor-pointer gap-3 rounded-xs border p-3.5" :class="when === 'later' ? 'border-ink bg-canvas' : 'border-line-2'">
+            <input type="radio" x-model="when" value="later" class="mt-0.5 accent-ink"><span class="flex-1"><span class="block text-sm font-medium">Hẹn giờ</span>
+              <input type="datetime-local" name="send_at" value="{{ c.send_at|date:'Y-m-d\TH:i' }}" class="input mt-2 h-9 text-sm" :disabled="when !== 'later'"></span></label>
+        </div>
+        <div class="grid items-center gap-3 sm:grid-cols-[200px_1fr]">
+          <div>{{ form.spread_minutes }}</div>
+          <p class="text-xs text-mut">Gửi dần để tránh bị đánh dấu thư rác và không quá tải web lúc khách vào.</p>
+        </div>
+      </div>
+    </section>
+
+    {# 4. Kiểm tra và gửi #}
+    <section class="card">
+      <div class="card-head"><h2 class="card-title">4. Kiểm tra và gửi</h2></div>
+      <div class="card-body">
+        <dl class="grid gap-3 text-sm sm:grid-cols-3">
+          <div class="rounded-xs bg-stone p-3"><dt class="text-xs text-mut">Sẽ gửi</dt><dd class="mt-1 text-lg font-semibold">{{ recipients|num }} email</dd></div>
+          <div class="rounded-xs bg-stone p-3"><dt class="text-xs text-mut">Tiêu đề</dt><dd class="mt-1 truncate font-medium">{{ c.subject|default:"—" }}</dd></div>
+          <div class="rounded-xs bg-stone p-3"><dt class="text-xs text-mut">Thời gian</dt><dd class="mt-1 font-medium" x-text="when === 'now' ? 'Ngay khi xác nhận' : 'Theo giờ hẹn'"></dd></div>
+        </dl>
+        <p class="mt-3 text-xs text-mut">Số người nhận tính theo nhóm đã lưu. Danh sách được chốt lúc bắt đầu gửi. Có thể huỷ hẹn giờ trước khi gửi; khi đã gửi chỉ tạm dừng được phần chưa gửi.</p>
+        <div class="mt-4 flex flex-wrap items-center gap-2">
+          <button type="button" x-show="!sure" class="btn btn-primary" @click="sure = true" x-text="when === 'now' ? 'Gửi ngay' : 'Hẹn giờ gửi'"></button>
+          <template x-if="sure">
+            <div class="flex flex-wrap items-center gap-2">
+              <button type="submit" name="action" :value="when === 'now' ? 'send' : 'schedule'" class="btn btn-danger-solid" x-text="when === 'now' ? 'Xác nhận gửi {{ recipients }} email' : 'Xác nhận hẹn giờ'"></button>
+              <button type="button" class="btn btn-ghost" @click="sure = false">Thôi</button>
+            </div>
+          </template>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <aside class="flex flex-col gap-5 xl:sticky xl:top-5">
+    <section class="card overflow-hidden">
+      <div class="card-head"><h2 class="card-title">Xem trước</h2>{% if c.pk %}<a href="{% url 'staff_marketing:preview' c.pk %}" target="_blank" class="text-[13px] text-mut hover:text-ink">Bản đầy đủ ↗</a>{% endif %}</div>
+      {% if c.pk %}
+      <div class="h-[420px] overflow-hidden bg-stone">
+        <iframe src="{% url 'staff_marketing:preview' c.pk %}" title="Xem trước email" class="pointer-events-none h-[840px] w-[680px] origin-top-left scale-50 border-0" loading="lazy"></iframe>
+      </div>
+      {% else %}<p class="px-5 py-10 text-center text-sm text-mut">Lưu nháp để xem trước.</p>{% endif %}
+      <div class="border-t border-line p-4"><button type="submit" name="action" value="builder" class="btn btn-secondary w-full">Mở trình dựng email (kéo thả)</button></div>
+    </section>
+    <section class="card">
+      <div class="card-head"><h2 class="card-title">Gửi thử</h2></div>
+      <div class="card-body">
+        <label class="label" for="test-emails">Gửi thử đến</label>
+        <div class="flex gap-2"><input id="test-emails" name="test_emails" value="{{ test_email|default:request.user.email }}" class="input" placeholder="email1, email2">
+          <button type="submit" name="action" value="test" class="btn btn-secondary shrink-0">Gửi thử</button></div>
+        <p class="mt-2 text-xs text-mut">Nên gửi thử để xem trên Gmail và điện thoại trước khi gửi thật. Bản thử không tính vào thống kê.</p>
+      </div>
+    </section>
+  </aside>
+</form>
+
+<c-modal id="segment" title="Tạo nhóm theo điều kiện">
+  <form method="post" action="{% url 'staff_marketing:segment_save' %}" class="flex flex-col gap-4" x-data="{ rule: 'recent_buyers' }">{% csrf_token %}
+    <input type="hidden" name="next" value="{{ request.get_full_path }}">
+    <c-form.field :field="segment_form.name" />
+    <div><label class="label" for="id_rule">Điều kiện</label>
+      <select name="rule" id="id_rule" x-model="rule" class="input pr-8">{% for k, l in segment_form.rule.field.choices %}<option value="{{ k }}">{{ l }}</option>{% endfor %}</select></div>
+    <div x-show="rule === 'recent_buyers' || rule === 'old_device'"><label class="label">Số ngày</label><input type="number" name="days" value="90" min="1" class="input"></div>
+    <div x-show="rule === 'brand_fans'"><label class="label">Hãng</label>{{ segment_form.brand }}</div>
+    <div x-show="rule === 'category_buyers'"><label class="label">Danh mục</label>{{ segment_form.category }}</div>
+    <c-form.field :field="segment_form.description" />
+    <p class="text-xs text-mut">Nhóm luôn chỉ gồm khách đã đồng ý nhận tin. Số người được tính lại mỗi lần gửi.</p>
+    <div class="flex justify-end gap-2"><button type="button" class="btn btn-ghost" @click="$dispatch('close-modal')">Huỷ</button><button type="submit" class="btn btn-primary">Tạo nhóm</button></div>
+  </form>
+</c-modal>
+{% endblock %}

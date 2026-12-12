@@ -1,0 +1,13 @@
+{% if b.image %}
+<a href="{{ b.url|default:'/' }}"><img src="{{ b.image }}" alt="{{ b.title }}" width="600" style="display:block;width:100%;height:auto;border:0;"></a>
+{% else %}
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:{{ b.bg|default:'#111111' }};">
+  <tr><td style="padding:40px;color:{% if b.dark %}#FFFFFF{% else %}#111111{% endif %};">
+    {% if b.eyebrow %}<div style="font-size:13px;opacity:.75;">{{ b.eyebrow }}</div>{% endif %}
+    <div style="margin-top:10px;font-size:40px;line-height:1.08;font-weight:700;letter-spacing:-1.2px;">{{ b.title }}{% if b.title2 %}<br><span style="color:{{ accent }};{% if b.dark %}color:#FF8A7A;{% endif %}">{{ b.title2 }}</span>{% endif %}</div>
+    {% if b.text %}<div style="margin-top:14px;max-width:380px;font-size:15px;line-height:1.6;opacity:.85;">{{ b.text }}</div>{% endif %}
+    {% if b.cta %}<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin-top:24px;"><tr><td style="background:{% if b.dark %}#FFFFFF{% else %}#111111{% endif %};border-radius:2px;">
+      <a href="{{ b.url|default:'/' }}" style="display:inline-block;padding:14px 26px;font-size:15px;font-weight:600;color:{% if b.dark %}#111111{% else %}#FFFFFF{% endif %};text-decoration:none;">{{ b.cta }}</a></td></tr></table>{% endif %}
+  </td></tr>
+</table>
+{% endif %}
