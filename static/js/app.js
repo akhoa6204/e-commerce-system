@@ -70,6 +70,22 @@ document.addEventListener('alpine:init', () => {
     remove(i) { this.picked = this.picked.filter(x => x !== i); },
   }));
 
+
+  // Mẫu kiểm tra máy cũ: mục + lựa chọn (không trừ / trừ tiền / không thu) và loại tối đa.
+  Alpine.data('checkEditor', (items, common = []) => ({
+    ...sortableMixin,
+    items, common,
+    get json() { return JSON.stringify(this.items); },
+    blankOption(label = '') { return { id: null, label, action: 'none', amount: 0, grade: 'A' }; },
+    addItem(name = '') { this.items.push({ id: null, name, hint: '', replaces: null, options: [this.blankOption('Tốt'), this.blankOption('Lỗi')] }); },
+    override(c) {
+      if (this.items.some(i => i.replaces === c.id)) return;
+      this.items.push({ id: null, name: c.name, hint: c.hint, replaces: c.id, options: c.options.map(o => ({ ...o, id: null })) });
+    },
+    overridden(c) { return this.items.some(i => i.replaces === c.id); },
+    money(v) { return String(v || '').replace(/\D/g, '').replace(/\B(?=(\d{3})+(?!\d))/g, '.'); },
+  }));
+
   // Bảng phiên bản + màu của sản phẩm (Option / OptionColor), gửi về server dưới dạng JSON.
   Alpine.data('variantEditor', (options) => ({
     ...sortableMixin,

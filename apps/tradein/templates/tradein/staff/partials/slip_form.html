@@ -1,0 +1,115 @@
+<div class="grid items-start gap-5 xl:grid-cols-[1fr_380px]">
+  <div class="flex min-w-0 flex-col gap-5">
+    <section class="card">
+      <div class="card-head"><h2 class="card-title">Khách hàng</h2></div>
+      <div class="card-body grid gap-4 sm:grid-cols-3">
+        <div><label class="label">Họ tên <span class="text-brand">*</span></label><input name="full_name" value="{{ data.full_name|default:'' }}" class="input" required></div>
+        <div><label class="label">Số điện thoại <span class="text-brand">*</span></label><input name="phone" value="{{ data.phone|default:'' }}" class="input" inputmode="tel" required></div>
+        <div><label class="label">Hình thức</label><select name="channel" class="input pr-8">{% for k, l in channels %}<option value="{{ k }}" {% if data.channel == k %}selected{% endif %}>{{ l }}</option>{% endfor %}</select></div>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="card-head"><h2 class="card-title">Máy cũ</h2><span class="text-xs text-mut">Mục kiểm tra đổi theo loại máy và hãng</span></div>
+      <div class="card-body flex flex-col gap-4">
+        <div class="flex flex-wrap gap-2">
+          {% for t in types %}
+          <label class="cursor-pointer"><input type="radio" name="device_type" value="{{ t.pk }}" class="peer sr-only" {% if t.pk == device_type.pk %}checked{% endif %}><span class="chip peer-checked:border-ink peer-checked:bg-ink peer-checked:text-white">{{ t.name }}</span></label>
+          {% endfor %}
+        </div>
+        <div class="grid gap-4 sm:grid-cols-[180px_1fr]">
+          <div><label class="label">Hãng</label>
+            <select name="brand" class="input pr-8"><option value="">Tất cả hãng</option>{% for b in brands %}<option value="{{ b.pk }}" {% if b.pk == brand.pk %}selected{% endif %}>{{ b.name }}</option>{% endfor %}</select></div>
+          <div><label class="label">Dòng máy theo bảng giá <span class="text-brand">*</span></label>
+            <select name="price_row" class="input pr-8"><option value="">Chọn dòng máy</option>{% for r in rows %}<option value="{{ r.pk }}" {% if r.pk == row.pk %}selected{% endif %}>{{ r.model_name }} {{ r.variant }} · A {{ r.price_a|vnd }}</option>{% endfor %}</select></div>
+        </div>
+        {% if device_type.info_fields %}
+        <div class="grid gap-4 sm:grid-cols-3">
+          {% for f in device_type.info_fields %}{% if f.key != "model" and f.key != "storage" %}
+          <div><label class="label">{{ f.label }}{% if f.required %} <span class="text-brand">*</span>{% endif %}</label>
+            <input name="info-{{ f.key }}" value="{{ info|get_item:f.key|default:'' }}" class="input"></div>
+          {% endif %}{% endfor %}
+        </div>
+        <label class="flex items-center gap-2 rounded-xs bg-canvas px-3 py-2.5 text-[13px]"><input type="checkbox" name="info-verified" class="checkbox" {% if info.verified %}checked{% endif %}>
+          {% if device_type.slug == "laptop" %}Cấu hình đọc từ máy khớp với khai báo (CPU, RAM, ổ cứng){% else %}Đã kiểm tra IMEI: không báo mất, không bị khoá mạng{% endif %}</label>
+        {% endif %}
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="card-head">
+        <div><h2 class="card-title">Kiểm tra tình trạng</h2>
+          <p class="mt-0.5 text-[13px] text-mut">Mẫu {{ device_type.name }}{% if brand %} · thêm mục riêng của {{ brand.name }}{% else %} · dùng chung cho mọi hãng{% endif %}. Mức trừ lấy từ mẫu kiểm tra.</p></div>
+        {% if device_type %}<a href="{% url 'staff_tradein:checks' %}?loai={{ device_type.pk }}{% if brand %}&hang={{ brand.pk }}{% endif %}" target="_blank" class="text-[13px] underline">Sửa mẫu</a>{% endif %}
+      </div>
+      <div class="divide-y divide-line">
+        {% for item in items %}
+        <div class="grid gap-2 px-5 py-3.5 md:grid-cols-[200px_1fr]">
+          <div><div class="text-sm font-medium">{{ item.name }}</div>{% if item.hint %}<div class="text-xs text-mut">{{ item.hint }}</div>{% endif %}</div>
+          <div class="flex flex-wrap gap-1.5">
+            {% for o in item.options.all %}
+            <label class="cursor-pointer"><input type="radio" name="chk-{{ item.pk }}" value="{{ o.pk }}" class="peer sr-only" {% if selections|get_item:item.pk == o.pk %}checked{% endif %}>
+              <span class="chip h-8 gap-1.5 {% if o.action == 'reject' %}peer-checked:border-brand peer-checked:bg-brand{% else %}peer-checked:border-ink peer-checked:bg-ink{% endif %} peer-checked:text-white">{{ o.label }}
+                {% if o.action == "deduct" %}<span class="text-[11px] opacity-70">−{{ o.amount|short_vnd }}</span>{% elif o.action == "reject" %}<span class="text-[11px] opacity-70">Không thu</span>{% endif %}</span></label>
+            {% endfor %}
+          </div>
+        </div>
+        {% empty %}
+        <p class="px-5 py-4 text-sm text-mut">Loại máy này chưa có mục kiểm tra.</p>
+        {% endfor %}
+      </div>
+      <div class="flex items-center justify-between border-t border-line px-5 py-3.5">
+        <span class="text-[13px] text-mut">Xếp loại tự động theo kết quả kiểm tra{% if remaining %} · còn {{ remaining }} mục cần kiểm tra{% endif %}</span>
+        <span class="flex gap-1">{% for g in "ABC" %}<span class="flex size-8 items-center justify-center rounded-xs text-sm font-semibold {% if valuation.results and valuation.grade == g %}bg-ink text-white{% else %}bg-stone text-mut{% endif %}">{{ g }}</span>{% endfor %}</span>
+      </div>
+    </section>
+  </div>
+
+  <aside class="flex flex-col gap-5 xl:sticky xl:top-20">
+    <section class="card">
+      <div class="card-head"><h2 class="card-title">Máy mới khách mua</h2></div>
+      <div class="card-body">
+        <select name="new_variant" class="input pr-8"><option value="">Khách chỉ bán máy, không mua mới</option>
+          {% for v in new_variants %}<option value="{{ v.pk }}" {% if v.pk == new_variant.pk %}selected{% endif %} {% if not v.stock %}disabled{% endif %}>{{ v.option.product.name }} {{ v.option.name }} · {{ v.color }} · {{ v.price|vnd }}{% if not v.stock %} (hết hàng){% endif %}</option>{% endfor %}
+        </select>
+        {% if new_variant %}<p class="mt-2 text-xs text-mut">{{ new_variant.sku }} · còn {{ new_variant.stock }} máy</p>{% endif %}
+      </div>
+    </section>
+    <section class="card">
+      <div class="card-head"><h2 class="card-title">{% if new_variant %}Đổi máy mới{% else %}Tính tiền{% endif %}</h2></div>
+      <div class="card-body flex flex-col gap-2 text-sm">
+        {% if row %}
+          <div class="flex justify-between"><span class="text-mut">Giá thu theo bảng giá{% if valuation.results %} (loại {{ valuation.grade }}){% endif %}</span><span>{{ valuation.base_price|vnd }}</span></div>
+          {% for r in deduct_lines %}<div class="flex justify-between text-[13px]"><span class="text-mut">Trừ: {{ r.item|lower }} {{ r.option|lower }}</span><span>−{{ r.amount|vnd }}</span></div>{% endfor %}
+          {% if valuation.rejected %}<p class="rounded-xs bg-brand-soft px-3 py-2 text-[13px] text-brand">Không thu máy: {{ valuation.reject_reasons|join:", " }}</p>{% endif %}
+          <div class="flex justify-between border-t border-line pt-2 font-semibold"><span>Giá thu máy cũ</span><span>{{ valuation.offer_price|vnd }}</span></div>
+          {% if new_variant %}
+            {% if bonus %}<div class="flex justify-between"><span class="text-mut">Trợ giá đổi mới<span class="block text-xs">{{ bonus.label }}</span></span><span class="text-ok">+{{ bonus.amount|vnd }}</span></div>{% endif %}
+            <div class="flex justify-between"><span class="text-mut">Tổng trừ vào máy mới</span><span>{{ credit|vnd }}</span></div>
+            <div class="flex justify-between"><span class="text-mut">Giá máy mới</span><span>{{ new_variant.price|vnd }}</span></div>
+            <div class="mt-1 flex items-baseline justify-between border-t border-line pt-2"><span class="font-semibold">Khách trả thêm</span><span class="text-2xl font-semibold text-brand">{{ pay_more|vnd }}</span></div>
+          {% else %}
+            <p class="text-xs text-mut">Nếu khách chỉ bán máy, không mua mới: cửa hàng trả khách đúng giá thu, không có trợ giá.{% if bonus %} Mua máy mới được trợ thêm đến {{ bonus.amount|vnd }}.{% endif %}</p>
+          {% endif %}
+        {% else %}
+          <p class="text-mut">Chọn dòng máy để tính giá thu.</p>
+        {% endif %}
+      </div>
+      <div class="flex flex-col gap-2 border-t border-line p-5">
+        {% if slip.status != "collected" and slip.status != "cancelled" %}
+        <button name="action" value="accept" class="btn btn-primary w-full" {% if not row or valuation.rejected %}disabled{% endif %}>{% if new_variant %}Khách đồng ý · tạo đơn tại quầy{% else %}Khách đồng ý · thu máy{% endif %}</button>
+        <div class="grid grid-cols-2 gap-2">
+          <button name="action" value="quote" class="btn btn-secondary">Lưu báo giá</button>
+          <button name="action" value="decline" class="btn btn-secondary">Khách không đồng ý</button>
+        </div>
+        {% else %}
+        <button name="action" value="save" class="btn btn-secondary w-full">Lưu ghi chú</button>
+        {% if slip.order %}<a href="{% url 'staff_orders:detail' slip.order.code %}" class="text-center text-[13px] underline">Xem đơn {{ slip.order.code }}</a>{% endif %}
+        {% endif %}
+      </div>
+    </section>
+    <section class="card">
+      <div class="card-body"><label class="label">Ghi chú nội bộ</label><textarea name="note" rows="3" class="input h-auto py-2.5">{{ data.note|default:'' }}</textarea></div>
+    </section>
+  </aside>
+</div>

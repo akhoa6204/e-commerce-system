@@ -118,3 +118,10 @@ def ago(value):
         if secs >= size:
             return f"{secs // size} {unit}"
     return ""
+
+
+@register.filter
+def mask_phone(value):
+    """0903123218 -> 0903 ••• 218 (ẩn bớt số điện thoại trên danh sách)."""
+    digits = "".join(c for c in str(value or "") if c.isdigit())
+    return f"{digits[:4]} ••• {digits[-3:]}" if len(digits) >= 8 else value

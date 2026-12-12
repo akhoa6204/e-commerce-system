@@ -1,0 +1,93 @@
+{% extends "layouts/staff.html" %}
+{% block title %}Bảng giá thu cũ{% endblock %}
+{% block content %}
+<c-staff.page_header title="Bảng giá thu cũ" crumb="Sản phẩm" subtitle="{% if last_update %}Cập nhật {{ last_update|date:'d/m/Y' }}{% endif %}">
+  <form method="post" action="{% url 'staff_tradein:price_import' %}" enctype="multipart/form-data" x-data>{% csrf_token %}
+    <label class="btn btn-secondary cursor-pointer"><c-icon name="upload" /> Nhập từ Excel<input type="file" name="file" accept=".csv" class="sr-only" @change="$el.closest('form').submit()"></label>
+  </form>
+  <button type="submit" form="prices-form" class="btn btn-primary">Lưu bảng giá</button>
+</c-staff.page_header>
+
+<form class="mb-4 flex flex-wrap items-center gap-2" x-data @change="$el.requestSubmit()">
+  <input type="search" name="q" value="{{ params.q }}" placeholder="Tìm dòng máy" class="input h-9 w-full max-w-[240px] text-sm">
+  <select name="hang" class="input h-9 w-auto text-sm"><option value="">Hãng: Tất cả</option>{% for b in brands %}<option value="{{ b.slug }}" {% if params.hang == b.slug %}selected{% endif %}>{{ b.name }}</option>{% endfor %}</select>
+  <select name="loai" class="input h-9 w-auto text-sm"><option value="">Loại thiết bị: Tất cả</option>{% for t in types %}<option value="{{ t.slug }}" {% if params.loai == t.slug %}selected{% endif %}>{{ t.name }}</option>{% endfor %}</select>
+</form>
+
+<div class="grid items-start gap-5 xl:grid-cols-[1fr_340px]">
+  <form id="prices-form" method="post" class="flex min-w-0 flex-col gap-5">{% csrf_token %}
+    <section class="card overflow-hidden">
+      <div class="card-head"><h2 class="card-title">Giá thu theo loại máy</h2><span class="text-[13px] text-mut">{{ total }} dòng máy</span></div>
+      <div class="overflow-x-auto">
+      <table class="table">
+        <thead><tr><th>Dòng máy</th><th>Dung lượng</th><th>Loại A</th><th>Loại B</th><th>Loại C</th><th></th></tr></thead>
+        <tbody>
+          {% for r in rows %}
+          <tr x-data="{ del: false }" :class="del && 'opacity-40'">
+            <td><input type="hidden" name="row" value="{{ r.pk }}"><div class="font-medium">{{ r.model_name }}</div><div class="text-xs text-mut">{{ r.brand.name }} · {{ r.device_type.name }}</div></td>
+            <td class="whitespace-nowrap">{{ r.variant }}</td>
+            <td><input name="a-{{ r.pk }}" value="{{ r.price_a|num }}" inputmode="numeric" class="input h-9 w-32 text-[13px]"></td>
+            <td><input name="b-{{ r.pk }}" value="{{ r.price_b|num }}" inputmode="numeric" class="input h-9 w-32 text-[13px]"></td>
+            <td><input name="c-{{ r.pk }}" value="{{ r.price_c|num }}" inputmode="numeric" class="input h-9 w-32 text-[13px]"></td>
+            <td><label class="cursor-pointer text-[13px] text-brand"><input type="checkbox" name="del-{{ r.pk }}" x-model="del" class="sr-only"><span x-text="del ? 'Hoàn tác' : 'Xoá'">Xoá</span></label></td>
+          </tr>
+          {% empty %}
+          <tr><td colspan="6"><c-empty icon="cash" title="Không có dòng máy phù hợp" /></td></tr>
+          {% endfor %}
+          <tr class="bg-canvas">
+            <td><input name="new-model" placeholder="+ Dòng máy mới" class="input h-9 text-[13px]">
+              <div class="mt-1.5 flex gap-1.5"><select name="new-type" class="input h-8 pr-6 text-xs">{% for t in types %}<option value="{{ t.pk }}">{{ t.name }}</option>{% endfor %}</select>
+                <select name="new-brand" class="input h-8 pr-6 text-xs">{% for b in all_brands %}<option value="{{ b.pk }}">{{ b.name }}</option>{% endfor %}</select></div></td>
+            <td><input name="new-variant" placeholder="256GB" class="input h-9 w-28 text-[13px]"></td>
+            <td><input name="new-a" inputmode="numeric" class="input h-9 w-32 text-[13px]"></td>
+            <td><input name="new-b" inputmode="numeric" class="input h-9 w-32 text-[13px]"></td>
+            <td><input name="new-c" inputmode="numeric" class="input h-9 w-32 text-[13px]"></td><td></td>
+          </tr>
+        </tbody>
+      </table>
+      </div>
+      <p class="border-t border-line px-5 py-3 text-xs text-mut">Đây là giá tối đa khi máy đạt loại tương ứng. Trang Thu cũ đổi mới dùng bảng này để khách tự ước tính giá trước khi mang máy đến. File Excel (CSV) gồm cột: Loại máy, Hãng, Dòng máy, Dung lượng, Loại A, Loại B, Loại C.</p>
+    </section>
+
+    <section class="card">
+      <div class="card-head"><h2 class="card-title">Trợ giá đổi mới</h2><span class="text-[13px] text-mut">Cộng thêm khi khách mua máy mới</span></div>
+      <div class="divide-y divide-line">
+        {% for b in bonuses %}
+        <div class="grid items-center gap-3 px-5 py-3 sm:grid-cols-[1fr_150px_150px_auto]">
+          <div><div class="text-sm">{{ b.label }}</div><div class="text-xs text-mut">{{ b.category.name }}</div></div>
+          <label class="text-xs text-mut">Máy mới từ<input name="bonus-min-{{ b.pk }}" value="{{ b.min_price|num }}" class="input mt-1 h-9 text-[13px]"></label>
+          <label class="text-xs text-mut">Trợ giá<input name="bonus-{{ b.pk }}" value="{{ b.amount|num }}" class="input mt-1 h-9 text-[13px]"></label>
+          <label class="text-[13px] text-brand"><input type="checkbox" name="bonus-del-{{ b.pk }}" class="checkbox size-4"> Xoá</label>
+        </div>
+        {% endfor %}
+        <div class="grid items-end gap-3 bg-canvas px-5 py-3 sm:grid-cols-[1fr_150px_150px_150px]">
+          <input name="bonus-new-label" placeholder="+ Ví dụ: Laptop mới từ 15 triệu" class="input h-9 text-[13px]">
+          <select name="bonus-new-category" class="input h-9 pr-6 text-[13px]">{% for c in categories %}<option value="{{ c.pk }}">{{ c.name }}</option>{% endfor %}</select>
+          <input name="bonus-new-min" placeholder="Máy mới từ" class="input h-9 text-[13px]">
+          <input name="bonus-new-amount" placeholder="Trợ giá" class="input h-9 text-[13px]">
+        </div>
+      </div>
+    </section>
+  </form>
+
+  <aside class="flex flex-col gap-5">
+    <section class="card">
+      <div class="card-head"><h2 class="card-title">Mẫu kiểm tra theo loại máy</h2></div>
+      <div class="divide-y divide-line">
+        {% for t in types %}
+        <a href="{% url 'staff_tradein:checks' %}?loai={{ t.pk }}" class="flex items-center justify-between px-5 py-3 text-sm hover:bg-canvas"><span>{{ t.name }}<span class="block text-xs text-mut">{{ t.n_items }} mục chung{% if not t.is_active %} · đang tắt{% endif %}</span></span><span class="text-[13px] underline">Sửa</span></a>
+        {% endfor %}
+      </div>
+    </section>
+    <section class="card">
+      <div class="card-head"><h2 class="card-title">Cách xếp loại</h2></div>
+      <dl class="card-body flex flex-col gap-3 text-[13px]">
+        <div class="flex gap-3"><dt class="flex size-7 shrink-0 items-center justify-center rounded-xs bg-ink font-semibold text-white">A</dt><dd class="text-ink-2">Ngoại hình đẹp, cho phép xước nhẹ khó thấy, pin tốt, mọi chức năng hoạt động. Lỗi nhỏ vẫn trừ tiền theo mẫu kiểm tra.</dd></div>
+        <div class="flex gap-3"><dt class="flex size-7 shrink-0 items-center justify-center rounded-xs bg-stone font-semibold">B</dt><dd class="text-ink-2">Trầy xước, cấn nhẹ nhìn thấy được, pin trung bình hoặc đã sửa chữa.</dd></div>
+        <div class="flex gap-3"><dt class="flex size-7 shrink-0 items-center justify-center rounded-xs bg-stone font-semibold">C</dt><dd class="text-ink-2">Cấn móp nặng, pin yếu hoặc có lỗi chức năng. Máy khoá tài khoản, vỡ màn hình thì không thu.</dd></div>
+        <p class="text-xs text-mut">Máy nhận loại thấp nhất trong các lựa chọn khi kiểm tra.</p>
+      </dl>
+    </section>
+  </aside>
+</div>
+{% endblock %}

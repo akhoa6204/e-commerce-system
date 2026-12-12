@@ -1,0 +1,50 @@
+{% extends "layouts/staff.html" %}
+{% block title %}Thu cũ đổi mới{% endblock %}
+{% block content %}
+<c-staff.page_header title="Thu cũ đổi mới" crumb="Bán hàng">
+  <c-button variant="secondary" href="{% url 'staff_tradein:prices' %}" icon="cash">Bảng giá thu</c-button>
+  <c-button href="{% url 'staff_tradein:new' %}" icon="plus">Tạo phiếu thu</c-button>
+</c-staff.page_header>
+
+<div class="mb-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+  <c-staff.stat label="Máy thu trong tháng" value="{{ stats.collected }}" note="tỷ lệ chốt {{ stats.close_rate }}%" />
+  <c-staff.stat label="Tiền thu máy" value="{{ stats.paid|short_vnd }}" note="trung bình {{ stats.avg|short_vnd }}/máy" />
+  <c-staff.stat label="Tiền trợ giá đổi mới" value="{{ stats.bonus|short_vnd }}" note="tính vào khuyến mãi Thu cũ đổi mới" />
+  <c-staff.stat label="Đơn mới có thu cũ" value="{{ stats.orders }}" note="doanh thu {{ stats.order_revenue|short_vnd }}" />
+</div>
+
+<c-staff.tabs :items="tabs" :current="tab" />
+<form class="mb-4 flex flex-wrap items-center gap-2" x-data @change="$el.requestSubmit()">
+  {% if tab %}<input type="hidden" name="status" value="{{ tab }}">{% endif %}
+  <input type="search" name="q" value="{{ params.q }}" placeholder="Mã phiếu, SĐT, IMEI hoặc tên máy" class="input h-9 w-full max-w-[300px] text-sm">
+  <select name="loai" class="input h-9 w-auto text-sm"><option value="">Loại máy: Tất cả</option>{% for t in types %}<option value="{{ t.slug }}" {% if params.loai == t.slug %}selected{% endif %}>{{ t.name }}</option>{% endfor %}</select>
+  <select name="nguon" class="input h-9 w-auto text-sm"><option value="">Nguồn: Tại quầy + Online</option>{% for k, l in channels %}<option value="{{ k }}" {% if params.nguon == k %}selected{% endif %}>{{ l }}</option>{% endfor %}</select>
+</form>
+
+<section class="card overflow-hidden">
+  <div class="overflow-x-auto">
+  <table class="table">
+    <thead><tr><th>Phiếu</th><th>Khách hàng</th><th>Máy cũ</th><th>Loại</th><th class="text-right">Giá thu</th><th class="text-right">Trợ giá đổi mới</th><th>Đơn mua máy mới</th><th>Trạng thái</th></tr></thead>
+    <tbody>
+      {% for t in page %}
+      <tr>
+        <td class="whitespace-nowrap"><a href="{% url 'staff_tradein:slip' t.code %}" class="font-semibold hover:underline">{{ t.code }}</a>
+          <div class="text-xs text-mut">{% if t.channel == "online" %}Online{% else %}Tại quầy{% endif %} · {% if t.created_at|date:"Ymd" == now_ymd %}{{ t.created_at|date:"H:i" }}{% else %}{{ t.created_at|date:"d/m · H:i" }}{% endif %}</div></td>
+        <td class="whitespace-nowrap">{{ t.full_name }}<div class="text-xs text-mut">{{ t.phone|mask_phone }}</div></td>
+        <td>{{ t.model_name }} {{ t.variant }}<div class="text-xs text-mut">{% if t.info.imei %}IMEI …{{ t.info.imei|slice:"-4:" }}{% elif t.info.serial %}Serial …{{ t.info.serial|slice:"-4:" }}{% else %}{{ t.device_type.name }}{% endif %}</div></td>
+        <td>{% if t.grade %}<span class="inline-flex size-6 items-center justify-center rounded-xs bg-stone text-xs font-semibold">{{ t.grade }}</span>{% else %}—{% endif %}</td>
+        <td class="text-right whitespace-nowrap">{% if t.offer_price %}{{ t.offer_price|vnd }}{% else %}—{% endif %}</td>
+        <td class="text-right whitespace-nowrap">{% if t.bonus and t.new_variant_id %}+{{ t.bonus|vnd }}{% else %}—{% endif %}</td>
+        <td class="whitespace-nowrap">{% if t.order %}<a href="{% url 'staff_orders:detail' t.order.code %}" class="underline">{{ t.order.code }}</a>{% else %}<span class="text-mut">Chưa có</span>{% endif %}</td>
+        <td><c-badge :tone="t.status_tone">{{ t.get_status_display }}</c-badge></td>
+      </tr>
+      {% empty %}
+      <tr><td colspan="8"><c-empty icon="swap" title="Chưa có phiếu thu phù hợp" /></td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  </div>
+  {% if page.paginator.num_pages > 1 %}<div class="flex justify-end border-t border-line px-4 py-3"><c-pagination :page="page" /></div>{% endif %}
+</section>
+<p class="mt-3 text-xs text-mut">Khách đặt lịch định giá online từ trang Thu cũ đổi mới cũng tạo phiếu ở trạng thái “Chờ định giá”. Khi khách đồng ý đổi máy mới, phiếu chuyển sang bán tại quầy và tiền thu máy cũ được trừ thẳng vào đơn.</p>
+{% endblock %}

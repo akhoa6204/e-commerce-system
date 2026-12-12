@@ -47,8 +47,28 @@ def _cart_context(request):
     customer = _customer(state)
     user = User.objects.filter(pk=customer["id"]).first() if customer and customer.get("id") else None
     q = quote(lines, user=user, coupon_code=state.get("coupon", ""), fulfillment="pickup")
-    return {"lines": lines, "quote": q, "customer": customer, "held": state.get("held", []), "count": sum(n for _, n in lines),
+    tradein = _tradein(state, lines, q)
+    return {"lines": lines, "quote": q, "tradein": tradein, "customer": customer, "held": state.get("held", []), "count": sum(n for _, n in lines),
             "pay_methods": PAY_METHODS, "store_name": settings.STORE["pickup_stores"][0][1]}
+
+
+def _tradein(state, lines, q):
+    """Phiếu thu cũ gắn với đơn quầy: trừ giá thu (và trợ giá nếu khách mua đúng máy mới đã chọn) vào đơn."""
+    code = state.get("tradein")
+    if not code:
+        return None
+    from apps.tradein.models import TradeIn
+
+    slip = TradeIn.objects.filter(code=code, order__isnull=True, status=TradeIn.Status.QUOTED).first()
+    if not slip:
+        state.pop("tradein", None)
+        return None
+    buys_new = any(v.pk == slip.new_variant_id for v, _ in lines)
+    credit = min(slip.offer_price + (slip.bonus if buys_new else 0), q.subtotal - q.discount_total)
+    if credit > 0:
+        q.adjustments.append({"label": f"Thu cũ đổi mới {slip.code}", "amount": -credit, "kind": "tradein", "ref": slip.code})
+    slip.credit = credit
+    return slip
 
 
 def _variants(q="", category="", in_stock=True):
@@ -124,6 +144,9 @@ def cart_action(request):
             state.update(cart=item["cart"], customer=item["customer"], coupon=item["coupon"])
     elif op == "clear":
         state.update(cart={}, coupon="")
+        state.pop("tradein", None)
+    elif op == "tradein_clear":
+        state.pop("tradein", None)
     _save(request)
     ctx = _cart_context(request)
     if op == "coupon" and ctx["quote"].coupon_error:
@@ -170,6 +193,11 @@ def checkout(request):
                 note=request.POST.get("note", "")[:500])
             services.mark_paid(order, note=f"Thanh toán tại quầy: {dict(PAY_METHODS)[method]}", actor=request.user)
             services.change_status(order, Order.Status.DELIVERED, actor=request.user)
+            if ctx["tradein"]:
+                slip = ctx["tradein"]
+                slip.order, slip.status, slip.collected_at = order, slip.Status.COLLECTED, timezone.now()
+                slip.save(update_fields=["order", "status", "collected_at", "updated_at"])
+                order.events.create(message=f"Thu máy cũ {slip.model_name} theo phiếu {slip.code}", actor=request.user, is_internal=True)
             given = request.POST.get("cash_given", "").replace(".", "").replace(",", "")
             if method == "cash" and given.isdigit() and int(given) >= order.total:
                 order.events.create(message=f"Khách đưa {int(given):,}đ, tiền thừa {int(given) - int(order.total):,}đ".replace(",", "."),
@@ -178,6 +206,7 @@ def checkout(request):
         messages.error(request, str(e))
         return redirect("staff_orders:pos")
     state.update(cart={}, customer=None, coupon="")
+    state.pop("tradein", None)
     _save(request)
     messages.success(request, f"Đã tạo đơn {order.code}.")
     if request.POST.get("print"):
