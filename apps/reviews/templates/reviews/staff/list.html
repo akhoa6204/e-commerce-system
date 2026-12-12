@@ -1,0 +1,57 @@
+{% extends "layouts/staff.html" %}
+{% block title %}Đánh giá{% endblock %}
+{% block content %}
+<c-staff.page_header title="Đánh giá" crumb="Chăm sóc">
+  <span class="text-sm text-mut">Điểm trung bình 30 ngày: <b class="text-ink">{{ month.avg|floatformat:1|default:"—" }}</b> · {{ month.n }} đánh giá</span>
+</c-staff.page_header>
+
+<c-staff.tabs :items="tabs" :current="tab" param="tl" />
+<form class="mb-4 flex flex-wrap items-center gap-2" x-data @change="$el.requestSubmit()">
+  <input type="hidden" name="tl" value="{{ tab }}">
+  <input type="search" name="q" value="{{ params.q }}" placeholder="Tên sản phẩm, khách hàng hoặc mã đơn" class="input h-9 w-full max-w-[300px] text-sm">
+  <select name="sao" class="input h-9 w-auto text-sm"><option value="">Số sao: Tất cả</option>{% for s in "54321" %}<option value="{{ s }}" {% if params.sao == s %}selected{% endif %}>{{ s }} sao</option>{% endfor %}</select>
+  <select name="anh" class="input h-9 w-auto text-sm"><option value="">Có ảnh: Tất cả</option><option value="co" {% if params.anh == "co" %}selected{% endif %}>Có ảnh</option><option value="khong" {% if params.anh == "khong" %}selected{% endif %}>Không có ảnh</option></select>
+  <select name="danh-muc" class="input h-9 w-auto text-sm"><option value="">Danh mục: Tất cả</option>{% for c in categories %}<option value="{{ c.slug }}" {% if params|get_item:"danh-muc" == c.slug %}selected{% endif %}>{{ c.name }}</option>{% endfor %}</select>
+</form>
+
+<div class="flex flex-col gap-3">
+  {% for r in page %}
+  <article class="card p-5 {% if not r.is_visible %}opacity-70{% endif %}" x-data="{ open: {% if tab == 'chua' and forloop.first %}true{% else %}false{% endif %} }">
+    <div class="flex flex-wrap items-start gap-4">
+      <c-shop.thumb :image="r.product.card_image" :kind="r.product.category.illustration" size="size-14" />
+      <div class="min-w-0 flex-1">
+        <div class="flex flex-wrap items-center gap-x-3 gap-y-1">
+          <a href="{{ r.product.get_absolute_url }}" target="_blank" class="font-semibold hover:underline">{{ r.product.name }}</a>
+          {% if r.variant %}<span class="text-xs text-mut">{{ r.variant.color }} · {{ r.variant.option.name }}</span>{% endif %}
+        </div>
+        <div class="mt-0.5 flex flex-wrap items-center gap-x-2 text-[13px] text-mut">
+          <span class="text-ink">{{ r.user.full_name }}</span>
+          {% if r.order_item %}<span>·</span><a href="{% url 'staff_orders:detail' r.order_item.order.code %}" class="underline">{{ r.order_item.order.code }}</a><span>· Đã mua</span>{% endif %}
+        </div>
+      </div>
+      <div class="text-right"><c-stars :value="r.rating" class="text-sm" /><div class="mt-1 text-xs text-mut">{{ r.created_at|date:"d/m/Y" }}</div></div>
+    </div>
+    {% if r.content %}<p class="mt-3 text-[15px] leading-relaxed">{{ r.content }}</p>{% endif %}
+    {% if r.images.all %}<div class="mt-3 flex gap-2">{% for img in r.images.all %}<a href="{{ img.image.url }}" target="_blank"><img src="{{ img.image.url }}" alt="" class="size-16 rounded-xs object-cover"></a>{% endfor %}</div>{% endif %}
+    {% if r.reply %}
+    <div class="mt-3 rounded-xs bg-canvas px-4 py-3 text-sm" x-show="!open"><div class="mb-1 text-xs text-mut">Pixel House trả lời · {{ r.replied_at|date:"d/m/Y" }}{% if r.replied_by %} · {{ r.replied_by.full_name }}{% endif %}</div>{{ r.reply }}</div>
+    {% endif %}
+    <form method="post" action="{% url 'staff_reviews:action' r.pk %}" class="mt-3">{% csrf_token %}
+      <input type="hidden" name="next" value="{{ request.get_full_path }}">
+      <div x-show="open" x-cloak>
+        <textarea name="reply" rows="3" class="input h-auto py-2.5" placeholder="Viết câu trả lời cho khách…">{{ r.reply }}</textarea>
+        <div class="mt-2 flex items-center justify-between gap-3"><span class="text-xs text-mut">Câu trả lời hiển thị công khai dưới đánh giá</span>
+          <span class="flex gap-2"><button type="button" class="btn btn-ghost btn-sm" @click="open = false">Huỷ</button><button name="action" value="reply" class="btn btn-primary btn-sm">Gửi trả lời</button></span></div>
+      </div>
+      <div x-show="!open" class="flex justify-end gap-4 text-[13px]">
+        <button type="button" class="underline" @click="open = true">{% if r.reply %}Sửa trả lời{% else %}Trả lời{% endif %}</button>
+        {% if r.is_visible %}<button name="action" value="hide" class="text-mut underline hover:text-ink">Ẩn</button>{% else %}<button name="action" value="show" class="underline">Hiện lại</button>{% endif %}
+      </div>
+    </form>
+  </article>
+  {% empty %}
+  <div class="card"><c-empty icon="star" title="Không có đánh giá nào" text="{% if tab == 'chua' %}Đã trả lời hết đánh giá. Tuyệt vời!{% else %}Thử bỏ bớt bộ lọc.{% endif %}" /></div>
+  {% endfor %}
+</div>
+{% if page.paginator.num_pages > 1 %}<div class="mt-4 flex justify-end"><c-pagination :page="page" /></div>{% endif %}
+{% endblock %}

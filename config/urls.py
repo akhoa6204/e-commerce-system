@@ -11,6 +11,8 @@ urlpatterns = [
     path("quan-tri/", include("apps.promotions.staff_urls")),
     path("quan-tri/", include("apps.news.staff_urls")),
     path("quan-tri/", include("apps.tradein.staff_urls")),
+    path("quan-tri/", include("apps.reviews.staff_urls")),
+    path("quan-tri/", include("apps.accounts.staff_urls")),
     path("", include("apps.reviews.urls")),
     path("", include("apps.promotions.urls")),
     path("", include("apps.news.urls")),
