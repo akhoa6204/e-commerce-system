@@ -83,12 +83,20 @@ class Command(BaseCommand):
             n = seed_promotions()
             if opts["verbosity"] and n:
                 self.stdout.write(self.style.SUCCESS(f"Đã tạo {n} chương trình khuyến mãi mẫu."))
+            if with_images:
+                from apps.promotions.seed import seed_promotion_images
+
+                seed_promotion_images(SEED_MEDIA)
         if not opts.get("no_promotions") and apps.is_installed("apps.news"):
             from apps.news.seed import seed_news
 
             n = seed_news()
             if opts["verbosity"] and n:
                 self.stdout.write(self.style.SUCCESS(f"Đã tạo {n} bài viết mẫu."))
+            if with_images:
+                from apps.news.seed import seed_news_images
+
+                seed_news_images(SEED_MEDIA)
         if apps.is_installed("apps.tradein"):
             from apps.tradein.seed import seed_tradein
 

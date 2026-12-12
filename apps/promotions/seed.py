@@ -48,7 +48,7 @@ def seed_promotions():
              slots=[("category", 2, "laptop"), ("product", 2), ("promo_page", 4)]),
         dict(slug="thu-cu-doi-moi", name="Thu cũ đổi mới", kind="info", tag="Thu cũ đổi mới", eyebrow="Thu cũ đổi mới",
              title="Trợ giá đến 2.000.000đ khi lên đời", description="Mang máy cũ đến cửa hàng để định giá. Áp dụng cho điện thoại, máy tính bảng.",
-             perk_text="Trợ giá đến 2.000.000đ", cta_label="Ước tính giá máy cũ", link_url="/thu-cu-doi-moi/", bg_color="#F3F2EF", illustration_kind="phone",
+             perk_text="Trợ giá đến 2.000.000đ", cta_label="Ước tính giá máy cũ", link_url="/thu-cu-doi-moi/", bg_color="#E6EEE9", illustration_kind="phone",
              slots=[("home_strip", 1), ("promo_page", 5)]),
         dict(slug="tra-gop-0", name="Trả góp 0%", kind="info", eyebrow="Trả góp 0%", title="Trả góp 0% qua thẻ tín dụng",
              description="Kỳ hạn 6–12 tháng, duyệt nhanh tại cửa hàng.", perk_text="Kỳ hạn 6–12 tháng", bg_color="#F3F2EF",
@@ -79,3 +79,20 @@ def seed_promotions():
             PromotionPlacement.objects.create(promotion=promo, slot=slot[0], priority=slot[1],
                                               category=cat.get(slot[2]) if len(slot) > 2 else None)
     return len(data)
+
+
+def seed_promotion_images(media_dir):
+    """Gắn ảnh minh hoạ mẫu (seed/media/promotions/illustration-<slug>.png), giữ banner dạng chữ để vẫn sửa được nội dung."""
+    from django.core.files import File
+
+    n = 0
+    for promo in Promotion.objects.filter(illustration=""):
+        path = media_dir / "promotions" / f"illustration-{promo.slug}.png"
+        if path.exists():
+            with path.open("rb") as fh:
+                promo.illustration.save(path.name, File(fh), save=False)
+            if promo.slug == "thu-cu-doi-moi" and promo.bg_color.upper() == "#F3F2EF":
+                promo.bg_color = "#E6EEE9"
+            promo.save()
+            n += 1
+    return n
