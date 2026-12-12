@@ -1,11 +1,14 @@
-{# Slider ô lớn trang chủ: tự chạy mỗi 6 giây, dừng khi rê chuột, tối đa 5 chương trình #}
-<div class="relative md:row-span-2" x-data="{ i: 0, n: {{ home_hero|length }}, timer: null,
+{% comment %}Slider ô lớn trang chủ: tự chạy mỗi 6 giây, dừng khi rê chuột, tối đa 5 chương trình.
+Khung có chiều cao cố định, các slide chồng lên nhau (absolute) nên khi chuyển chỉ mờ dần, không đổi chiều cao.{% endcomment %}
+<div class="relative h-[420px] overflow-hidden rounded-card md:row-span-2 md:h-auto md:min-h-[540px]" x-data="{ i: 0, n: {{ home_hero|length }}, timer: null,
       start() { if (this.n > 1) this.timer = setInterval(() => this.next(), 6000) }, stop() { clearInterval(this.timer) },
       next() { this.i = (this.i + 1) % this.n }, prev() { this.i = (this.i - 1 + this.n) % this.n } }"
      x-init="start()" @mouseenter="stop()" @mouseleave="start()"
      @touchstart="$el._x = $event.touches[0].clientX" @touchend="const d = $event.changedTouches[0].clientX - $el._x; if (Math.abs(d) > 40) d < 0 ? next() : prev()">
   {% for promo in home_hero %}
-  <div x-show="i === {{ forloop.counter0 }}" {% if not forloop.first %}x-cloak{% endif %} class="h-full" x-transition.opacity.duration.300ms>
+  <div x-show="i === {{ forloop.counter0 }}" {% if not forloop.first %}x-cloak{% endif %} class="absolute inset-0" :class="i === {{ forloop.counter0 }} ? 'z-10' : 'z-0'"
+       x-transition:enter="transition-opacity duration-500" x-transition:enter-start="opacity-0" x-transition:enter-end="opacity-100"
+       x-transition:leave="transition-opacity duration-500" x-transition:leave-start="opacity-100" x-transition:leave-end="opacity-0">
     <c-promo.banner :promo="promo" variant="hero" />
   </div>
   {% endfor %}
