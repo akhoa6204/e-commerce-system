@@ -49,9 +49,15 @@ python -m venv .venv && source .venv/bin/activate
 pip install -r requirements.txt
 cp .env.example .env            # điền khoá Cloudinary, SePay, email nếu có
 python manage.py migrate
-python manage.py createsuperuser
+python manage.py seed_sample    # dữ liệu mẫu đầy đủ (xem bên dưới)
 python manage.py runserver
 ```
+
+`seed_sample` tạo: 27 sản phẩm kèm ảnh, khuyến mãi, bài viết, bảng giá thu cũ, 40 khách hàng có địa chỉ, khoảng 170 đơn hàng
+trong 4 tháng (đủ trạng thái, web và tại quầy), đánh giá có phản hồi, giỏ hàng, phiếu thu cũ gắn với đơn, chiến dịch email
+đã gửi kèm số liệu mở/bấm. Tài khoản: `admin@pixelhouse.vn / admin12345` (quản trị), `nhanvien@pixelhouse.vn / matkhau123`
+(nhân viên), `an@example.com / matkhau123` (khách). Chạy lại không tạo trùng; muốn làm mới thì xoá `db.sqlite3` rồi migrate lại.
+Có Cloudinary trong `.env` thì ảnh mẫu được tải thẳng lên Cloudinary.
 
 Sửa giao diện thì build lại CSS (cần Node 18+):
 
