@@ -23,10 +23,34 @@ class Command(BaseCommand):
     def _image(self, product, rel, variant=None, order=0):
         path = SEED_MEDIA / rel
         if not path.exists():
-            return
+            return 0
         with path.open("rb") as fh:
             img = ProductImage(product=product, variant=variant, order=order)
             img.image.save(path.name, File(fh), save=True)
+        return 1
+
+    def _attach_images(self, product, p):
+        """Gắn ảnh sản phẩm và ảnh theo màu. Trả về số ảnh đã gắn."""
+        n = 0
+        for k, rel in enumerate(p.get("images", [])):
+            n += self._image(product, rel, order=k)
+        for oname, _specs, colors in p["options"]:
+            for color, _hex, _price, _compare, _stock, imgs in colors:
+                if not imgs:
+                    continue
+                variant = OptionColor.objects.filter(option__product=product, option__name=oname, color=color).first()
+                for k, rel in enumerate(imgs):
+                    n += self._image(product, rel, variant=variant, order=10 + k)
+        return n
+
+    def _backfill_images(self):
+        """Sản phẩm mẫu tạo từ trước (chưa có ảnh) được gắn ảnh khi chạy lại lệnh."""
+        n = 0
+        for p in PRODUCTS:
+            product = Product.objects.filter(code=p["code"]).first()
+            if product and not product.images.exists():
+                n += self._attach_images(product, p)
+        return n
 
     @transaction.atomic
     def handle(self, *args, **opts):
@@ -60,9 +84,6 @@ class Command(BaseCommand):
             for group, fields in p.get("specs", {}).items():
                 for name, value in fields.items():
                     ProductSpec.objects.create(product=product, group=group, name=name, value=value)
-            if with_images:
-                for k, rel in enumerate(p.get("images", [])):
-                    self._image(product, rel, order=k)
             first = True
             for oi, (oname, ospecs, colors) in enumerate(p["options"]):
                 option = Option.objects.create(product=product, name=oname, specs=ospecs, order=oi)
@@ -71,10 +92,13 @@ class Command(BaseCommand):
                         option=option, color=color, color_hex=hex_, price=price, compare_price=compare,
                         stock=stock, order=ci, is_default=first and stock > 0)
                     first = first and not variant.is_default
-                    if with_images:
-                        for k, rel in enumerate(imgs):
-                            self._image(product, rel, variant=variant, order=10 + k)
+            if with_images:
+                self._attach_images(product, p)
             created += 1
+        if with_images:
+            n = self._backfill_images()
+            if opts["verbosity"] and n:
+                self.stdout.write(self.style.SUCCESS(f"Đã gắn {n} ảnh cho sản phẩm mẫu tạo trước đó."))
         if opts["verbosity"]:
             self.stdout.write(self.style.SUCCESS(f"Đã tạo {created} sản phẩm mẫu ({Product.objects.count()} tổng)."))
         if not opts.get("no_promotions") and apps.is_installed("apps.promotions"):
