@@ -1,0 +1,42 @@
+{% extends "layouts/staff.html" %}
+{% block title %}Khách hàng{% endblock %}
+{% block content %}
+<c-staff.page_header title="Khách hàng" crumb="Bán hàng" subtitle="{{ totals.all }} tài khoản · {{ totals.buyers }} đã mua hàng · {{ totals.opt_in }} đồng ý nhận email khuyến mãi" />
+
+<form class="mb-4 flex flex-wrap items-center gap-2" x-data @change="$el.requestSubmit()">
+  <input type="search" name="q" value="{{ params.q }}" placeholder="Tên, email hoặc số điện thoại" class="input h-9 w-full max-w-[300px] text-sm">
+  <select name="loc" class="input h-9 w-auto text-sm">
+    {% for k, l in "|Tất cả khách;da-mua|Đã mua hàng;chua-mua|Chưa mua hàng;nhan-email|Nhận email khuyến mãi;bi-khoa|Đang bị khoá"|split_rows %}<option value="{{ k }}" {% if params.loc == k %}selected{% endif %}>{{ l }}</option>{% endfor %}
+  </select>
+  <select name="sap-xep" class="input ml-auto h-9 w-auto text-sm">{% for k, l in sorts %}<option value="{{ k }}" {% if params|get_item:"sap-xep" == k %}selected{% endif %}>Sắp xếp: {{ l }}</option>{% endfor %}</select>
+</form>
+
+<section class="card overflow-hidden">
+  <div class="overflow-x-auto">
+  <table class="table">
+    <thead><tr><th>Khách hàng</th><th>Số điện thoại</th><th class="text-right">Đơn hàng</th><th class="text-right">Đã chi tiêu</th><th>Mua gần nhất</th><th>Ngày đăng ký</th><th>Email KM</th></tr></thead>
+    <tbody>
+      {% for c in page %}
+      <tr>
+        <td><a href="{% url 'staff_accounts:customer' c.pk %}" class="flex items-center gap-3">
+          <span class="flex size-9 shrink-0 items-center justify-center rounded-full bg-stone text-xs font-semibold">{{ c.full_name|initials }}</span>
+          <span class="min-w-0"><span class="block font-medium hover:underline">{{ c.full_name }}{% if not c.is_active %} <span class="text-xs text-brand">(đã khoá)</span>{% endif %}</span><span class="block truncate text-xs text-mut">{{ c.email }}</span></span></a></td>
+        <td class="whitespace-nowrap">{{ c.phone|default:"—" }}</td>
+        <td class="text-right">{{ c.n_orders }}</td>
+        <td class="text-right whitespace-nowrap">{% if c.spent %}{{ c.spent|vnd }}{% else %}—{% endif %}</td>
+        <td class="text-[13px] whitespace-nowrap text-mut">{% if c.last_order %}{{ c.last_order|ago }}{% else %}—{% endif %}</td>
+        <td class="text-[13px] whitespace-nowrap text-mut">{{ c.date_joined|date:"d/m/Y" }}</td>
+        <td>{% if c.marketing_opt_in %}<c-badge tone="ok">Đồng ý</c-badge>{% else %}<span class="text-xs text-mut">Không</span>{% endif %}</td>
+      </tr>
+      {% empty %}
+      <tr><td colspan="7"><c-empty icon="users" title="Không có khách hàng phù hợp" /></td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  </div>
+  <div class="flex flex-wrap items-center justify-between gap-3 border-t border-line px-4 py-3 text-[13px] text-mut">
+    <span>{% if page.paginator.count %}Hiển thị {{ page.start_index }}–{{ page.end_index }} trong {{ page.paginator.count }} khách{% endif %}</span>
+    <c-pagination :page="page" />
+  </div>
+</section>
+{% endblock %}

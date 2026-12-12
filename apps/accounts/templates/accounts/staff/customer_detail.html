@@ -1,0 +1,78 @@
+{% extends "layouts/staff.html" %}
+{% block title %}{{ customer.full_name }}{% endblock %}
+{% block content %}
+<c-staff.page_header title="{{ customer.full_name }}" crumb="Khách hàng" crumb_url="{% url 'staff_accounts:customers' %}" subtitle="Khách hàng từ {{ customer.date_joined|date:'d/m/Y' }}{% if not customer.is_active %} · Tài khoản đang bị khoá{% endif %}">
+  <form method="post" action="{% url 'staff_accounts:customer_action' customer.pk %}" class="flex gap-2">{% csrf_token %}
+    <button name="action" value="{% if customer.is_active %}lock{% else %}unlock{% endif %}" class="btn btn-secondary" {% if customer.is_active %}onclick="return confirm('Khoá tài khoản này? Khách sẽ không đăng nhập được.')"{% endif %}>{% if customer.is_active %}Khoá tài khoản{% else %}Mở khoá{% endif %}</button>
+    <button name="action" value="pos" class="btn btn-primary"><c-icon name="store" /> Tạo đơn tại quầy</button>
+  </form>
+</c-staff.page_header>
+
+<div class="mb-5 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+  <c-staff.stat label="Đơn hàng" value="{{ customer.n_orders }}" note="{% if customer.last_order %}gần nhất {{ customer.last_order|ago }}{% else %}chưa mua{% endif %}" />
+  <c-staff.stat label="Đã chi tiêu" value="{{ customer.spent|default:0|short_vnd }}" note="đơn đã giao" />
+  <c-staff.stat label="Giá trị trung bình" value="{{ avg_order|short_vnd }}" note="mỗi đơn" />
+  <c-staff.stat label="Đánh giá đã viết" value="{{ reviews|length }}" />
+</div>
+
+<div class="grid items-start gap-5 xl:grid-cols-[1fr_340px]">
+  <div class="flex min-w-0 flex-col gap-5">
+    <section class="card overflow-hidden">
+      <div class="card-head"><h2 class="card-title">Đơn hàng</h2></div>
+      <div class="overflow-x-auto">
+      <table class="table">
+        <thead><tr><th>Mã đơn</th><th>Ngày đặt</th><th>Sản phẩm</th><th class="text-right">Tổng tiền</th><th>Trạng thái</th></tr></thead>
+        <tbody>
+          {% for o in orders %}
+          <tr>
+            <td><a href="{% url 'staff_orders:detail' o.code %}" class="font-semibold hover:underline">{{ o.code }}</a>{% if o.channel == "pos" %}<div class="text-[11px] text-mut">Tại quầy</div>{% endif %}</td>
+            <td class="text-[13px] whitespace-nowrap text-mut">{{ o.created_at|date:"d/m/Y H:i" }}</td>
+            <td class="max-w-[260px]">{% with first=o.items.all.0 n=o.items.all|length %}<div class="truncate">{{ first.product_name }}</div>{% if n > 1 %}<div class="text-xs text-mut">+{{ n|add:"-1" }} sản phẩm khác</div>{% endif %}{% endwith %}</td>
+            <td class="text-right whitespace-nowrap">{{ o.total|vnd }}</td>
+            <td><c-badge :tone="o.status_tone">{{ o.get_status_display }}</c-badge></td>
+          </tr>
+          {% empty %}
+          <tr><td colspan="5" class="text-center text-sm text-mut">Khách chưa có đơn hàng.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+      </div>
+    </section>
+    {% if reviews %}
+    <section class="card">
+      <div class="card-head"><h2 class="card-title">Đánh giá</h2><a href="{% url 'staff_reviews:list' %}?tl=tat-ca&q={{ customer.full_name|urlencode }}" class="text-[13px] underline">Quản lý</a></div>
+      <div class="divide-y divide-line">
+        {% for r in reviews %}<div class="px-5 py-3 text-sm"><div class="flex justify-between"><b class="font-medium">{{ r.product.name }}</b><c-stars :value="r.rating" /></div>{% if r.content %}<p class="mt-1 text-ink-2">{{ r.content|truncatechars:160 }}</p>{% endif %}</div>{% endfor %}
+      </div>
+    </section>
+    {% endif %}
+    {% if tradeins %}
+    <section class="card">
+      <div class="card-head"><h2 class="card-title">Thu cũ đổi mới</h2></div>
+      <div class="divide-y divide-line">
+        {% for t in tradeins %}<a href="{% url 'staff_tradein:slip' t.code %}" class="flex justify-between px-5 py-3 text-sm hover:bg-canvas"><span><b class="font-medium">{{ t.code }}</b> · {{ t.model_name }} {{ t.variant }}</span><c-badge :tone="t.status_tone">{{ t.get_status_display }}</c-badge></a>{% endfor %}
+      </div>
+    </section>
+    {% endif %}
+  </div>
+  <aside class="flex flex-col gap-5">
+    <section class="card">
+      <div class="card-head"><h2 class="card-title">Thông tin</h2></div>
+      <dl class="card-body flex flex-col gap-3 text-sm">
+        <div><dt class="text-xs text-mut">Email</dt><dd>{{ customer.email }}{% if customer.email_verified %} <span class="text-xs text-ok">✓ đã xác minh</span>{% endif %}</dd></div>
+        <div><dt class="text-xs text-mut">Số điện thoại</dt><dd>{{ customer.phone|default:"—" }}</dd></div>
+        <div><dt class="text-xs text-mut">Giới tính · Ngày sinh</dt><dd>{{ customer.get_gender_display|default:"—" }} · {{ customer.birthday|date:"d/m/Y"|default:"—" }}</dd></div>
+        <div><dt class="text-xs text-mut">Email khuyến mãi</dt><dd>{% if customer.marketing_opt_in %}Đồng ý nhận{% else %}Không nhận{% endif %} <span class="block text-xs text-mut">Chỉ khách tự thay đổi trong tài khoản hoặc qua link huỷ nhận email.</span></dd></div>
+        <div><dt class="text-xs text-mut">Đăng nhập gần nhất</dt><dd>{{ customer.last_login|date:"H:i d/m/Y"|default:"Chưa đăng nhập" }}</dd></div>
+      </dl>
+    </section>
+    <section class="card">
+      <div class="card-head"><h2 class="card-title">Sổ địa chỉ</h2></div>
+      <div class="divide-y divide-line">
+        {% for a in addresses %}<div class="px-5 py-3 text-sm"><b class="font-medium">{{ a.full_name }}</b> · {{ a.phone }}{% if a.is_default %} <c-badge>Mặc định</c-badge>{% endif %}<div class="text-[13px] text-mut">{{ a.street }}, {{ a.ward }}, {{ a.district }}, {{ a.province }}</div></div>
+        {% empty %}<p class="px-5 py-3 text-sm text-mut">Chưa lưu địa chỉ.</p>{% endfor %}
+      </div>
+    </section>
+  </aside>
+</div>
+{% endblock %}

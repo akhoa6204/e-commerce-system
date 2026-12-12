@@ -1,0 +1,28 @@
+{% extends "layouts/staff.html" %}
+{% block title %}Tìm kiếm{% endblock %}
+{% block content %}
+<c-staff.page_header title="{% if q %}Kết quả cho “{{ q }}”{% else %}Tìm kiếm{% endif %}" crumb="Tìm kiếm" subtitle="{% if q %}{{ count }} kết quả{% else %}Nhập mã đơn, số điện thoại, tên sản phẩm, SKU hoặc tên khách ở ô tìm kiếm phía trên.{% endif %}" />
+{% if q and not count %}<div class="card"><c-empty icon="search" title="Không tìm thấy kết quả" text="Thử mã đơn đầy đủ (PH-…), số điện thoại hoặc SKU." /></div>{% endif %}
+<div class="grid items-start gap-5 xl:grid-cols-2">
+  {% if results.orders %}
+  <section class="card"><div class="card-head"><h2 class="card-title">Đơn hàng</h2><a href="{% url 'staff_orders:list' %}?q={{ q|urlencode }}" class="text-[13px] underline">Xem tất cả</a></div>
+    <div class="divide-y divide-line">{% for o in results.orders %}<a href="{% url 'staff_orders:detail' o.code %}" class="flex items-center justify-between gap-3 px-5 py-3 text-sm hover:bg-canvas"><span><b class="font-semibold">{{ o.code }}</b> · {{ o.full_name }}<span class="block text-xs text-mut">{{ o.phone }} · {{ o.created_at|date:"d/m/Y" }}</span></span><span class="text-right">{{ o.total|vnd }}<c-badge :tone="o.status_tone" class="ml-2">{{ o.get_status_display }}</c-badge></span></a>{% endfor %}</div></section>
+  {% endif %}
+  {% if results.products %}
+  <section class="card"><div class="card-head"><h2 class="card-title">Sản phẩm</h2><a href="{% url 'staff_catalog:products' %}?q={{ q|urlencode }}" class="text-[13px] underline">Xem tất cả</a></div>
+    <div class="divide-y divide-line">{% for p in results.products %}<a href="{% url 'staff_catalog:product_edit' p.pk %}" class="flex items-center justify-between gap-3 px-5 py-3 text-sm hover:bg-canvas"><span><b class="font-medium">{{ p.name }}</b><span class="block text-xs text-mut">{{ p.category.name }}{% if p.code %} · {{ p.code }}{% endif %}</span></span>{% if not p.is_active %}<c-badge>Đang ẩn</c-badge>{% endif %}</a>{% endfor %}</div></section>
+  {% endif %}
+  {% if results.customers %}
+  <section class="card"><div class="card-head"><h2 class="card-title">Khách hàng</h2><a href="{% url 'staff_accounts:customers' %}?q={{ q|urlencode }}" class="text-[13px] underline">Xem tất cả</a></div>
+    <div class="divide-y divide-line">{% for c in results.customers %}<a href="{% url 'staff_accounts:customer' c.pk %}" class="block px-5 py-3 text-sm hover:bg-canvas"><b class="font-medium">{{ c.full_name }}</b><span class="block text-xs text-mut">{{ c.email }}{% if c.phone %} · {{ c.phone }}{% endif %}</span></a>{% endfor %}</div></section>
+  {% endif %}
+  {% if results.tradeins %}
+  <section class="card"><div class="card-head"><h2 class="card-title">Phiếu thu cũ</h2></div>
+    <div class="divide-y divide-line">{% for t in results.tradeins %}<a href="{% url 'staff_tradein:slip' t.code %}" class="flex justify-between px-5 py-3 text-sm hover:bg-canvas"><span><b class="font-medium">{{ t.code }}</b> · {{ t.full_name }}<span class="block text-xs text-mut">{{ t.model_name }} {{ t.variant }}</span></span><c-badge :tone="t.status_tone">{{ t.get_status_display }}</c-badge></a>{% endfor %}</div></section>
+  {% endif %}
+  {% if results.posts %}
+  <section class="card"><div class="card-head"><h2 class="card-title">Bài viết</h2></div>
+    <div class="divide-y divide-line">{% for p in results.posts %}<a href="{% url 'staff_news:edit' p.pk %}" class="block px-5 py-3 text-sm hover:bg-canvas">{{ p.title }}<span class="block text-xs text-mut">{{ p.get_status_display }}</span></a>{% endfor %}</div></section>
+  {% endif %}
+</div>
+{% endblock %}
