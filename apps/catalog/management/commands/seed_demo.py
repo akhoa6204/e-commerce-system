@@ -52,6 +52,43 @@ class Command(BaseCommand):
                 n += self._attach_images(product, p)
         return n
 
+    def _fill_content(self):
+        """Điền các trường còn trống (mô tả, mô tả SEO, thông số, mô tả danh mục/hãng) từ seed_content.
+
+        Chỉ điền chỗ trống nên chạy lại nhiều lần không ghi đè nội dung đã sửa trong trang quản trị."""
+        from apps.catalog.seed_content import BRAND_DESC, CATEGORY_DESC, PRODUCT_CONTENT
+
+        norm = lambda s: s.replace("\u2011", "-").strip().lower()
+        n = 0
+        for slug, desc in CATEGORY_DESC.items():
+            n += Category.objects.filter(slug=slug, description="").update(description=desc)
+        for name, desc in BRAND_DESC.items():
+            n += Brand.objects.filter(name=name, description="").update(description=desc)
+        for code, c in PRODUCT_CONTENT.items():
+            product = Product.objects.filter(code=code).select_related("category").first()
+            if not product:
+                continue
+            changed = []
+            if not product.meta_description and c.get("meta"):
+                product.meta_description, changed = c["meta"][:160], changed + ["meta_description"]
+            if not product.description and c.get("description"):
+                product.description, changed = c["description"], changed + ["description"]
+            if changed:
+                product.save(update_fields=changed + ["updated_at"])
+                n += 1
+            # Nhóm của từng trường lấy theo mẫu thông số của danh mục
+            groups = {norm(f["name"]): (g["group"], f["name"]) for g in product.category.spec_template for f in g["fields"]}
+            have = {(norm(s.group), norm(s.name)) for s in product.specs.all()}
+            for o in product.options.all():
+                have |= {tuple(norm(x) for x in k.split("|", 1)) for k in o.specs if "|" in k}
+            for i, (name, value) in enumerate(c.get("specs", {}).items()):
+                group, field = groups.get(norm(name), (None, None))
+                if group and (norm(group), norm(field)) not in have:
+                    ProductSpec.objects.create(product=product, group=group, name=field, value=value)
+                    have.add((norm(group), norm(field)))
+                    n += 1
+        return n
+
     @transaction.atomic
     def handle(self, *args, **opts):
         with_images = not opts["no_images"]
@@ -102,6 +139,9 @@ class Command(BaseCommand):
             if with_images:
                 self._attach_images(product, p)
             created += 1
+        n = self._fill_content()
+        if opts["verbosity"] and n:
+            self.stdout.write(self.style.SUCCESS(f"Đã bổ sung {n} mục nội dung mẫu (mô tả, SEO, thông số)."))
         if with_images:
             n = self._backfill_images()
             if opts["verbosity"] and n:

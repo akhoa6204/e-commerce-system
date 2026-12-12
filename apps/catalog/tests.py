@@ -41,3 +41,27 @@ class StorefrontTests(TestCase):
     def test_one_default_variant(self):
         p = Product.objects.get(code="IP16PM")
         self.assertEqual(p.default_variant.sku.startswith("IP16PM-256GB"), True)
+
+
+class SeedContentTests(TestCase):
+    def test_seed_fills_seo_description_and_full_specs(self):
+        from django.core.management import call_command
+
+        from apps.catalog.models import Brand, Category, Product
+
+        call_command("seed_demo", "--no-images", verbosity=0)
+        for p in Product.objects.select_related("category"):
+            self.assertTrue(p.meta_description, p.code)
+            self.assertLessEqual(len(p.meta_description), 160, p.code)
+            self.assertTrue(p.description, p.code)
+            tmpl = {(g["group"], f["name"]) for g in p.category.spec_template for f in g["fields"]}
+            have = {(s.group, s.name) for s in p.specs.all()}
+            for o in p.options.all():
+                have |= {tuple(k.split("|", 1)) for k in o.specs}
+            self.assertEqual(tmpl - have, set(), p.code)
+        self.assertFalse(Category.objects.filter(description="").exists())
+        self.assertFalse(Brand.objects.filter(description="").exists())
+        # Chạy lại không ghi đè nội dung đã sửa
+        Product.objects.filter(code="IP16").update(meta_description="Đã sửa tay")
+        call_command("seed_demo", "--no-images", verbosity=0)
+        self.assertEqual(Product.objects.get(code="IP16").meta_description, "Đã sửa tay")
