@@ -106,13 +106,14 @@
 </section>
 {% endif %}
 
-{# 7. Hãng #}
+{# 7. Hãng: dải logo giữa hai đường kẻ, như mockup #}
 {% if brands %}
 <section class="container-page mt-16">
-  <div class="flex flex-wrap items-center gap-3">
+  <div class="flex flex-wrap items-center justify-center gap-x-10 gap-y-4 border-y border-line py-5 md:justify-between">
     {% for b in brands %}
-      <a href="/tim-kiem/?hang={{ b.slug }}" class="flex h-12 min-w-[110px] items-center justify-center rounded-xs border border-line px-5 text-sm font-semibold tracking-tight text-ink-2 hover:border-ink">
-        {% if b.logo %}<img src="{{ b.logo.url }}" alt="{{ b.name }}" class="max-h-6">{% else %}{{ b.name }}{% endif %}
+      <a href="/tim-kiem/?hang={{ b.slug }}" class="flex h-12 items-center justify-center opacity-90 transition hover:opacity-100" title="{{ b.name }}">
+        {% if b.logo %}<img src="{{ b.logo.url }}" alt="{{ b.name }}" class="h-7 w-auto max-w-[110px] object-contain" loading="lazy">
+        {% else %}<span class="text-[15px] font-semibold tracking-tight text-ink-2">{{ b.name }}</span>{% endif %}
       </a>
     {% endfor %}
   </div>
