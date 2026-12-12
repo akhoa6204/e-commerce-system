@@ -43,6 +43,13 @@ class Command(BaseCommand):
         for i, (name, origin) in enumerate(BRANDS):
             brands[name], _ = Brand.objects.get_or_create(name=name, defaults={"origin": origin, "order": i})
 
+        if with_images:  # logo hãng (SVG) cho dải logo trang chủ
+            for brand in Brand.objects.filter(logo=""):
+                path = SEED_MEDIA / "brands" / f"{brand.slug}.svg"
+                if path.exists():
+                    with path.open("rb") as fh:
+                        brand.logo.save(path.name, File(fh), save=True)
+
         created = 0
         for p in PRODUCTS:
             if Product.objects.filter(code=p["code"]).exists():
