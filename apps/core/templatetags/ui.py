@@ -146,3 +146,15 @@ def asset(path):
     if found:
         url += f"?v={int(os.path.getmtime(found))}"
     return url
+
+
+@register.simple_tag
+def style(*parts):
+    """Sinh cả thuộc tính style từ các mảnh nối lại: {% style "width:" row.pct "%" %} -> style="width:62%".
+
+    Viết thẳng style="width: {{ x }}%" khiến VS Code đọc phần {{ }} như CSS và báo lỗi
+    "at-rule or selector expected"; tag này để giá trị động nằm ngoài thuộc tính style.
+    Giá trị được escape nên không phá được thuộc tính."""
+    from django.utils.html import format_html
+
+    return format_html(' style="{}"', "".join("" if p is None else str(p) for p in parts))

@@ -1,5 +1,5 @@
 {# Ảnh bìa bài viết, hoặc khối màu nếu chưa có ảnh #}
-<div class="flex items-center justify-center overflow-hidden rounded-[3px] {{ cover_class }}" style="background: {{ post.cover_bg }}">
+<div class="flex items-center justify-center overflow-hidden rounded-[3px] {{ cover_class }}" {% style "background: " post.cover_bg %}>
   {% if post.cover %}<img src="{{ post.cover.url }}" alt="{{ post.title }}" class="size-full object-cover" loading="lazy">
   {% else %}<span class="px-6 text-center font-display text-lg font-semibold text-ink/30 {{ cover_label }}">{{ post.category.name }}</span>{% endif %}
 </div>

@@ -49,7 +49,7 @@
           <div><span class="label">Màu nhấn</span>
             <div class="flex flex-wrap gap-1.5">
               {% for color in "#B42318,#111111,#1D4ED8,#047857,#B45309"|split_csv %}
-              <button type="button" class="size-7 rounded-full ring-offset-2" style="background: {{ color }}" :class="accent === '{{ color }}' && 'ring-2 ring-ink'" @click="accent = '{{ color }}'" aria-label="Màu {{ color }}"></button>
+              <button type="button" class="size-7 rounded-full ring-offset-2" {% style "background: " color %} :class="accent === '{{ color }}' && 'ring-2 ring-ink'" @click="accent = '{{ color }}'" aria-label="Màu {{ color }}"></button>
               {% endfor %}
               <input type="color" x-model="accent" class="size-7 cursor-pointer rounded-full border border-line" aria-label="Màu khác">
             </div>

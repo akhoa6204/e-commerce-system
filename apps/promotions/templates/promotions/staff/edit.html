@@ -150,7 +150,7 @@
           <div>
             <span class="label">Màu nền</span>
             <div class="flex flex-wrap items-center gap-2">
-              {% for c in bg_presets %}<button type="button" class="size-8 rounded-full border border-line-2" :class="bg.toUpperCase() === '{{ c }}' && 'ring-2 ring-ink ring-offset-2'" style="background: {{ c }}" @click="bg = '{{ c }}'; $nextTick(() => $refs.bg.dispatchEvent(new Event('input', { bubbles: true })))" aria-label="{{ c }}"></button>{% endfor %}
+              {% for c in bg_presets %}<button type="button" class="size-8 rounded-full border border-line-2" :class="bg.toUpperCase() === '{{ c }}' && 'ring-2 ring-ink ring-offset-2'" {% style "background: " c %} @click="bg = '{{ c }}'; $nextTick(() => $refs.bg.dispatchEvent(new Event('input', { bubbles: true })))" aria-label="{{ c }}"></button>{% endfor %}
               <input type="color" x-model="bg" class="size-8 cursor-pointer rounded-full border border-line-2 p-0" aria-label="Chọn màu khác">
               <input x-ref="bg" name="bg_color" x-model="bg" class="input h-8 w-28 font-mono text-[13px]">
             </div>

@@ -11,7 +11,7 @@
       {% include "promotions/partials/save_button.html" %}
     </div>
     {% if promo.usage_pct is not None and promo.usage_pct >= 70 %}
-    <div class="mt-2 h-[3px] bg-line"><div class="h-[3px] bg-brand" style="width: {{ promo.usage_pct }}%"></div></div>
+    <div class="mt-2 h-[3px] bg-line"><div class="h-[3px] bg-brand" {% style "width: " promo.usage_pct "%" %}></div></div>
     <div class="text-[11px] text-brand">Đã dùng {{ promo.usage_pct }}% · sắp hết</div>
     {% endif %}
   </div>

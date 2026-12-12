@@ -4,7 +4,7 @@ Banner khuyến mãi dùng chung cho mọi vị trí. Nội dung lấy từ Prom
 {% endcomment %}
 <c-vars promo="" variant="card" class="" />
 {% if promo.banner_mode == "image" and promo.banner_image %}
-<a href="{{ promo.url }}" class="block overflow-hidden rounded-card {% if variant == 'hero' %}h-full{% endif %} {{ class }}" style="background: {{ promo.bg_color }}">
+<a href="{{ promo.url }}" class="block overflow-hidden rounded-card {% if variant == 'hero' %}h-full{% endif %} {{ class }}" {% style "background: " promo.bg_color %}>
   <picture>
     {% if promo.banner_image_mobile %}<source media="(max-width: 767px)" srcset="{{ promo.banner_image_mobile.url }}">{% endif %}
     <img src="{{ promo.banner_image.url }}" alt="{{ promo.banner_alt|default:promo.title }}" class="size-full object-cover" loading="lazy">
@@ -13,7 +13,7 @@ Banner khuyến mãi dùng chung cho mọi vị trí. Nội dung lấy từ Prom
 {% else %}
 <article class="relative flex overflow-hidden rounded-card {% if promo.image_position == 'left' %}flex-row-reverse{% endif %}
   {% if variant == 'hero' %}h-full flex-col justify-between p-8 md:p-11{% elif variant == 'wide' %}min-h-[180px] items-center gap-6 px-8 py-6{% else %}h-[220px] items-center gap-4 p-7{% endif %}
-  {% if promo.is_dark %}text-white{% else %}text-ink{% endif %} {{ class }}" style="background: {{ promo.bg_color }}">
+  {% if promo.is_dark %}text-white{% else %}text-ink{% endif %} {{ class }}" {% style "background: " promo.bg_color %}>
   <div class="relative z-10 flex {% if variant == 'card' %}w-[330px] max-w-[62%]{% else %}max-w-[460px]{% endif %} flex-col gap-2">
     {% if promo.eyebrow %}<span class="text-[13px] {% if promo.is_dark %}text-white/75{% else %}text-ink-2{% endif %}">{{ promo.eyebrow }}</span>{% endif %}
     {% if variant == 'hero' %}<h2 class="text-[34px] leading-[1.08] font-semibold tracking-[-1.4px] md:text-[46px]">{{ promo.title }}</h2>

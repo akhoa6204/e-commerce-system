@@ -26,10 +26,10 @@
         <button type="button" class="group relative flex h-full flex-1 items-end justify-center focus:outline-none"
                 @mouseenter="tip = {{ forloop.counter0 }}" @mouseleave="tip = null" @focus="tip = {{ forloop.counter0 }}" @blur="tip = null"
                 aria-label="{{ s.day|date:'d/m' }}: {{ s.total|vnd }}">
-          <span class="block w-[62%] max-w-[28px] rounded-t-[4px] bg-ink transition-opacity" style="height: {% if s.total %}max({{ s.pct|floatformat:'2u' }}%, 2px){% else %}0{% endif %}"
+          <span class="block w-[62%] max-w-[28px] rounded-t-[4px] bg-ink transition-opacity" {% if s.total %}{% style "height: max(" s.pct|floatformat:'2u' "%, 2px)" %}{% else %} style="height: 0"{% endif %}
                 :class="tip !== null && tip !== {{ forloop.counter0 }} && 'opacity-40'"></span>
           <span x-show="tip === {{ forloop.counter0 }}" x-cloak class="pointer-events-none absolute bottom-full z-10 mb-2 rounded-xs bg-ink px-2.5 py-1.5 text-left text-xs whitespace-nowrap text-white shadow-lg"
-                style="bottom: calc({{ s.pct|floatformat:'2u' }}% + 6px)">{{ s.day|date:"d/m" }} · <b>{{ s.total|short_vnd }}</b></span>
+                {% style "bottom: calc(" s.pct|floatformat:'2u' "% + 6px)" %}>{{ s.day|date:"d/m" }} · <b>{{ s.total|short_vnd }}</b></span>
         </button>
         {% endfor %}
       </div>
