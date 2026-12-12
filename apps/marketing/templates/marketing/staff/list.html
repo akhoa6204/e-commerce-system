@@ -26,7 +26,7 @@
         <tr>
           <td class="max-w-[300px]"><a href="{{ c.get_absolute_url }}" class="font-medium hover:underline">{{ c.subject|default:c.name }}</a>
             {% if c.name and c.name != c.subject %}<div class="truncate text-xs text-mut">{{ c.name }}</div>{% endif %}</td>
-          <td class="text-[13px]">{{ c.audience|truncatechars:34 }}<div class="text-xs text-mut">{{ c.audience_count|num }} người</div></td>
+          <td class="text-[13px]"><div class="max-w-[190px] truncate" title="{{ c.audience }}">{{ c.audience }}</div><div class="text-xs text-mut">{{ c.audience_count|num }} người</div></td>
           <td><c-badge :tone="c.status_tone">{{ c.get_status_display }}{% if c.status == "sending" and c.stats %} {{ c.stats.progress }}%{% endif %}</c-badge></td>
           <td class="text-[13px] whitespace-nowrap text-mut">
             {% if c.status == "scheduled" %}{{ c.send_at|date:"d/m H:i" }}{% elif c.status == "sending" or c.status == "paused" %}Bắt đầu {{ c.started_at|date:"H:i d/m" }}{% elif c.status == "sent" %}{{ c.started_at|date:"d/m H:i" }}{% else %}Sửa {{ c.updated_at|date:"d/m" }}{% endif %}</td>
