@@ -4,6 +4,79 @@ Website bán điện thoại, laptop, PC và phụ kiện, viết theo mô hình
 trang được render ở server, không tách REST API. JSON chỉ dùng ở nơi thật sự cần (webhook thanh toán SePay,
 cập nhật nhỏ bằng htmx).
 
+![Trang chủ Pixel House](docs/screenshots/home.png)
+
+## Giao diện
+
+Ảnh các màn lấy từ bản thiết kế của dự án ([mở file Figma](https://www.figma.com/design/5gWjAIqnTitZGnb9VNhIMg)).
+Bản thiết kế có 58 màn: 30 màn cửa hàng (gồm 3 mẫu email) và 28 màn quản trị, đã nối prototype để bấm thử luồng.
+Mỗi ảnh là phần đầu của màn ở khổ 1440px.
+
+### Cửa hàng: mua sắm
+
+| | |
+| --- | --- |
+| **Danh sách sản phẩm**<br>![Danh sách sản phẩm](docs/screenshots/listing.png) | **Tìm kiếm**<br>![Tìm kiếm](docs/screenshots/search.png) |
+| **Chi tiết sản phẩm**<br>![Chi tiết sản phẩm](docs/screenshots/detail.png) | **Giỏ hàng**<br>![Giỏ hàng](docs/screenshots/cart.png) |
+| **Thanh toán**<br>![Thanh toán](docs/screenshots/checkout.png) | **Đặt hàng thành công**<br>![Đặt hàng thành công](docs/screenshots/order-success.png) |
+
+### Cửa hàng: tài khoản
+
+| | |
+| --- | --- |
+| **Đăng nhập**<br>![Đăng nhập](docs/screenshots/login.png) | **Đăng ký**<br>![Đăng ký](docs/screenshots/register.png) |
+| **Đơn hàng của tôi**<br>![Đơn hàng của tôi](docs/screenshots/orders.png) | **Chi tiết đơn**<br>![Chi tiết đơn](docs/screenshots/order-detail.png) |
+| **Đánh giá đơn hàng**<br>![Đánh giá đơn hàng](docs/screenshots/order-review.png) | **Thông tin tài khoản**<br>![Thông tin tài khoản](docs/screenshots/profile.png) |
+
+### Cửa hàng: khuyến mãi, tin tức, trang phụ
+
+| | |
+| --- | --- |
+| **Khuyến mãi**<br>![Khuyến mãi](docs/screenshots/promotions.png) | **Chi tiết khuyến mãi**<br>![Chi tiết khuyến mãi](docs/screenshots/promo-detail.png) |
+| **Thu cũ đổi mới**<br>![Thu cũ đổi mới](docs/screenshots/trade-in-client.png) | **Tin tức**<br>![Tin tức](docs/screenshots/news.png) |
+| **Bài viết**<br>![Bài viết](docs/screenshots/news-article.png) | **Chính sách**<br>![Chính sách](docs/screenshots/policy.png) |
+| **Trang 404**<br>![Trang 404](docs/screenshots/not-found.png) |  |
+
+### Email gửi khách
+
+| | |
+| --- | --- |
+| **Xác nhận đơn hàng**<br>![Xác nhận đơn hàng](docs/screenshots/email-order.png) | **Chào mừng**<br>![Chào mừng](docs/screenshots/email-welcome.png) |
+| **Email khuyến mãi**<br>![Email khuyến mãi](docs/screenshots/email-promo.png) |  |
+
+### Quản trị: bán hàng
+
+| | |
+| --- | --- |
+| **Đăng nhập quản trị**<br>![Đăng nhập quản trị](docs/screenshots/admin-login.png) | **Tổng quan**<br>![Tổng quan](docs/screenshots/admin-dashboard.png) |
+| **Đơn hàng**<br>![Đơn hàng](docs/screenshots/admin-orders.png) | **Chi tiết đơn**<br>![Chi tiết đơn](docs/screenshots/admin-order-detail.png) |
+| **Tạo đơn tại quầy**<br>![Tạo đơn tại quầy](docs/screenshots/admin-pos.png) | **Khách hàng**<br>![Khách hàng](docs/screenshots/admin-customers.png) |
+| **Chi tiết khách hàng**<br>![Chi tiết khách hàng](docs/screenshots/admin-customer-detail.png) | **Đánh giá**<br>![Đánh giá](docs/screenshots/admin-reviews.png) |
+
+### Quản trị: thu cũ đổi mới
+
+| | |
+| --- | --- |
+| **Danh sách phiếu thu**<br>![Danh sách phiếu thu](docs/screenshots/admin-trade-ins.png) | **Phiếu kiểm tra máy**<br>![Phiếu kiểm tra máy](docs/screenshots/admin-trade-in.png) |
+| **Bảng giá thu cũ**<br>![Bảng giá thu cũ](docs/screenshots/admin-trade-prices.png) | **Mẫu kiểm tra**<br>![Mẫu kiểm tra](docs/screenshots/admin-trade-checks.png) |
+
+### Quản trị: marketing
+
+| | |
+| --- | --- |
+| **Khuyến mãi**<br>![Khuyến mãi](docs/screenshots/admin-promos.png) | **Sửa khuyến mãi**<br>![Sửa khuyến mãi](docs/screenshots/admin-promo-edit.png) |
+| **Tin tức**<br>![Tin tức](docs/screenshots/admin-posts.png) | **Soạn bài viết**<br>![Soạn bài viết](docs/screenshots/admin-post-edit.png) |
+| **Chiến dịch email**<br>![Chiến dịch email](docs/screenshots/admin-emails.png) | **Sửa chiến dịch**<br>![Sửa chiến dịch](docs/screenshots/admin-email-edit.png) |
+| **Trình dựng email**<br>![Trình dựng email](docs/screenshots/admin-email-builder.png) |  |
+
+### Quản trị: sản phẩm và hệ thống
+
+| | |
+| --- | --- |
+| **Sản phẩm**<br>![Sản phẩm](docs/screenshots/admin-products.png) | **Sửa sản phẩm**<br>![Sửa sản phẩm](docs/screenshots/admin-product-edit.png) |
+| **Danh mục**<br>![Danh mục](docs/screenshots/admin-categories.png) | **Hãng**<br>![Hãng](docs/screenshots/admin-brands.png) |
+| **Cài đặt cửa hàng**<br>![Cài đặt cửa hàng](docs/screenshots/admin-settings.png) |  |
+
 ## Công nghệ
 
 | Phần | Dùng |
