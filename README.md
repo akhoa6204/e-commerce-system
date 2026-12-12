@@ -4,6 +4,31 @@ Website bán điện thoại, laptop, PC và phụ kiện, viết theo mô hình
 trang được render ở server, không tách REST API. JSON chỉ dùng ở nơi thật sự cần (webhook thanh toán SePay,
 cập nhật nhỏ bằng htmx).
 
+![Trang chủ Pixel House](docs/screenshots/home.png)
+
+## Giao diện
+
+Ảnh chụp từ bản thiết kế Figma của dự án ([mở file Figma](https://www.figma.com/design/5gWjAIqnTitZGnb9VNhIMg)), gồm
+58 màn: 30 màn cửa hàng (kể cả 3 mẫu email) và 28 màn quản trị, đã nối prototype để bấm thử luồng.
+
+### Cửa hàng
+
+| Danh sách sản phẩm | Giỏ hàng |
+| --- | --- |
+| ![Danh sách sản phẩm](docs/screenshots/listing.png) | ![Giỏ hàng](docs/screenshots/cart.png) |
+| **Tin tức** | |
+| ![Tin tức](docs/screenshots/news.png) | |
+
+### Quản trị (`/quan-tri/`)
+
+| Tổng quan | Đơn hàng |
+| --- | --- |
+| ![Tổng quan](docs/screenshots/admin-dashboard.png) | ![Đơn hàng](docs/screenshots/admin-orders.png) |
+| **Tạo đơn tại quầy** | **Phiếu thu cũ đổi mới** |
+| ![Tạo đơn tại quầy](docs/screenshots/admin-pos.png) | ![Phiếu thu cũ](docs/screenshots/admin-tradein.png) |
+| **Sửa sản phẩm** | **Trình dựng email** |
+| ![Sửa sản phẩm](docs/screenshots/admin-product-edit.png) | ![Trình dựng email](docs/screenshots/admin-email-builder.png) |
+
 ## Công nghệ
 
 | Phần | Dùng |
