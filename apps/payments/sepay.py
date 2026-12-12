@@ -46,14 +46,19 @@ def _find_order_code(payload):
 
     prefix = settings.SEPAY["ORDER_PREFIX"]
     candidates = [payload.get("code") or "", payload.get("content") or "", payload.get("description") or ""]
-    pattern = re.compile(rf"{re.escape(prefix)}-?(\d{{6}})-?(\d{{4}})", re.I)
+    # PH-000123-7F3A; ngân hàng thường bỏ dấu gạch và dính chữ phía sau: PH0001237F3Athanhtoan.
+    # Không biết id dài bao nhiêu chữ số nên thử từng cách tách, khớp cả id lẫn mã đầy đủ mới nhận.
+    pattern = re.compile(rf"{re.escape(prefix)}-?(\d{{6,}})-?([0-9A-Z]*)", re.I)
     for text in candidates:
-        m = pattern.search(text.replace(" ", ""))
-        if m:
-            code = f"{prefix}-{m.group(1)}-{m.group(2)}"
-            order = Order.objects.filter(code=code).first()
-            if order:
-                return order
+        for m in pattern.finditer(text.replace(" ", "")):
+            digits, tail = m.group(1), m.group(2).upper()
+            for k in range(6, len(digits) + 1):
+                suffix = (digits[k:] + tail)[:4]
+                if len(suffix) < 4:
+                    break
+                order = Order.objects.filter(pk=int(digits[:k]), code__iexact=f"{prefix}-{digits[:k]}-{suffix}").first()
+                if order:
+                    return order
     return None
 
 
@@ -67,7 +72,7 @@ def _parse_date(value):
 def handle_webhook(payload: dict) -> str:
     """Ghi nhận giao dịch, khớp với đơn theo nội dung chuyển khoản và đánh dấu đã thanh toán khi đủ tiền."""
     from apps.orders.models import Order
-    from apps.orders.services import mark_paid
+    from apps.orders.services import lock_order, mark_paid
 
     sepay_id = payload.get("id")
     if sepay_id is None:
@@ -83,25 +88,29 @@ def handle_webhook(payload: dict) -> str:
     except IntegrityError:
         return "Giao dịch đã xử lý trước đó"
 
-    if tx.transfer_type != "in":
-        result = "Bỏ qua giao dịch tiền ra"
-    else:
-        order = _find_order_code(payload)
-        tx.order = order
-        if not order:
-            result = "Không tìm thấy đơn hàng khớp nội dung"
-        elif order.payment_status == Order.PaymentStatus.PAID:
-            result = "Đơn đã thanh toán trước đó"
+    with transaction.atomic():
+        if tx.transfer_type != "in":
+            result = "Bỏ qua giao dịch tiền ra"
         else:
-            paid = sum(order.bank_transactions.filter(transfer_type="in").values_list("amount", flat=True)) + tx.amount
-            if paid >= order.total:
-                if order.status == Order.Status.CANCELLED:
-                    result = "Đơn đã hủy, cần hoàn tiền thủ công"
-                else:
-                    mark_paid(order, note=f"Nhận chuyển khoản {int(tx.amount):,}đ qua {tx.gateway} ({tx.reference_code})".replace(",", "."))
-                    result = "Đã xác nhận thanh toán"
+            order = _find_order_code(payload)
+            tx.order = order
+            if order:
+                # Khóa đơn để webhook không chạy đè với lệnh hủy đơn quá hạn hay nhân viên thao tác cùng lúc.
+                lock_order(order)
+            if not order:
+                result = "Không tìm thấy đơn hàng khớp nội dung"
+            elif order.payment_status == Order.PaymentStatus.PAID:
+                result = "Đơn đã thanh toán trước đó"
             else:
-                result = f"Chuyển thiếu: đã nhận {int(paid):,}đ / {int(order.total):,}đ".replace(",", ".")
-    tx.result = result
-    tx.save(update_fields=["order", "result"])
+                paid = sum(order.bank_transactions.filter(transfer_type="in").values_list("amount", flat=True)) + tx.amount
+                if paid >= order.total:
+                    if order.status == Order.Status.CANCELLED:
+                        result = "Đơn đã hủy, cần hoàn tiền thủ công"
+                    else:
+                        mark_paid(order, note=f"Nhận chuyển khoản {int(tx.amount):,}đ qua {tx.gateway} ({tx.reference_code})".replace(",", "."))
+                        result = "Đã xác nhận thanh toán"
+                else:
+                    result = f"Chuyển thiếu: đã nhận {int(paid):,}đ / {int(order.total):,}đ".replace(",", ".")
+        tx.result = result
+        tx.save(update_fields=["order", "result"])
     return result

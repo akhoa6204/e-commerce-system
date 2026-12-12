@@ -163,7 +163,7 @@ class Command(BaseCommand):
                       Order.Payment.BANK if rng.random() < 0.45 else Order.Payment.COD)
             pickup = not pos and rng.random() < 0.15
             order = Order.objects.create(
-                code=f"PH-{day:%y%m%d}-{per_day[day]:04d}", user=user, channel=Order.Channel.POS if pos else Order.Channel.ONLINE,
+                user=user, channel=Order.Channel.POS if pos else Order.Channel.ONLINE,
                 created_by=self.staff if pos else None, status=status, full_name=name, phone=phone, email=user.email if user else "",
                 fulfillment=Order.Fulfillment.PICKUP if pos or pickup else Order.Fulfillment.DELIVERY,
                 speed=Order.Speed.EXPRESS if not pos and rng.random() < 0.15 else Order.Speed.STANDARD,

@@ -88,6 +88,9 @@ DATABASES = {
     "default": {
         "ENGINE": "django.db.backends.sqlite3",
         "NAME": BASE_DIR / "db.sqlite3",
+        # SQLite bỏ qua select_for_update; IMMEDIATE giữ khóa ghi ngay từ đầu transaction nên
+        # các đoạn "đọc rồi ghi" (trừ tồn kho, lượt dùng mã, đổi trạng thái đơn) chạy lần lượt.
+        "OPTIONS": {"transaction_mode": "IMMEDIATE", "timeout": 20},
     }
 }
 
