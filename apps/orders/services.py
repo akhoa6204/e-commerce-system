@@ -11,18 +11,26 @@ from apps.core.emails import absolute_url, send_email
 from .models import Order, OrderAdjustment, OrderEvent, OrderItem
 
 
-class OutOfStock(Exception):
+class OrderError(Exception):
+    """Lỗi nghiệp vụ khi tạo đơn: báo cho người dùng, không phải lỗi hệ thống."""
+
+
+class OutOfStock(OrderError):
     pass
 
 
-def generate_code(prefix=None):
-    prefix = prefix or settings.SEPAY["ORDER_PREFIX"]
-    today = timezone.localdate()
-    base = f"{prefix}-{today:%y%m%d}-"
-    n = Order.objects.filter(code__startswith=base).count() + 1
-    while Order.objects.filter(code=f"{base}{n:04d}").exists():
-        n += 1
-    return f"{base}{n:04d}"
+class PromotionUnavailable(OrderError):
+    pass
+
+
+def lock_order(order):
+    """Khóa dòng đơn trong transaction hiện tại và nạp lại trạng thái mới nhất từ DB.
+
+    Mọi thao tác đổi trạng thái/thanh toán đi qua đây để hai request đồng thời
+    (khách hủy + nhân viên xác nhận, webhook + lệnh hủy quá hạn...) chạy lần lượt."""
+    Order.objects.select_for_update().filter(pk=order.pk).exists()
+    order.refresh_from_db()
+    return order
 
 
 @transaction.atomic
@@ -36,7 +44,7 @@ def place_order(*, lines, quote, user=None, created_by=None, channel=Order.Chann
             raise OutOfStock(f"{current.title} ({current.color}) chỉ còn {max(current.stock, 0)} sản phẩm.")
 
     order = Order.objects.create(
-        code=generate_code(), user=user, created_by=created_by, channel=channel,
+        user=user, created_by=created_by, channel=channel,
         subtotal=quote.subtotal, discount_total=quote.discount_total, shipping_fee=quote.shipping_fee,
         total=quote.total, coupon_code=quote.coupon_code, **fields,
     )
@@ -55,12 +63,10 @@ def place_order(*, lines, quote, user=None, created_by=None, channel=Order.Chann
                                        kind=adj.get("kind", "discount"), ref=adj.get("ref", ""))
     OrderEvent.objects.create(order=order, message="Đơn hàng được tạo" + (" tại quầy" if channel == Order.Channel.POS else ""),
                               actor=created_by or user)
-    try:
-        from apps.promotions.services import record_usage
+    from apps.promotions.services import record_usage
 
-        transaction.on_commit(lambda: record_usage(order))
-    except ImportError:
-        pass
+    # Ghi lượt dùng ngay trong transaction: hết lượt thì cả đơn bị hủy, tồn kho không bị trừ.
+    record_usage(order)
     if order.email:
         transaction.on_commit(lambda: send_order_email(order))
     return order
@@ -75,9 +81,13 @@ STATUS_FIELDS = {
 
 
 @transaction.atomic
-def change_status(order, status, actor=None, reason="", note=""):
+def change_status(order, status, actor=None, reason="", note="", only_from=None):
+    """only_from: các trạng thái được phép chuyển đi, kiểm tra lại sau khi khóa (vd khách chỉ hủy được khi chưa giao)."""
+    lock_order(order)
     if order.status == status:
         return order
+    if only_from is not None and order.status not in only_from:
+        raise ValueError(f"Đơn đang ở trạng thái \"{order.get_status_display()}\", không thể thực hiện thao tác này.")
     if order.status == Order.Status.CANCELLED:
         raise ValueError("Đơn đã hủy không thể đổi trạng thái.")
     now = timezone.now()
@@ -112,8 +122,11 @@ def change_status(order, status, actor=None, reason="", note=""):
 
 @transaction.atomic
 def mark_paid(order, note="", actor=None):
+    lock_order(order)
     if order.payment_status == Order.PaymentStatus.PAID:
         return order
+    if order.status == Order.Status.CANCELLED:
+        raise ValueError("Đơn đã hủy, không thể xác nhận thanh toán.")
     order.payment_status = Order.PaymentStatus.PAID
     order.paid_at = timezone.now()
     order.save(update_fields=["payment_status", "paid_at", "updated_at"])
@@ -131,8 +144,13 @@ def cancel_expired_transfers():
                                    status=Order.Status.PENDING, payment_due_at__lt=timezone.now())
     n = 0
     for order in expired:
-        change_status(order, Order.Status.CANCELLED, reason="Quá hạn chuyển khoản")
-        n += 1
+        with transaction.atomic():
+            lock_order(order)
+            # Webhook có thể vừa ghi nhận thanh toán trong lúc đang quét: kiểm tra lại sau khi khóa.
+            if order.payment_status != Order.PaymentStatus.UNPAID or order.status != Order.Status.PENDING:
+                continue
+            change_status(order, Order.Status.CANCELLED, reason="Quá hạn chuyển khoản")
+            n += 1
     return n
 
 

@@ -3,7 +3,7 @@ from dataclasses import dataclass
 from decimal import Decimal
 
 from django.db import transaction
-from django.db.models import F, Prefetch
+from django.db.models import F, Prefetch, Q
 
 from apps.core.utils import format_vnd
 
@@ -150,15 +150,27 @@ def cart_hint(q, user=None):
 
 @transaction.atomic
 def record_usage(order):
-    """Ghi nhận lượt dùng sau khi đơn được tạo."""
+    """Ghi nhận lượt dùng khi tạo đơn, trong cùng transaction với đơn.
+
+    Khóa dòng khuyến mãi rồi kiểm tra lại giới hạn tổng và giới hạn mỗi khách, vì giá
+    được tính trước đó mà không khóa: hai khách cùng dùng lượt cuối thì chỉ một đơn được tạo."""
+    from apps.orders.services import PromotionUnavailable
+
     for adj in order.adjustments.filter(kind__in=["promotion", "coupon"]).exclude(ref=""):
-        promo = Promotion.objects.filter(pk=adj.ref).first()
+        promo = Promotion.objects.select_for_update().filter(pk=adj.ref).first()
         if not promo:
             continue
-        _, created = PromotionUsage.objects.get_or_create(promotion=promo, order=order,
-                                                          defaults={"user": order.user, "amount": -adj.amount})
-        if created:
-            Promotion.objects.filter(pk=promo.pk).update(used_count=F("used_count") + 1)
+        if PromotionUsage.objects.filter(promotion=promo, order=order).exists():
+            continue
+        name = f"Mã {promo.code}" if promo.code else f"Ưu đãi \"{promo.title}\""
+        if promo.per_user_limit and order.user_id and (
+                PromotionUsage.objects.filter(promotion=promo, user_id=order.user_id).count() >= promo.per_user_limit):
+            raise PromotionUnavailable(f"{name} bạn đã dùng hết lượt. Vui lòng tải lại giỏ hàng.")
+        bumped = Promotion.objects.filter(pk=promo.pk).filter(
+            Q(usage_limit__isnull=True) | Q(used_count__lt=F("usage_limit"))).update(used_count=F("used_count") + 1)
+        if not bumped:
+            raise PromotionUnavailable(f"{name} vừa hết lượt sử dụng. Vui lòng tải lại giỏ hàng.")
+        PromotionUsage.objects.create(promotion=promo, order=order, user=order.user, amount=-adj.amount)
 
 
 # ---------- Vị trí hiển thị ----------

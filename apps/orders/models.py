@@ -1,3 +1,5 @@
+import uuid
+
 from django.conf import settings
 from django.db import models
 from django.urls import reverse
@@ -37,7 +39,8 @@ class Order(models.Model):
         STANDARD = "standard", "Giao tiêu chuẩn"
         EXPRESS = "express", "Giao nhanh 2 giờ"
 
-    code = models.CharField("Mã đơn", max_length=20, unique=True)
+    uuid = models.UUIDField("UUID", default=uuid.uuid4, unique=True, editable=False)
+    code = models.CharField("Mã đơn", max_length=32, unique=True, blank=True)
     user = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL, related_name="orders")
     channel = models.CharField("Kênh", max_length=10, choices=Channel.choices, default=Channel.ONLINE)
     created_by = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL,
@@ -104,9 +107,26 @@ class Order(models.Model):
     def get_absolute_url(self):
         return reverse("orders:detail", args=[self.code])
 
+    @staticmethod
+    def build_code(pk, uid):
+        """Mã đơn = id tự tăng + 4 ký tự đầu của UUID, vd PH-000123-7F3A.
+
+        id do DB cấp nên không bao giờ trùng dù nhiều đơn tạo cùng lúc; phần UUID khiến
+        mã không đoán được bằng cách đếm lần lượt."""
+        return f"{settings.SEPAY['ORDER_PREFIX']}-{pk:06d}-{uid.hex[:4].upper()}"
+
+    def save(self, *args, **kwargs):
+        if self.code:
+            return super().save(*args, **kwargs)
+        # Chưa có id: lưu tạm bằng UUID (luôn duy nhất), rồi đổi sang mã chính thức theo id vừa cấp.
+        self.code = self.uuid.hex
+        super().save(*args, **kwargs)
+        self.code = self.build_code(self.pk, self.uuid)
+        type(self).objects.filter(pk=self.pk).update(code=self.code)
+
     @property
     def transfer_content(self):
-        """Nội dung chuyển khoản: mã đơn bỏ dấu gạch (PH-261211-0482 -> PH2612110482)."""
+        """Nội dung chuyển khoản: mã đơn bỏ dấu gạch (PH-000123-7F3A -> PH0001237F3A)."""
         return self.code.replace("-", "")
 
     @property

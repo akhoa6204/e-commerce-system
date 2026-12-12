@@ -194,7 +194,13 @@ def checkout(request):
             services.mark_paid(order, note=f"Thanh toán tại quầy: {dict(PAY_METHODS)[method]}", actor=request.user)
             services.change_status(order, Order.Status.DELIVERED, actor=request.user)
             if ctx["tradein"]:
+                from apps.tradein.models import TradeIn
+
                 slip = ctx["tradein"]
+                # Khóa phiếu và kiểm tra lại: hai quầy cùng dùng một phiếu thì quầy sau bị từ chối.
+                if not TradeIn.objects.select_for_update().filter(
+                        pk=slip.pk, order__isnull=True, status=TradeIn.Status.QUOTED).exists():
+                    raise services.OrderError(f"Phiếu thu cũ {slip.code} vừa được dùng cho đơn khác.")
                 slip.order, slip.status, slip.collected_at = order, slip.Status.COLLECTED, timezone.now()
                 slip.save(update_fields=["order", "status", "collected_at", "updated_at"])
                 order.events.create(message=f"Thu máy cũ {slip.model_name} theo phiếu {slip.code}", actor=request.user, is_internal=True)
@@ -202,7 +208,7 @@ def checkout(request):
             if method == "cash" and given.isdigit() and int(given) >= order.total:
                 order.events.create(message=f"Khách đưa {int(given):,}đ, tiền thừa {int(given) - int(order.total):,}đ".replace(",", "."),
                                     actor=request.user, is_internal=True)
-    except services.OutOfStock as e:
+    except services.OrderError as e:
         messages.error(request, str(e))
         return redirect("staff_orders:pos")
     state.update(cart={}, customer=None, coupon="")

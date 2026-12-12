@@ -63,7 +63,7 @@ def checkout(request):
                 invoice_address=d["invoice_address"] if d["need_invoice"] else "",
                 invoice_email=d["invoice_email"] if d["need_invoice"] else "",
             )
-        except services.OutOfStock as e:
+        except services.OrderError as e:
             messages.error(request, str(e))
             return redirect("cart:detail")
         if d["fulfillment"] == "delivery" and not d.get("address_id") and d.get("save_address"):
@@ -153,8 +153,12 @@ def cancel(request, code):
     if not order.can_cancel or order.status == Order.Status.SHIPPING:
         messages.error(request, "Đơn đã được giao cho đơn vị vận chuyển nên không thể hủy.")
     elif form.is_valid():
-        services.change_status(order, Order.Status.CANCELLED, actor=request.user, reason=form.reason_text())
-        messages.success(request, f"Đã hủy đơn {order.code}.")
+        try:
+            services.change_status(order, Order.Status.CANCELLED, actor=request.user, reason=form.reason_text(),
+                                   only_from=(Order.Status.PENDING, Order.Status.PROCESSING))
+            messages.success(request, f"Đã hủy đơn {order.code}.")
+        except ValueError as e:
+            messages.error(request, str(e))
     else:
         messages.error(request, "Vui lòng chọn lý do hủy.")
     return redirect("orders:detail", code=order.code)
