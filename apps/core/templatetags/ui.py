@@ -132,3 +132,17 @@ def mask_email_filter(value):
     from apps.accounts.services import mask_email
 
     return mask_email(str(value or "")) if value else ""
+
+
+@register.simple_tag
+def asset(path):
+    """URL tĩnh kèm ?v=<mtime> để trình duyệt tải lại CSS/JS mỗi khi file đổi."""
+    from django.contrib.staticfiles import finders
+    from django.templatetags.static import static
+    import os
+
+    url = static(path)
+    found = finders.find(path)
+    if found:
+        url += f"?v={int(os.path.getmtime(found))}"
+    return url
