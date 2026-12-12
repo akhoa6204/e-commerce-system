@@ -21,7 +21,7 @@ class StorefrontTests(TestCase):
         r = self.client.get("/dien-thoai/", {"gia": "duoi-15"})
         self.assertTrue(all(p.min_price < 15_000_000 for p in r.context["products"]))
         r = self.client.get("/laptop/", {"nhu-cau": "gaming"})
-        self.assertEqual({p.code for p in r.context["products"]}, {"LNLOQ15", "MSIKT15"})
+        self.assertEqual({p.code for p in r.context["products"]}, {"LNLG516", "MSIKT15"})
 
     def test_search(self):
         r = self.client.get("/tim-kiem/", {"q": "iphone 16"})
