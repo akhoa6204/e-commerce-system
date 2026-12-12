@@ -133,3 +133,17 @@ def seed_news():
                                    status=Post.Status.PUBLISHED, published_at=now - timedelta(days=days))
         post.products.set(Product.objects.filter(slug__in=products))
     return len(POSTS)
+
+
+def seed_news_images(media_dir):
+    """Gắn ảnh bìa mẫu (seed/media/news/<slug>.png) cho bài chưa có ảnh. Chạy lại không tải trùng."""
+    from django.core.files import File
+
+    n = 0
+    for post in Post.objects.filter(cover=""):
+        path = media_dir / "news" / f"{post.slug}.png"
+        if path.exists():
+            with path.open("rb") as fh:
+                post.cover.save(path.name, File(fh), save=True)
+            n += 1
+    return n
