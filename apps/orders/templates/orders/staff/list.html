@@ -1,20 +1,23 @@
 {% extends "layouts/staff.html" %}
 {% block title %}Đơn hàng{% endblock %}
 {% block content %}
-<c-staff.page_header title="Đơn hàng" crumb="Bán hàng">
+<div class="max-md:hidden"><c-staff.page_header title="Đơn hàng" crumb="Bán hàng">
   <c-button variant="secondary" href="{% url 'staff_orders:export' %}{% qs %}">Xuất Excel</c-button>
   <c-button href="{% url 'staff_orders:pos' %}" icon="plus">Tạo đơn tại quầy</c-button>
-</c-staff.page_header>
+</c-staff.page_header></div>
 
 <c-staff.tabs :items="tabs" :current="status" />
-<form class="mb-4 flex flex-wrap items-center gap-2" x-data @change="$el.requestSubmit()">
+<form class="mb-4 flex flex-wrap items-center gap-2" x-data="{ more: {{ has_filters|yesno:'true,false' }} }" @change="$el.requestSubmit()">
   {% if status %}<input type="hidden" name="status" value="{{ status }}">{% endif %}
-  <input type="search" name="q" value="{{ params.q }}" placeholder="Mã đơn, tên hoặc số điện thoại khách" class="input h-9 w-full max-w-[300px] text-sm">
+  <input type="search" name="q" value="{{ params.q }}" placeholder="Mã đơn, tên hoặc số điện thoại khách" class="input h-[42px] min-w-0 flex-1 text-sm md:h-9 md:w-full md:max-w-[300px] md:flex-none">
+  <button type="button" class="flex size-[42px] shrink-0 items-center justify-center rounded-xs border border-line-2 bg-white md:hidden" @click="more = !more" :aria-expanded="more" aria-label="Bộ lọc"><c-icon name="filter" class="size-[18px]" /></button>
+  <span class="contents" :class="more ? '' : 'max-md:[&>*]:hidden'">
   <span class="flex items-center gap-1.5 text-sm"><input type="date" name="tu" value="{{ params.tu }}" class="input h-9 w-[150px] text-sm" aria-label="Từ ngày"> – <input type="date" name="den" value="{{ params.den }}" class="input h-9 w-[150px] text-sm" aria-label="Đến ngày"></span>
   <select name="tt" class="input h-9 w-auto text-sm">{% for k, l in payment_filters %}<option value="{{ k }}" {% if params.tt == k %}selected{% endif %}>{{ l }}</option>{% endfor %}</select>
   <select name="vat" class="input h-9 w-auto text-sm">{% for k, l in vat_filters %}<option value="{{ k }}" {% if params.vat == k %}selected{% endif %}>{{ l }}</option>{% endfor %}</select>
   <select name="kenh" class="input h-9 w-auto text-sm">{% for k, l in channel_filters %}<option value="{{ k }}" {% if params.kenh == k %}selected{% endif %}>{{ l }}</option>{% endfor %}</select>
   {% if has_filters %}<a href="?{% if status %}status={{ status }}{% endif %}" class="text-[13px] text-mut underline hover:text-ink">Xoá bộ lọc</a>{% endif %}
+  </span>
 </form>
 
 <form method="post" action="{% url 'staff_orders:bulk' %}" class="card overflow-hidden" x-data="{ picked: [] }">{% csrf_token %}
@@ -25,7 +28,24 @@
     <button name="action" value="print" class="btn btn-outline h-8 bg-white px-3 text-[13px]">In phiếu giao hàng</button>
     <button name="action" value="export" class="btn btn-outline h-8 bg-white px-3 text-[13px]">Xuất Excel</button>
   </div>
-  <div class="overflow-x-auto">
+  {% comment %}Điện thoại: mỗi đơn một thẻ.{% endcomment %}
+  <div class="flex flex-col divide-y divide-line md:hidden">
+    {% for o in page %}
+      <a href="{% url 'staff_orders:detail' o.code %}" class="block p-3.5">
+        <div class="flex items-center justify-between gap-2"><b class="text-sm font-semibold">{{ o.code }}</b><c-badge :tone="o.status_tone">{{ o.get_status_display }}</c-badge></div>
+        <div class="mt-2.5 flex items-center gap-2.5">
+          {% with first=o.items.all.0 %}<span class="flex size-11 shrink-0 items-center justify-center overflow-hidden rounded-sm bg-stone">{% if first.image_url %}<img src="{{ first.image_url }}" alt="" class="size-full object-contain p-1" loading="lazy">{% endif %}</span>{% endwith %}
+          <span class="min-w-0 flex-1 text-[13px] leading-[1.45]">{{ o.full_name }} · {{ o.phone|mask_phone }}
+            <span class="block text-mut">{{ o.items.all|length }} sản phẩm · {{ o.payment_short }}{% if o.payment_status == "paid" and o.payment_method == "bank" %} · đã trả{% endif %}{% if o.channel == "pos" %} · Tại quầy{% endif %} · {{ o.created_at|date:"d/m H:i" }}</span>
+          </span>
+        </div>
+        <div class="mt-2.5 flex items-center justify-between border-t border-line pt-2.5"><b class="text-[15px] font-semibold">{{ o.total|vnd }}</b>{% if o.need_invoice %}<c-badge :tone="o.invoice_issued_at|yesno:'ok,outline'">VAT</c-badge>{% endif %}</div>
+      </a>
+    {% empty %}
+      <c-empty icon="receipt" title="Không có đơn hàng phù hợp" text="Thử bỏ bớt bộ lọc." />
+    {% endfor %}
+  </div>
+  <div class="overflow-x-auto max-md:hidden">
   <table class="table">
     <thead><tr>
       <th class="w-10"><input type="checkbox" class="checkbox" aria-label="Chọn tất cả" @change="picked = $event.target.checked ? [...$root.querySelectorAll('input[name=codes]')].map(i => i.value) : []"></th>
@@ -57,4 +77,5 @@
     <c-pagination :page="page" />
   </div>
 </form>
+<a href="{% url 'staff_orders:pos' %}" class="fixed right-4 bottom-5 z-20 inline-flex h-[52px] items-center gap-2 rounded-full bg-ink px-5 text-[15px] font-medium text-white shadow-[0_8px_20px_rgba(16,24,40,0.25)] md:hidden"><c-icon name="plus" class="size-5" />Tạo đơn</a>
 {% endblock %}

@@ -1,7 +1,11 @@
 {% extends "layouts/staff.html" %}
 {% block title %}Tìm kiếm{% endblock %}
 {% block content %}
-<c-staff.page_header title="{% if q %}Kết quả cho “{{ q }}”{% else %}Tìm kiếm{% endif %}" crumb="Tìm kiếm" subtitle="{% if q %}{{ count }} kết quả{% else %}Nhập mã đơn, số điện thoại, tên sản phẩm, SKU hoặc tên khách ở ô tìm kiếm phía trên.{% endif %}" />
+<c-staff.page_header title="{% if q %}Kết quả cho “{{ q }}”{% else %}Tìm kiếm{% endif %}" crumb="Tìm kiếm" subtitle="{% if q %}{{ count }} kết quả{% else %}Nhập mã đơn, số điện thoại, tên sản phẩm, SKU hoặc tên khách vào ô tìm kiếm.{% endif %}" />
+<form action="" method="get" class="mb-5 flex h-11 items-center gap-2 rounded-xs border border-line bg-white px-3 text-sm lg:hidden">
+  <c-icon name="search" class="text-mut" />
+  <input type="search" name="q" value="{{ q }}" placeholder="Mã đơn, SĐT, sản phẩm, SKU, khách hàng" class="w-full bg-transparent outline-none placeholder:text-mut" {% if not q %}autofocus{% endif %}>
+</form>
 {% if q and not count %}<div class="card"><c-empty icon="search" title="Không tìm thấy kết quả" text="Thử mã đơn đầy đủ (PH-…), số điện thoại hoặc SKU." /></div>{% endif %}
 <div class="grid items-start gap-5 xl:grid-cols-2">
   {% if results.orders %}

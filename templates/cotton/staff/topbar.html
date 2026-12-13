@@ -1,8 +1,14 @@
-<header class="sticky top-0 z-30 flex h-16 items-center gap-4 border-b border-line bg-white px-4 md:px-8">
-  <button type="button" class="lg:hidden" @click="nav = true" aria-label="Mở menu"><c-icon name="menu" class="size-5" /></button>
-  <form action="/quan-tri/tim-kiem/" method="get" class="flex h-9 w-full max-w-[420px] items-center gap-2 rounded-xs border border-line bg-canvas px-3 text-sm">
+{% comment %}
+Thanh trên khu quản trị. Máy tính: ô tìm kiếm. Tablet và điện thoại: tên trang (lấy từ <title>), nút tìm kiếm;
+điện thoại có thêm nút ☰ mở menu.
+{% endcomment %}
+<header class="sticky top-0 z-30 flex h-14 items-center gap-1 border-b border-line bg-white pr-2 pl-1.5 md:px-5 lg:h-16 lg:gap-4 lg:px-8">
+  <button type="button" class="flex size-10 items-center justify-center md:hidden" @click="nav = true" aria-label="Mở menu"><c-icon name="menu" class="size-5" /></button>
+  <b class="ml-0.5 min-w-0 flex-1 truncate text-[17px] font-semibold lg:hidden" x-data x-text="document.title.split(' · ')[0]"></b>
+  <a href="/quan-tri/tim-kiem/" class="flex size-10 items-center justify-center lg:hidden" aria-label="Tìm kiếm"><c-icon name="search" class="size-5" /></a>
+  <form action="/quan-tri/tim-kiem/" method="get" class="hidden h-9 w-full max-w-[420px] items-center gap-2 rounded-xs border border-line bg-canvas px-3 text-sm lg:flex">
     <c-icon name="search" class="text-mut" />
     <input type="search" name="q" value="{{ request.GET.q|default:'' }}" placeholder="Tìm đơn hàng, sản phẩm, khách hàng" class="w-full bg-transparent outline-none placeholder:text-mut">
   </form>
-  <span class="ml-auto hidden text-[13px] text-mut sm:block">{% now "l, d/m/Y" %}</span>
+  <span class="ml-auto hidden text-[13px] text-mut lg:block">{% now "l, d/m/Y" %}</span>
 </header>
