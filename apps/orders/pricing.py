@@ -2,10 +2,6 @@
 from dataclasses import dataclass, field
 from decimal import Decimal
 
-from django.conf import settings
-
-EXPRESS_FEE = Decimal(30_000)
-STANDARD_FEE = Decimal(30_000)
 
 
 @dataclass
@@ -32,11 +28,14 @@ class Quote:
 
 
 def shipping_fee(subtotal, fulfillment="delivery", speed="standard"):
+    from apps.core.models import store
+
     if fulfillment == "pickup":
         return Decimal(0)
+    s = store()
     if speed == "express":
-        return EXPRESS_FEE
-    return Decimal(0) if subtotal >= settings.STORE["free_ship_threshold"] else STANDARD_FEE
+        return s.express_fee
+    return Decimal(0) if subtotal >= s.free_ship_threshold else s.standard_fee
 
 
 def quote(lines, user=None, coupon_code="", fulfillment="delivery", speed="standard"):

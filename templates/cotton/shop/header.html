@@ -1,12 +1,14 @@
 {% comment %}Header cửa hàng: thanh thông báo, logo, menu danh mục, tìm kiếm, tài khoản, giỏ hàng.{% endcomment %}
+{% if STORE.announcement_on %}
 <div class="bg-stone text-xs text-ink-2">
   <div class="container-page flex justify-between gap-4 py-2">
-    <span>Miễn phí giao hàng cho đơn từ {{ STORE.free_ship_threshold|vnd }}</span>
+    <span>{% if STORE.announcement_text %}{{ STORE.announcement_text }}{% else %}Miễn phí giao hàng cho đơn từ {{ STORE.free_ship_threshold|vnd }}{% endif %}</span>
     <span class="hidden md:block">
       <a href="{% url 'core:home' %}#" class="hover:text-ink">Tra cứu đơn hàng</a> · Hotline <a href="tel:{{ STORE.hotline }}" class="hover:text-ink">{{ STORE.hotline }}</a>
     </span>
   </div>
 </div>
+{% endif %}
 <header class="sticky top-0 z-40 border-b border-line bg-white" x-data="{ menu: false }">
   <div class="container-page flex h-16 items-center gap-6 text-sm lg:gap-9">
     <button type="button" class="-ml-1 p-1 lg:hidden" @click="menu = !menu" aria-label="Mở menu"><c-icon name="menu" class="size-5" /></button>

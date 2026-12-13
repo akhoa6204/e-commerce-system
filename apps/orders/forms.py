@@ -46,6 +46,16 @@ class CheckoutForm(StyledForm):
         self.user = user
         super().__init__(*args, **kwargs)
         self.fields["store"].choices = [(addr, addr) for _, addr in settings.STORE["pickup_stores"]]
+        from apps.core.models import store
+
+        self.store_settings = s = store()
+        pays = [(v, l) for v, l, on in ((Order.Payment.COD, Order.Payment.COD.label, s.pay_cod),
+                                        (Order.Payment.BANK, Order.Payment.BANK.label, s.pay_bank)) if on]
+        self.fields["payment_method"].choices = pays or [(Order.Payment.COD, Order.Payment.COD.label)]
+        self.fields["payment_method"].initial = self.fields["payment_method"].choices[0][0]
+        if not s.company_invoice:
+            self.fields["invoice_type"].choices = [("personal", "Cá nhân")]
+            self.fields["invoice_type"].initial = "personal"
         self.fields["invoice_address"].widget.attrs["placeholder"] = "Số nhà, đường, phường, quận, tỉnh/thành"
 
     def clean_phone(self):
@@ -63,6 +73,11 @@ class CheckoutForm(StyledForm):
         else:
             if not data.get("store"):
                 self.add_error("store", "Vui lòng chọn cửa hàng.")
+        limit = self.store_settings.cod_limit
+        if data.get("payment_method") == "cod" and limit and getattr(self, "order_total", 0) > limit:
+            self.add_error("payment_method", f"Đơn trên {limit:,.0f}đ vui lòng chọn chuyển khoản.".replace(",", "."))
+        if data.get("need_invoice") and not data.get("invoice_type"):
+            data["invoice_type"] = self.fields["invoice_type"].choices[0][0]
         if data.get("need_invoice"):
             required = ["invoice_name", "invoice_email"] + (["invoice_tax_code", "invoice_address"] if data.get("invoice_type") == "company" else [])
             for f in required:

@@ -1,0 +1,145 @@
+{% extends "layouts/staff.html" %}
+{% block title %}Cài đặt cửa hàng{% endblock %}
+{% block content %}
+<c-staff.page_header title="Cài đặt cửa hàng" crumb="Hệ thống"
+  subtitle="{% if not can_edit %}Chỉ chủ cửa hàng (tài khoản superuser) được thay đổi cài đặt{% endif %}">
+  {% if form and can_edit %}
+  <a href="?muc={{ tab }}" class="btn btn-secondary">Huỷ thay đổi</a>
+  <c-button type="submit" form="settings-form">Lưu cài đặt</c-button>
+  {% endif %}
+</c-staff.page_header>
+
+<div class="grid items-start gap-4 lg:grid-cols-[240px_1fr] lg:gap-6">
+  {# Mục cài đặt: cột trái trên tablet/desktop, thanh cuộn ngang trên điện thoại #}
+  <nav class="-mx-4 flex gap-1 overflow-x-auto border-b border-line px-4 text-sm md:-mx-5 md:px-5 lg:sticky lg:top-20 lg:mx-0 lg:flex-col lg:rounded-xs lg:border lg:bg-white lg:p-2">
+    {% for key, label, icon in tabs %}
+    <a href="?muc={{ key }}" class="flex shrink-0 items-center gap-2.5 whitespace-nowrap px-3 max-lg:-mb-px max-lg:border-b-2 max-lg:py-2.5 lg:h-10 lg:rounded-xs
+      {% if key == tab %}font-semibold text-ink max-lg:border-ink lg:bg-stone{% else %}text-mut hover:text-ink max-lg:border-transparent{% endif %}">
+      <c-icon name="{{ icon }}" class="size-4 max-lg:hidden" />{{ label }}</a>
+    {% endfor %}
+  </nav>
+
+  <div class="flex min-w-0 flex-col gap-4 lg:gap-5">
+    {% if form %}
+    <form id="settings-form" method="post" class="contents">
+      {% csrf_token %}
+      <c-form.errors :form="form" />
+      <fieldset class="contents" {% if not can_edit %}disabled{% endif %}>
+
+      {% if tab == "thong-tin" %}
+      <section class="card">
+        <div class="card-head"><h2 class="card-title">Thông tin cửa hàng</h2><span class="text-right text-xs text-mut max-sm:hidden">Hiện ở chân trang, email và hoá đơn</span></div>
+        <div class="card-body grid gap-4 sm:grid-cols-2">
+          <c-form.field :field="form.name" />
+          <c-form.field :field="form.domain" />
+          <c-form.field :field="form.hotline" />
+          <c-form.field :field="form.email" />
+          <c-form.field :field="form.address" class="sm:col-span-2" />
+          <c-form.field :field="form.tax_code" />
+          <c-form.field :field="form.opening_hours" />
+        </div>
+      </section>
+      <section class="card">
+        <div class="card-head"><h2 class="card-title">Hiển thị</h2><span class="text-right text-xs text-mut max-sm:hidden">Áp dụng ngay cho khách</span></div>
+        <div class="card-body flex flex-col divide-y divide-line [&>*]:py-3 [&>*:first-child]:pt-0 [&>*:last-child]:pb-0">
+          <div>
+            <c-toggle name="announcement_on" :checked="form.announcement_on.value" label="Thanh thông báo trên cùng"
+              hint="{% if obj.announcement_text %}{{ obj.announcement_text }}{% else %}Miễn phí giao hàng cho đơn từ {{ obj.free_ship_threshold|vnd }}{% endif %}" />
+            <div class="mt-3"><c-form.field :field="form.announcement_text" label="Nội dung" /></div>
+          </div>
+          <c-toggle name="news_in_menu" :checked="form.news_in_menu.value" label="Mục Tin tức trên menu" />
+          <c-toggle name="maintenance" :checked="form.maintenance.value" label="Chế độ bảo trì" hint="Khách thấy trang bảo trì, nhân viên vẫn vào được" />
+        </div>
+      </section>
+
+      {% elif tab == "thanh-toan" %}
+      <section class="card">
+        <div class="card-head"><h2 class="card-title">Phương thức thanh toán</h2><span class="text-right text-xs text-mut max-sm:hidden">Khách chọn ở bước thanh toán</span></div>
+        <div class="card-body flex flex-col divide-y divide-line [&>*]:py-3 [&>*:first-child]:pt-0 [&>*:last-child]:pb-0">
+          <c-toggle name="pay_bank" :checked="form.pay_bank.value" label="Chuyển khoản QR (SePay)"
+            hint="{% if bank.configured %}Tự xác nhận đơn khi nhận đủ tiền · {{ bank.bank }} ••• {{ bank.account|slice:'-4:' }}{% else %}Chưa cấu hình tài khoản SePay trong .env{% endif %}" />
+          <div>
+            <c-toggle name="pay_cod" :checked="form.pay_cod.value" label="Thanh toán khi nhận hàng (COD)" hint="Đơn lớn hơn giới hạn chỉ chuyển khoản" />
+            <div class="mt-3 max-w-xs"><c-form.field :field="form.cod_limit" label="Giới hạn mỗi đơn (đ)" /></div>
+          </div>
+        </div>
+      </section>
+      <section class="card">
+        <div class="card-head"><h2 class="card-title">Hoá đơn</h2><span class="text-right text-xs text-mut max-sm:hidden">Hoá đơn điện tử VAT</span></div>
+        <div class="card-body flex flex-col gap-4">
+          <c-toggle name="company_invoice" :checked="form.company_invoice.value" label="Cho khách yêu cầu xuất hoá đơn công ty" hint="Tắt: khách chỉ xuất được hoá đơn cá nhân" />
+          <div class="max-w-xs"><c-form.field :field="form.invoice_series" hint="Ví dụ 1C26TPH" /></div>
+        </div>
+      </section>
+
+      {% elif tab == "van-chuyen" %}
+      <section class="card">
+        <div class="card-head"><h2 class="card-title">Phí giao hàng</h2><span class="text-right text-xs text-mut max-sm:hidden">Tính tự động ở giỏ hàng và thanh toán</span></div>
+        <div class="card-body grid gap-4 sm:grid-cols-3">
+          <c-form.field :field="form.standard_fee" label="Giao tiêu chuẩn (đ)" />
+          <c-form.field :field="form.free_ship_threshold" label="Miễn phí từ (đ)" />
+          <c-form.field :field="form.express_fee" label="Giao nhanh 2 giờ (đ)" />
+        </div>
+        <div class="overflow-x-auto border-t border-line">
+          <table class="table">
+            <thead><tr><th>Hình thức</th><th class="w-36">Phí</th><th class="w-40 max-sm:hidden">Miễn phí từ</th><th class="w-44">Thời gian</th></tr></thead>
+            <tbody>
+              <tr><td>Giao tiêu chuẩn toàn quốc</td><td>{{ obj.standard_fee|vnd }}</td><td class="max-sm:hidden">{{ obj.free_ship_threshold|vnd }}</td><td>1 – 2 ngày</td></tr>
+              <tr><td>Giao nhanh · nội thành TP.HCM, Hà Nội</td><td>{{ obj.express_fee|vnd }}</td><td class="max-sm:hidden">—</td><td>2 giờ</td></tr>
+              <tr><td>Nhận tại cửa hàng</td><td>Miễn phí</td><td class="max-sm:hidden">—</td><td>Sau 1 giờ</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+      <section class="card">
+        <div class="card-head"><h2 class="card-title">Cửa hàng nhận hàng</h2><span class="text-right text-xs text-mut max-sm:hidden">Cấu hình trong STORE["pickup_stores"]</span></div>
+        <ul class="divide-y divide-line text-sm">
+          {% for city, addr in STORE.pickup_stores %}
+          <li class="flex items-start gap-3 px-5 py-3"><c-icon name="store" class="mt-0.5 size-4 text-mut" /><span><span class="block">{{ addr }}</span><span class="text-xs text-mut">{{ city }}</span></span></li>
+          {% endfor %}
+        </ul>
+      </section>
+      {% endif %}
+      </fieldset>
+    </form>
+
+    {% elif tab == "nhan-vien" %}
+    <section class="card">
+      <div class="card-head"><h2 class="card-title">Nhân viên</h2>
+        {% if can_edit %}<a href="/django-admin/accounts/user/add/" class="text-[13px] font-medium hover:underline">+ Thêm nhân viên</a>{% endif %}</div>
+      <ul class="divide-y divide-line">
+        {% for u in staff %}
+        <li class="flex items-center gap-3 px-5 py-3">
+          <span class="flex size-8 shrink-0 items-center justify-center rounded-full bg-stone text-[11px] font-semibold">{{ u|initials }}</span>
+          <span class="min-w-0 flex-1"><b class="block truncate text-sm font-semibold">{{ u }}</b><span class="block truncate text-xs text-mut">{{ u.email }}</span></span>
+          <span class="hidden w-28 text-sm sm:block">{% if u.is_superuser %}Chủ cửa hàng{% else %}Nhân viên{% endif %}</span>
+          <span class="hidden w-36 text-[13px] text-mut md:block">{% if u.last_login %}{{ u.last_login|date:"d/m/Y H:i" }}{% else %}Chưa đăng nhập{% endif %}</span>
+          {% if can_edit %}<a href="/django-admin/accounts/user/{{ u.pk }}/change/" class="text-[13px] font-medium hover:underline">Sửa</a>{% endif %}
+        </li>
+        {% endfor %}
+      </ul>
+    </section>
+    <section class="card">
+      <div class="card-head"><h2 class="card-title">Vai trò và quyền</h2></div>
+      <div class="card-body text-sm text-ink-2">
+        <p><b>Chủ cửa hàng</b> (superuser): mọi quyền, kể cả thay đổi cài đặt cửa hàng và quản lý nhân viên.</p>
+        <p class="mt-2"><b>Nhân viên</b> (staff): vào khu quản trị, xử lý đơn, sản phẩm, khuyến mãi, tin tức, thu cũ và đánh giá; xem được cài đặt nhưng không sửa.</p>
+      </div>
+    </section>
+
+    {% elif tab == "email" %}
+    <section class="card">
+      <div class="card-head"><h2 class="card-title">Email gửi đi</h2><span class="text-right text-xs text-mut max-sm:hidden">Đổi trong tệp .env</span></div>
+      <dl class="divide-y divide-line text-sm">
+        <div class="flex flex-wrap justify-between gap-2 px-5 py-3"><dt class="text-mut">Máy chủ gửi</dt>
+          <dd>{% if mail.smtp %}SMTP · {{ mail.host }}{% else %}<span class="text-brand">Chưa cấu hình</span> · email đang in ra console{% endif %}</dd></div>
+        <div class="flex flex-wrap justify-between gap-2 px-5 py-3"><dt class="text-mut">Email giao dịch (đơn hàng, mật khẩu)</dt><dd>{{ mail.from }}</dd></div>
+        <div class="flex flex-wrap justify-between gap-2 px-5 py-3"><dt class="text-mut">Email marketing</dt><dd>{{ mail.marketing }}</dd></div>
+      </dl>
+      <div class="border-t border-line px-5 py-3 text-xs text-mut">Biến cấu hình: EMAIL_HOST, EMAIL_PORT, EMAIL_HOST_USER, EMAIL_HOST_PASSWORD, DEFAULT_FROM_EMAIL, MARKETING_FROM_EMAIL.
+        Soạn và gửi chiến dịch ở mục <a href="/quan-tri/email/" class="font-medium text-ink hover:underline">Email</a>.</div>
+    </section>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}
