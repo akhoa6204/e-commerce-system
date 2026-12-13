@@ -1,14 +1,14 @@
-<div id="revenue-card" class="card p-6">
+<div id="revenue-card" class="card p-4 md:p-6">
   <div class="flex flex-wrap items-start justify-between gap-4">
     <div>
       <h2 class="text-base font-semibold">Doanh thu</h2>
       <div class="mt-3 text-[26px] leading-none font-semibold tracking-tight">{{ chart.total|vnd }}</div>
       <div class="mt-1.5 text-xs text-mut">Tổng doanh thu {{ chart.days }} ngày · đơn đã giao và đã thanh toán</div>
     </div>
-    <div class="flex gap-1 rounded-xs bg-stone p-1 text-[13px]">
+    <div class="flex w-full gap-1 rounded-xs bg-stone p-1 text-xs sm:w-auto md:text-[13px]">
       {% for key, label in periods %}
       <button type="button" hx-get="?ky={{ key }}" hx-target="#revenue-card" hx-swap="outerHTML"
-              class="rounded-xs px-3 py-1.5 {% if key == period %}bg-white font-semibold shadow-sm{% else %}text-mut hover:text-ink{% endif %}">{{ label }}</button>
+              class="flex-1 whitespace-nowrap rounded-xs px-2 py-1.5 sm:flex-none md:px-3 {% if key == period %}bg-white font-semibold shadow-sm{% else %}text-mut hover:text-ink{% endif %}">{{ label }}</button>
       {% endfor %}
     </div>
   </div>

@@ -1,13 +1,15 @@
 {% comment %}
 Tiêu đề trang quản trị với breadcrumb và nút hành động.
 <c-staff.page_header title="Sản phẩm" crumb="Sản phẩm"> <c-button>…</c-button> </c-staff.page_header>
+Tablet và điện thoại: tên trang đã hiện trên topbar nên ẩn breadcrumb và h1, chỉ giữ link quay lại (nếu có) và mô tả.
 {% endcomment %}
 <c-vars title="" crumb="" crumb_url="" subtitle="" />
-<div class="mb-6 flex flex-wrap items-end justify-between gap-4">
-  <div>
-    <div class="text-[13px] text-mut">Quản trị{% if crumb %} / {% if crumb_url %}<a href="{{ crumb_url }}" class="hover:text-ink">{{ crumb }}</a>{% else %}{{ crumb }}{% endif %}{% endif %}</div>
-    <h1 class="mt-1 text-[26px] leading-tight font-semibold tracking-tight">{{ title }}</h1>
-    {% if subtitle %}<p class="mt-1 text-sm text-mut">{{ subtitle }}</p>{% endif %}
+<div class="mb-4 flex flex-wrap items-end justify-between gap-3 lg:mb-6 lg:gap-4">
+  <div class="min-w-0">
+    <div class="hidden text-[13px] text-mut lg:block">Quản trị{% if crumb %} / {% if crumb_url %}<a href="{{ crumb_url }}" class="hover:text-ink">{{ crumb }}</a>{% else %}{{ crumb }}{% endif %}{% endif %}</div>
+    {% if crumb_url %}<a href="{{ crumb_url }}" class="-ml-1 inline-flex h-8 items-center gap-1 text-[13px] text-mut lg:hidden"><c-icon name="chevron-left" class="size-4" />{{ crumb }}</a>{% endif %}
+    <h1 class="mt-1 text-[26px] leading-tight font-semibold tracking-tight max-lg:sr-only">{{ title }}</h1>
+    {% if subtitle %}<p class="text-sm text-mut lg:mt-1">{{ subtitle }}</p>{% endif %}
   </div>
-  {% if slot %}<div class="flex flex-wrap items-center gap-2">{{ slot }}</div>{% endif %}
+  {% if slot %}<div class="flex flex-wrap items-center gap-2 max-sm:w-full max-sm:[&>*]:flex-1">{{ slot }}</div>{% endif %}
 </div>
