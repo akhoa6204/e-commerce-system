@@ -10,7 +10,7 @@
 </div>
 {% endif %}
 <header class="sticky top-0 z-40 border-b border-line bg-white" x-data="{ menu: false }">
-  <div class="container-page flex h-16 items-center gap-6 text-sm lg:gap-9">
+  <div class="container-page flex h-14 items-center gap-4 text-sm md:h-16 md:gap-6 lg:gap-9">
     <button type="button" class="-ml-1 p-1 lg:hidden" @click="menu = !menu" aria-label="Mở menu"><c-icon name="menu" class="size-5" /></button>
     <c-logo href="{% url 'core:home' %}" />
     <nav class="hidden items-center gap-5 whitespace-nowrap text-ink-2 lg:flex xl:gap-6">
@@ -25,15 +25,20 @@
         <c-icon name="search" class="text-mut" />
         <input type="search" name="q" value="{{ request.GET.q|default:'' }}" placeholder="Tìm kiếm" class="w-[150px] bg-transparent text-sm outline-none placeholder:text-mut">
       </form>
-      <a href="/tim-kiem/" class="hover:text-ink 2xl:hidden" aria-label="Tìm kiếm"><c-icon name="search" /></a>
+      <a href="/tim-kiem/" class="hover:text-ink max-md:hidden 2xl:hidden" aria-label="Tìm kiếm"><c-icon name="search" /></a>
       {% if user.is_authenticated %}
         <a href="/tai-khoan/" class="flex items-center gap-1.5 hover:text-ink"><c-icon name="user" /><span class="hidden sm:inline">{{ user.get_short_name }}</span></a>
       {% else %}
         <a href="{% url 'accounts:login' %}" class="flex items-center gap-1.5 hover:text-ink"><c-icon name="user" /><span class="hidden sm:inline">Đăng nhập</span></a>
       {% endif %}
-      <a href="/gio-hang/" class="flex items-center gap-1.5 hover:text-ink"><c-icon name="cart" /><span class="hidden sm:inline">Giỏ hàng</span><span id="cart-count" x-data @cart-updated.window="$el.textContent = '(' + $event.detail.value + ')'">({{ cart_count|default:0 }})</span></a>
+      <a href="/gio-hang/" class="relative flex items-center gap-1.5 hover:text-ink" aria-label="Giỏ hàng"><c-icon name="cart" /><span class="hidden sm:inline">Giỏ hàng</span><span id="cart-count" class="max-sm:hidden" x-data @cart-updated.window="$el.textContent = '(' + $event.detail.value + ')'">({{ cart_count|default:0 }})</span>
+        <span class="absolute -top-2 -right-2.5 flex h-[17px] min-w-[17px] items-center justify-center rounded-full bg-brand px-1 text-[11px] font-semibold text-white sm:hidden" x-data="{ n: {{ cart_count|default:0 }} }" x-show="n > 0" {% if not cart_count %}x-cloak{% endif %} x-text="n" @cart-updated.window="n = $event.detail.value">{{ cart_count|default:0 }}</span></a>
     </div>
   </div>
+  <form action="/tim-kiem/" method="get" class="container-page pb-3 md:hidden">
+    <label class="flex h-[42px] items-center gap-2.5 rounded-xs bg-stone px-3.5 text-sm text-mut"><c-icon name="search" class="size-[18px]" />
+      <input type="search" name="q" value="{{ request.GET.q|default:'' }}" placeholder="Tìm điện thoại, laptop, phụ kiện…" class="min-w-0 flex-1 bg-transparent text-ink outline-none placeholder:text-mut"></label>
+  </form>
   <div x-show="menu" x-collapse x-cloak class="border-t border-line lg:hidden">
     <nav class="container-page flex flex-col py-3 text-[15px]">
       <form action="/tim-kiem/" method="get" class="mb-2"><input type="search" name="q" placeholder="Tìm kiếm sản phẩm" class="input"></form>

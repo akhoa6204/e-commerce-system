@@ -1,0 +1,14 @@
+{% comment %}Cột bộ lọc: desktop là sidebar; điện thoại và tablet là tấm trượt từ dưới lên, mở bằng nút "Bộ lọc".{% endcomment %}
+<div x-show="filters" x-cloak x-transition.opacity class="fixed inset-0 z-50 bg-black/40 lg:hidden" @click="filters = false"></div>
+<aside class="w-full shrink-0 lg:block lg:w-[260px]" :class="filters ? 'max-lg:fixed max-lg:inset-x-0 max-lg:bottom-0 max-lg:z-50 max-lg:flex max-lg:max-h-[88vh] max-lg:flex-col max-lg:rounded-t-[14px] max-lg:bg-white max-lg:shadow-2xl' : 'max-lg:hidden'"
+       @keydown.escape.window="filters = false">
+  <div class="flex items-center justify-between border-b border-line px-4 py-3 lg:hidden">
+    <b class="text-base font-semibold">Bộ lọc</b>
+    <button type="button" class="-mr-1 p-1" @click="filters = false" aria-label="Đóng"><c-icon name="x" class="size-5" /></button>
+  </div>
+  <div class="max-lg:min-h-0 max-lg:flex-1 max-lg:overflow-y-auto max-lg:px-4 max-lg:pb-4 max-lg:[&_#filter-form>div:first-of-type]:hidden">{% include "catalog/partials/filters.html" %}</div>
+  <div class="flex gap-2 border-t border-line p-3 lg:hidden">
+    <a href="{{ request.path }}{% if q %}?q={{ q|urlencode }}{% endif %}" class="btn btn-outline h-11 flex-1">Xoá tất cả</a>
+    <button type="button" class="btn btn-primary h-11 flex-[2]" @click="filters = false">Xem kết quả</button>
+  </div>
+</aside>

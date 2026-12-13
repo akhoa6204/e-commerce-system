@@ -1,6 +1,6 @@
 {% comment %}Tiêu đề khối nội dung + liên kết "Xem tất cả".{% endcomment %}
 <c-vars title="" href="" link="Xem tất cả" />
-<div class="mb-6 flex items-end justify-between gap-4">
-  <h2 class="text-[26px] font-semibold tracking-tight">{{ title }}</h2>
-  {% if slot %}{{ slot }}{% elif href %}<a href="{{ href }}" class="text-sm hover:underline">{{ link }}</a>{% endif %}
+<div class="mb-4 flex flex-wrap items-end justify-between gap-x-4 gap-y-3 md:mb-6">
+  <h2 class="text-lg font-semibold tracking-tight md:text-[26px]">{{ title }}</h2>
+  {% if slot %}{{ slot }}{% elif href %}<a href="{{ href }}" class="text-[13px] hover:underline md:text-sm">{{ link }}</a>{% endif %}
 </div>
