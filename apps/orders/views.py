@@ -45,6 +45,7 @@ def checkout(request):
     data = form.data if form.is_bound else initial
     q = quote(lines, user=user, coupon_code=request.session.get("coupon", ""),
               fulfillment=data.get("fulfillment", "delivery"), speed=data.get("speed", "standard"))
+    form.order_total = q.total
 
     if request.method == "POST" and form.is_valid():
         d = form.cleaned_data

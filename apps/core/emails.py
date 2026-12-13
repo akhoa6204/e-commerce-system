@@ -16,7 +16,9 @@ def absolute_url(path: str) -> str:
 
 
 def render_email(template: str, context: dict) -> tuple[str, str]:
-    ctx = {"STORE": settings.STORE, "SITE_URL": settings.SITE_URL.rstrip("/"), **context}
+    from .models import store
+
+    ctx = {"STORE": store().as_store(), "SITE_URL": settings.SITE_URL.rstrip("/"), **context}
     html = render_to_string(f"emails/{template}.html", ctx)
     text = "\n".join(line.strip() for line in strip_tags(html).splitlines() if line.strip())
     return html, text

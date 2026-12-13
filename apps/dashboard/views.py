@@ -58,3 +58,60 @@ def staff_search(request):
             "posts": Post.objects.filter(title__icontains=q)[:5],
         }
     return render(request, "dashboard/search.html", {"q": q, "results": results, "count": sum(len(v) for v in results.values())})
+
+
+# ---- Cài đặt cửa hàng ----
+SETTINGS_TABS = [
+    ("thong-tin", "Thông tin cửa hàng", "store"),
+    ("thanh-toan", "Thanh toán", "cash"),
+    ("van-chuyen", "Vận chuyển", "truck"),
+    ("nhan-vien", "Nhân viên", "users"),
+    ("email", "Email gửi đi", "mail"),
+]
+
+
+@staff_member_required(login_url="accounts:login")
+def store_settings(request):
+    from django.conf import settings as conf
+    from django.contrib import messages
+    from django.contrib.auth import get_user_model
+    from django.shortcuts import redirect
+
+    from apps.core.models import store
+    from apps.news.models import NewsSettings
+    from apps.payments.sepay import bank_info
+
+    from .settings_forms import InfoForm, PaymentForm, ShippingForm
+
+    tab = request.GET.get("muc", "thong-tin")
+    if tab not in dict((k, l) for k, l, _ in SETTINGS_TABS):
+        tab = "thong-tin"
+    obj, news = store(), NewsSettings.load()
+    form_cls = {"thong-tin": InfoForm, "thanh-toan": PaymentForm, "van-chuyen": ShippingForm}.get(tab)
+    can_edit = request.user.is_superuser
+    form = None
+    if form_cls:
+        initial = {"news_in_menu": news.show_in_menu} if tab == "thong-tin" else None
+        data = request.POST if request.method == "POST" and can_edit else None
+        form = form_cls(data, instance=obj, initial=initial)
+        if not can_edit:
+            for f in form.fields.values():
+                f.disabled = True
+        if data is not None and form.is_valid():
+            form.save()
+            if tab == "thong-tin":
+                news.show_in_menu = form.cleaned_data["news_in_menu"]
+                news.save(update_fields=["show_in_menu"])
+            messages.success(request, "Đã lưu cài đặt.")
+            return redirect(f"{request.path}?muc={tab}")
+    ctx = {"tab": tab, "tabs": SETTINGS_TABS, "form": form, "obj": obj, "can_edit": can_edit,
+           "tab_label": dict((k, l) for k, l, _ in SETTINGS_TABS)[tab]}
+    if tab == "thanh-toan":
+        ctx["bank"] = bank_info()
+    if tab == "nhan-vien":
+        ctx["staff"] = get_user_model().objects.filter(is_staff=True, is_active=True).order_by("-is_superuser", "full_name")
+    if tab == "email":
+        smtp = conf.EMAIL_BACKEND.endswith("smtp.EmailBackend")
+        ctx["mail"] = {"smtp": smtp, "host": getattr(conf, "EMAIL_HOST", "") if smtp else "",
+                       "from": conf.DEFAULT_FROM_EMAIL, "marketing": getattr(conf, "MARKETING_FROM_EMAIL", conf.DEFAULT_FROM_EMAIL)}
+    return render(request, "dashboard/settings.html", ctx)

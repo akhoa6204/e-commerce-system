@@ -30,6 +30,7 @@ MENU = [
         ("Mẫu kiểm tra máy", "/quan-tri/thu-cu/mau-kiem-tra/", "check-circle", "", False),
     ]),
     ("Chăm sóc", [("Đánh giá", "/quan-tri/danh-gia/", "star", "reviews", False)]),
+    ("Hệ thống", [("Cài đặt cửa hàng", "/quan-tri/cai-dat/", "settings", "", False)]),
 ]
 
 

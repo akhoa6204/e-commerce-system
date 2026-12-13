@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{% block title %}Đang bảo trì{% endblock %}
+{% block body %}
+<main class="flex min-h-screen flex-col items-center justify-center gap-5 bg-canvas px-6 text-center">
+  <c-logo />
+  <h1 class="mt-4 text-2xl font-semibold tracking-tight md:text-[28px]">Cửa hàng đang bảo trì</h1>
+  <p class="max-w-md text-[15px] text-mut">{{ store.name }} đang nâng cấp hệ thống và sẽ mở lại trong ít phút. Cần hỗ trợ gấp, vui lòng gọi
+    {% if store.hotline %}<a href="tel:{{ store.hotline }}" class="font-medium text-ink">{{ store.hotline }}</a>{% else %}hotline{% endif %}{% if store.email %} hoặc email <a href="mailto:{{ store.email }}" class="font-medium text-ink">{{ store.email }}</a>{% endif %}.</p>
+  {% if store.opening_hours %}<p class="text-xs text-mut">Giờ mở cửa: {{ store.opening_hours }}</p>{% endif %}
+</main>
+{% endblock %}
