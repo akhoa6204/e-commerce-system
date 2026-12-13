@@ -1,0 +1,31 @@
+{% extends "layouts/account.html" %}
+{% block title %}Sổ địa chỉ{% endblock %}
+{% block crumb %}Sổ địa chỉ{% endblock %}
+{% block account_content %}
+<c-shop.account_head title="Sổ địa chỉ" subtitle="Địa chỉ mặc định được chọn sẵn khi thanh toán">
+  <c-slot name="action"><a href="{% url 'accounts:address_create' %}" class="border-b border-ink">+ Thêm địa chỉ</a></c-slot>
+</c-shop.account_head>
+<div class="mt-6 grid gap-4 lg:grid-cols-2">
+  {% for a in addresses %}
+    <div class="flex flex-col gap-2 rounded-xs border p-5 text-sm {% if a.is_default %}border-ink{% else %}border-line{% endif %}">
+      <div class="flex items-start justify-between gap-3">
+        <b class="text-[15px] font-semibold">{{ a.full_name }} · <span class="whitespace-nowrap">{{ a.phone }}</span></b>
+        {% if a.is_default %}<span class="shrink-0 md:hidden"><c-badge>Mặc định</c-badge></span>{% endif %}
+      </div>
+      <span class="leading-relaxed text-mut">{{ a.full_text }}</span>
+      <div class="mt-1 flex flex-wrap items-center gap-x-4 gap-y-2 text-[13px]">
+        {% if a.is_default %}<span class="max-md:hidden"><c-badge>Mặc định</c-badge></span>{% endif %}
+        <span class="max-md:hidden"><c-badge>{{ a.get_label_display }}</c-badge></span>
+        <a href="{% url 'accounts:address_update' a.pk %}" class="font-medium hover:underline">Sửa</a>
+        {% if not a.is_default %}
+          <form method="post" action="{% url 'accounts:address_default' a.pk %}">{% csrf_token %}<button class="text-ink-2 hover:text-ink hover:underline">Đặt làm mặc định</button></form>
+          <form method="post" action="{% url 'accounts:address_delete' a.pk %}" onsubmit="return confirm('Xoá địa chỉ này?')">{% csrf_token %}<button class="text-mut hover:text-brand">Xoá</button></form>
+        {% endif %}
+      </div>
+    </div>
+  {% endfor %}
+  <a href="{% url 'accounts:address_create' %}" class="flex min-h-[120px] items-center justify-center gap-2 rounded-xs border border-dashed border-line-2 p-5 text-sm text-ink-2 hover:border-ink hover:text-ink">
+    <c-icon name="plus" class="size-4" />{% if addresses %}Thêm địa chỉ mới{% else %}Thêm địa chỉ đầu tiên để đặt hàng nhanh hơn{% endif %}
+  </a>
+</div>
+{% endblock %}

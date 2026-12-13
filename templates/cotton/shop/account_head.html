@@ -1,0 +1,9 @@
+{% comment %}Tiêu đề trang tài khoản: h1 + mô tả, nút/link bên phải (slot "action").{% endcomment %}
+<c-vars title="" subtitle="" />
+<div class="flex flex-wrap items-end justify-between gap-x-6 gap-y-3 border-b border-line pb-5">
+  <div>
+    <h1 class="text-[26px] font-semibold tracking-tight md:text-[30px]">{{ title }}</h1>
+    {% if subtitle %}<p class="mt-1.5 text-sm text-mut">{{ subtitle }}</p>{% endif %}
+  </div>
+  {% if action %}<div class="text-sm">{{ action }}</div>{% endif %}
+</div>

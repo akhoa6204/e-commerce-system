@@ -1,0 +1,51 @@
+{% extends "layouts/account.html" %}
+{% block title %}Tài khoản{% endblock %}
+{% block crumb %}Tổng quan{% endblock %}
+{% block mobile_back %}{% endblock %}
+{% block account_content %}
+<div class="flex items-center gap-4">
+  <span class="flex size-14 shrink-0 items-center justify-center rounded-full bg-stone text-lg font-semibold md:hidden">{{ user.full_name|initials }}</span>
+  <div class="min-w-0">
+    <h1 class="truncate text-[22px] font-semibold tracking-tight md:text-[30px]"><span class="max-md:hidden">Xin chào, </span>{{ user.full_name }}</h1>
+    <p class="truncate text-sm text-mut">{{ user.email }}</p>
+  </div>
+</div>
+
+<section class="mt-6 rounded-xs border border-line p-4 md:p-5">
+  <div class="flex items-center justify-between">
+    <b class="text-[15px] font-semibold">Đơn hàng của tôi</b>
+    <a href="{% url 'orders:list' %}" class="flex items-center gap-1 text-[13px] text-mut hover:text-ink">Xem tất cả<c-icon name="chevron-right" class="size-3.5" /></a>
+  </div>
+  <div class="mt-3 grid grid-cols-4 gap-1">
+    {% for key, label, icon, n, url in shortcuts %}
+      <a href="{{ url }}" class="relative flex flex-col items-center gap-2 rounded-xs px-1 py-3 text-center text-[11px] leading-tight text-ink-2 hover:bg-canvas sm:text-xs md:text-[13px]">
+        <span class="relative">{% include "partials/account_icon.html" with name=icon %}{% if n %}<span class="absolute -top-2 -right-2.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-brand px-1 text-[10px] font-semibold text-white">{{ n }}</span>{% endif %}</span>
+        {{ label }}
+      </a>
+    {% endfor %}
+  </div>
+</section>
+
+{% if active_order %}
+<a href="{{ active_order.get_absolute_url }}" class="mt-4 flex items-center gap-3 rounded-xs border border-line p-4 hover:border-ink">
+  <span class="flex size-12 shrink-0 items-center justify-center rounded-xs bg-stone">{% include "partials/account_icon.html" with name="truck" %}</span>
+  <span class="min-w-0 flex-1">
+    <span class="flex items-center gap-2 text-sm"><b class="font-semibold">{{ active_order.get_status_display }}</b><span class="text-mut">{{ active_order.code }}</span></span>
+    <span class="block truncate text-[13px] text-mut">{{ active_order.items.first.product_name }}{% with n=active_order.items.count %}{% if n > 1 %} và {{ n|add:"-1" }} sản phẩm khác{% endif %}{% endwith %}</span>
+  </span>
+  <c-icon name="chevron-right" class="size-4 text-mut" />
+</a>
+{% endif %}
+
+{% comment %}Điện thoại: menu chính của khu tài khoản (máy tính đã có menu trái).{% endcomment %}
+<nav class="mt-6 flex flex-col divide-y divide-line border-y border-line md:hidden" aria-label="Tài khoản">
+  <a href="/tai-khoan/thong-tin/" class="flex h-[52px] items-center gap-3 text-[15px]">{% include "partials/account_icon.html" with name="user" %}<span class="flex-1">Thông tin tài khoản</span><c-icon name="chevron-right" class="size-4 text-faint" /></a>
+  <a href="/tai-khoan/dia-chi/" class="flex h-[52px] items-center gap-3 text-[15px]">{% include "partials/account_icon.html" with name="pin" %}<span class="flex-1">Sổ địa chỉ</span><c-icon name="chevron-right" class="size-4 text-faint" /></a>
+  <a href="/tai-khoan/hoa-don/" class="flex h-[52px] items-center gap-3 text-[15px]">{% include "partials/account_icon.html" with name="file" %}<span class="flex-1">Thông tin hoá đơn</span><c-icon name="chevron-right" class="size-4 text-faint" /></a>
+  <a href="/tai-khoan/ma-giam-gia/" class="flex h-[52px] items-center gap-3 text-[15px]">{% include "partials/account_icon.html" with name="tag" %}<span class="flex-1">Mã giảm giá đã lưu</span><c-icon name="chevron-right" class="size-4 text-faint" /></a>
+  <a href="/tai-khoan/danh-gia/" class="flex h-[52px] items-center gap-3 text-[15px]">{% include "partials/account_icon.html" with name="star" %}<span class="flex-1">Đánh giá của tôi</span><c-icon name="chevron-right" class="size-4 text-faint" /></a>
+  <a href="/tai-khoan/doi-mat-khau/" class="flex h-[52px] items-center gap-3 text-[15px]">{% include "partials/account_icon.html" with name="lock" %}<span class="flex-1">Đổi mật khẩu</span><c-icon name="chevron-right" class="size-4 text-faint" /></a>
+  {% if user.is_staff %}<a href="/quan-tri/" class="flex h-[52px] items-center gap-3 text-[15px]">{% include "partials/account_icon.html" with name="grid" %}<span class="flex-1">Khu quản trị</span><c-icon name="chevron-right" class="size-4 text-faint" /></a>{% endif %}
+  <form method="post" action="{% url 'accounts:logout' %}">{% csrf_token %}<button class="flex h-[52px] w-full items-center gap-3 text-left text-[15px] text-ink-2">{% include "partials/account_icon.html" with name="logout" %}Đăng xuất</button></form>
+</nav>
+{% endblock %}

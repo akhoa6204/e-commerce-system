@@ -116,11 +116,29 @@ class Command(BaseCommand):
                 prov, dist, ward, street = rng.choice(ADDRESSES)
                 Address.objects.create(user=user, full_name=user.full_name, phone=user.phone, street=f"{rng.randint(1, 250)} {street}",
                                        ward=ward, district=dist, province=prov, is_default=True)
+            if i == 0:
+                self._account_extras(user)
             out.append(user)
         locked = out[-1]
         locked.is_active = False
         locked.save(update_fields=["is_active"])
         return out
+
+    def _account_extras(self, user):
+        """Khách mẫu có thêm địa chỉ công ty, thông tin xuất hoá đơn và vài mã giảm giá đã lưu."""
+        from apps.accounts.models import InvoiceProfile
+
+        if user.addresses.count() < 2:
+            Address.objects.create(user=user, full_name=user.full_name, phone=user.phone, street="Tầng 8, 45 Lê Duẩn",
+                                   ward="Phường Bến Nghé", district="Quận 1", province="TP. Hồ Chí Minh", label=Address.Label.OFFICE)
+        if not user.invoice_profiles.exists():
+            InvoiceProfile.objects.create(user=user, company_name="Công ty TNHH Pixel Demo", tax_code="0312345678",
+                                          email="ketoan@example.com", address="45 Lê Duẩn, Phường Bến Nghé, Quận 1, TP. Hồ Chí Minh",
+                                          last_used_at=self.now - timedelta(days=12))
+        from apps.promotions.models import SavedCoupon
+
+        for promo in Promotion.objects.filter(code__isnull=False):
+            SavedCoupon.objects.get_or_create(user=user, promotion=promo)
 
     # ---------- Đơn hàng ----------
 
