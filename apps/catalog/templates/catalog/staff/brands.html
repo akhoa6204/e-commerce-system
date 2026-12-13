@@ -6,7 +6,7 @@
 </c-staff.page_header>
 
 <form class="mb-4 flex flex-wrap items-center gap-2" x-data @change="$el.requestSubmit()">
-  <input type="search" name="q" value="{{ params.q }}" placeholder="Tìm hãng" class="input h-9 w-full max-w-[240px] text-sm">
+  <input type="search" name="q" value="{{ params.q }}" placeholder="Tìm hãng" class="input h-[42px] w-full text-sm md:h-9 md:max-w-[240px]">
   <select name="danh-muc" class="input h-9 w-auto text-sm"><option value="">Danh mục: Tất cả</option>{% for c in categories %}<option value="{{ c.slug }}" {% if params|get_item:"danh-muc" == c.slug %}selected{% endif %}>{{ c.name }}</option>{% endfor %}</select>
   <select name="tt" class="input h-9 w-auto text-sm"><option value="">Trạng thái: Tất cả</option><option value="hien" {% if params.tt == "hien" %}selected{% endif %}>Hiển thị</option><option value="an" {% if params.tt == "an" %}selected{% endif %}>Đang ẩn</option></select>
 </form>
@@ -14,7 +14,18 @@
 <div class="grid items-start gap-5 xl:grid-cols-[1fr_360px]">
   <section class="card overflow-hidden">
     <div class="card-head"><h2 class="card-title">Tất cả hãng</h2><span class="text-[13px] text-mut">{{ brands|length }} hãng</span></div>
-    <div class="overflow-x-auto">
+    <div class="flex flex-col divide-y divide-line md:hidden">
+      {% for b in brands %}
+      <a href="?sua={{ b.pk }}" class="flex items-center gap-3 px-4 py-3 {% if b.pk == brand.pk %}bg-stone{% endif %}">
+        <span class="flex h-10 w-14 shrink-0 items-center justify-center rounded-xs border border-line bg-white">{% if b.logo %}<img src="{{ b.logo.url }}" alt="" class="max-h-6 max-w-10 object-contain">{% else %}<span class="text-[11px] font-semibold">{{ b.name|slice:":6" }}</span>{% endif %}</span>
+        <span class="min-w-0 flex-1"><b class="block text-sm font-semibold">{{ b.name }}</b><span class="block truncate text-xs text-mut">{{ b.n }} sản phẩm · {% for c in b.categories.all %}{{ c.name }}{% if not forloop.last %}, {% endif %}{% empty %}—{% endfor %}</span></span>
+        <span class="size-[7px] shrink-0 rounded-full {% if b.is_active %}bg-ok{% else %}bg-line-2{% endif %}" title="{% if b.is_active %}Hiển thị{% else %}Đang ẩn{% endif %}"></span>
+      </a>
+      {% empty %}
+      <c-empty icon="tag" title="Không có hãng phù hợp" />
+      {% endfor %}
+    </div>
+    <div class="overflow-x-auto max-md:hidden">
     <table class="table">
       <thead><tr><th class="w-20">Logo</th><th>Tên hãng</th><th>Danh mục đang bán</th><th class="text-right">Sản phẩm</th><th>Trạng thái</th></tr></thead>
       <tbody>

@@ -9,7 +9,7 @@
 </c-staff.page_header>
 
 <form class="mb-4 flex flex-wrap items-center gap-2" x-data @change="$el.requestSubmit()">
-  <input type="search" name="q" value="{{ params.q }}" placeholder="Tìm dòng máy" class="input h-9 w-full max-w-[240px] text-sm">
+  <input type="search" name="q" value="{{ params.q }}" placeholder="Tìm dòng máy" class="input h-[42px] w-full text-sm md:h-9 md:max-w-[240px]">
   <select name="hang" class="input h-9 w-auto text-sm"><option value="">Hãng: Tất cả</option>{% for b in brands %}<option value="{{ b.slug }}" {% if params.hang == b.slug %}selected{% endif %}>{{ b.name }}</option>{% endfor %}</select>
   <select name="loai" class="input h-9 w-auto text-sm"><option value="">Loại thiết bị: Tất cả</option>{% for t in types %}<option value="{{ t.slug }}" {% if params.loai == t.slug %}selected{% endif %}>{{ t.name }}</option>{% endfor %}</select>
 </form>

@@ -4,15 +4,30 @@
 <c-staff.page_header title="Khách hàng" crumb="Bán hàng" subtitle="{{ totals.all }} tài khoản · {{ totals.buyers }} đã mua hàng · {{ totals.opt_in }} đồng ý nhận email khuyến mãi" />
 
 <form class="mb-4 flex flex-wrap items-center gap-2" x-data @change="$el.requestSubmit()">
-  <input type="search" name="q" value="{{ params.q }}" placeholder="Tên, email hoặc số điện thoại" class="input h-9 w-full max-w-[300px] text-sm">
-  <select name="loc" class="input h-9 w-auto text-sm">
+  <input type="search" name="q" value="{{ params.q }}" placeholder="Tên, email hoặc số điện thoại" class="input h-[42px] w-full text-sm md:h-9 md:max-w-[300px]">
+  <select name="loc" class="input h-9 w-auto text-sm max-md:flex-1">
     {% for k, l in "|Tất cả khách;da-mua|Đã mua hàng;chua-mua|Chưa mua hàng;nhan-email|Nhận email khuyến mãi;bi-khoa|Đang bị khoá"|split_rows %}<option value="{{ k }}" {% if params.loc == k %}selected{% endif %}>{{ l }}</option>{% endfor %}
   </select>
-  <select name="sap-xep" class="input ml-auto h-9 w-auto text-sm">{% for k, l in sorts %}<option value="{{ k }}" {% if params|get_item:"sap-xep" == k %}selected{% endif %}>Sắp xếp: {{ l }}</option>{% endfor %}</select>
+  <select name="sap-xep" class="input h-9 w-auto text-sm max-md:flex-1 md:ml-auto">{% for k, l in sorts %}<option value="{{ k }}" {% if params|get_item:"sap-xep" == k %}selected{% endif %}>Sắp xếp: {{ l }}</option>{% endfor %}</select>
 </form>
 
 <section class="card overflow-hidden">
-  <div class="overflow-x-auto">
+  {% comment %}Điện thoại: mỗi khách một dòng.{% endcomment %}
+  <div class="flex flex-col divide-y divide-line md:hidden">
+    {% for c in page %}
+    <a href="{% url 'staff_accounts:customer' c.pk %}" class="flex items-center gap-3 p-3.5">
+      <span class="flex size-10 shrink-0 items-center justify-center rounded-full bg-stone text-xs font-semibold">{{ c.full_name|initials }}</span>
+      <span class="min-w-0 flex-1">
+        <b class="block truncate text-sm font-semibold">{{ c.full_name }}{% if not c.is_active %} <span class="text-xs font-normal text-brand">(đã khoá)</span>{% endif %}</b>
+        <span class="block truncate text-xs text-mut">{% if c.phone %}{{ c.phone|mask_phone }} · {% endif %}{{ c.n_orders }} đơn{% if c.last_order %} · mua {{ c.last_order|date:"d/m" }}{% endif %}</span>
+      </span>
+      <b class="shrink-0 text-sm font-semibold">{% if c.spent %}{{ c.spent|short_vnd }}{% else %}<span class="font-normal text-mut">—</span>{% endif %}</b>
+    </a>
+    {% empty %}
+    <c-empty icon="users" title="Không có khách hàng phù hợp" />
+    {% endfor %}
+  </div>
+  <div class="overflow-x-auto max-md:hidden">
   <table class="table">
     <thead><tr><th>Khách hàng</th><th>Số điện thoại</th><th class="text-right">Đơn hàng</th><th class="text-right">Đã chi tiêu</th><th>Mua gần nhất</th><th>Ngày đăng ký</th><th>Email KM</th></tr></thead>
     <tbody>

@@ -1,21 +1,37 @@
 {% extends "layouts/staff.html" %}
 {% block title %}Khuyến mãi{% endblock %}
 {% block content %}
-<c-staff.page_header title="Khuyến mãi" crumb="Marketing">
+<div class="max-md:hidden"><c-staff.page_header title="Khuyến mãi" crumb="Marketing">
   <c-button variant="secondary" href="{% url 'promotions:index' %}" target="_blank" icon="external">Xem trang Khuyến mãi</c-button>
   <c-button href="{% url 'staff_promotions:new' %}" icon="plus">Tạo khuyến mãi</c-button>
-</c-staff.page_header>
+</c-staff.page_header></div>
 
 <c-staff.tabs :items="tabs" :current="tab" />
-<form class="mb-4 flex flex-wrap items-center gap-2" x-data @change="$el.requestSubmit()">
+<form class="mb-4 flex flex-wrap items-center gap-2" x-data="{ more: false }" @change="$el.requestSubmit()">
   {% if tab %}<input type="hidden" name="status" value="{{ tab }}">{% endif %}
-  <input type="search" name="q" value="{{ params.q }}" placeholder="Tên chương trình hoặc mã" class="input h-9 w-full max-w-[280px] text-sm">
+  <input type="search" name="q" value="{{ params.q }}" placeholder="Tên chương trình hoặc mã" class="input h-[42px] min-w-0 flex-1 text-sm md:h-9 md:w-full md:max-w-[280px] md:flex-none">
+  <button type="button" class="flex size-[42px] shrink-0 items-center justify-center rounded-xs border border-line-2 bg-white md:hidden" @click="more = !more" :aria-expanded="more" aria-label="Bộ lọc"><c-icon name="filter" class="size-[18px]" /></button>
+  <span class="contents" :class="more ? '' : 'max-md:[&>*]:hidden'">
   <select name="loai" class="input h-9 w-auto text-sm"><option value="">Loại: Tất cả</option>{% for k, l in kinds %}<option value="{{ k }}" {% if params.loai == k %}selected{% endif %}>{{ l }}</option>{% endfor %}</select>
   <select name="vi-tri" class="input h-9 w-auto text-sm"><option value="">Vị trí hiển thị: Tất cả</option>{% for k, l in slots %}<option value="{{ k }}" {% if params|get_item:"vi-tri" == k %}selected{% endif %}>{{ l }}</option>{% endfor %}</select>
+  </span>
 </form>
 
 <section class="card overflow-hidden">
-  <div class="overflow-x-auto">
+  {% comment %}Điện thoại: mỗi chương trình một thẻ.{% endcomment %}
+  <div class="flex flex-col divide-y divide-line md:hidden">
+    {% for p in page %}
+    <a href="{% url 'staff_promotions:edit' p.pk %}" class="block p-3.5">
+      <span class="flex items-center justify-between gap-2"><b class="truncate text-sm font-semibold">{{ p.name }}</b><c-badge :tone="p.status_tone">{{ p.status_label }}</c-badge></span>
+      <span class="mt-1 block truncate text-xs text-mut">{{ p.kind_short }}{% if p.code %} · <span class="font-mono">{{ p.code }}</span>{% endif %} · {% if p.starts_at or p.ends_at %}{{ p.starts_at|date:"d/m"|default:"…" }} – {{ p.ends_at|date:"d/m"|default:"…" }}{% else %}Không thời hạn{% endif %}</span>
+      {% if p.kind != "info" and p.usage_limit %}{% widthratio p.used_count p.usage_limit 100 as pct %}
+      <span class="mt-2 flex items-center gap-2 text-[11px] text-mut"><span class="h-1 flex-1 overflow-hidden rounded-full bg-stone"><span class="block h-full bg-ink" {% style "width:" pct "%" %}></span></span>{{ pct }}% lượt</span>{% endif %}
+    </a>
+    {% empty %}
+    <c-empty icon="percent" title="Chưa có khuyến mãi phù hợp" />
+    {% endfor %}
+  </div>
+  <div class="overflow-x-auto max-md:hidden">
   <table class="table">
     <thead><tr><th>Chương trình</th><th>Loại</th><th>Mức giảm</th><th>Hiển thị ở</th><th>Thời gian</th><th class="text-right">Đã dùng</th><th>Trạng thái</th></tr></thead>
     <tbody>
@@ -41,9 +57,10 @@
   {% if page.paginator.num_pages > 1 %}<div class="flex justify-end border-t border-line px-4 py-3"><c-pagination :page="page" /></div>{% endif %}
 </section>
 
-<div class="mt-5 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+<div class="mt-5 grid gap-3 max-md:hidden sm:grid-cols-2 xl:grid-cols-4">
   {% for k, label, hint in kind_hints %}
   <div class="rounded-xs border border-line bg-white p-4"><div class="text-sm font-semibold">{{ label }}</div><p class="mt-1 text-[13px] text-mut">{{ hint }}</p></div>
   {% endfor %}
 </div>
+<c-staff.fab href="{% url 'staff_promotions:new' %}" label="Tạo khuyến mãi" />
 {% endblock %}

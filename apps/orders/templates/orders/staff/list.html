@@ -77,5 +77,5 @@
     <c-pagination :page="page" />
   </div>
 </form>
-<a href="{% url 'staff_orders:pos' %}" class="fixed right-4 bottom-5 z-20 inline-flex h-[52px] items-center gap-2 rounded-full bg-ink px-5 text-[15px] font-medium text-white shadow-[0_8px_20px_rgba(16,24,40,0.25)] md:hidden"><c-icon name="plus" class="size-5" />Tạo đơn</a>
+<c-staff.fab href="{% url 'staff_orders:pos' %}" label="Tạo đơn" />
 {% endblock %}
