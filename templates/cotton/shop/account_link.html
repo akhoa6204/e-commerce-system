@@ -1,0 +1,2 @@
+<c-vars href="#" icon="" active="" />
+<a href="{{ href }}" class="flex h-[42px] items-center gap-2.5 rounded-xs px-3 text-sm {% if active %}bg-stone font-semibold text-ink{% else %}text-ink-2 hover:bg-canvas hover:text-ink{% endif %}"{% if active %} aria-current="page"{% endif %}>{% include "partials/account_icon.html" with name=icon %}{{ slot }}</a>

@@ -1,12 +1,11 @@
 from django.urls import path
-from django.views.generic import RedirectView
 
 from . import views
 
 app_name = "accounts"
 
 urlpatterns = [
-    path("", RedirectView.as_view(pattern_name="accounts:profile"), name="home"),
+    path("", views.account_home, name="home"),
     path("dang-nhap/", views.LoginView.as_view(), name="login"),
     path("dang-ky/", views.RegisterView.as_view(), name="register"),
     path("dang-xuat/", views.logout_view, name="logout"),
@@ -15,6 +14,9 @@ urlpatterns = [
     path("gui-lai-xac-nhan/", views.resend_verification, name="resend_verification"),
     path("thong-tin/", views.profile, name="profile"),
     path("doi-mat-khau/", views.change_password, name="change_password"),
+    path("dia-chi/", views.addresses, name="addresses"),
+    path("hoa-don/", views.invoices, name="invoices"),
+    path("ma-giam-gia/", views.saved_coupons, name="coupons"),
     path("dia-chi/them/", views.AddressCreateView.as_view(), name="address_create"),
     path("dia-chi/<int:pk>/sua/", views.AddressUpdateView.as_view(), name="address_update"),
     path("dia-chi/<int:pk>/xoa/", views.AddressDeleteView.as_view(), name="address_delete"),

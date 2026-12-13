@@ -1,0 +1,26 @@
+{% extends "layouts/account.html" %}
+{% block title %}Thông tin hoá đơn{% endblock %}
+{% block crumb %}Thông tin hoá đơn{% endblock %}
+{% block account_content %}
+<c-shop.account_head title="Thông tin hoá đơn" subtitle="Dùng khi bạn chọn “Xuất hoá đơn VAT” lúc đặt hàng">
+  <c-slot name="action"><a href="{% url 'accounts:invoice_create' %}" class="border-b border-ink">+ Thêm công ty</a></c-slot>
+</c-shop.account_head>
+<div class="mt-6 grid gap-4 lg:grid-cols-2">
+  {% for inv in invoices %}
+    <div class="flex flex-col gap-2 rounded-xs border border-line p-5 text-sm">
+      <div class="flex items-start justify-between gap-3">
+        <b class="text-[15px] font-semibold">{{ inv.company_name }}</b>
+        <span class="flex shrink-0 gap-4 text-[13px]">
+          <a href="{% url 'accounts:invoice_update' inv.pk %}" class="font-medium hover:underline">Sửa</a>
+          <form method="post" action="{% url 'accounts:invoice_delete' inv.pk %}" onsubmit="return confirm('Xoá thông tin này?')">{% csrf_token %}<button class="text-mut hover:text-brand">Xoá</button></form>
+        </span>
+      </div>
+      <span class="leading-relaxed text-mut">MST {{ inv.tax_code }} · {{ inv.email }}<br>{{ inv.address }}</span>
+      {% if forloop.first and inv.last_used_at %}<div class="mt-1"><c-badge>Dùng gần đây</c-badge></div>{% endif %}
+    </div>
+  {% endfor %}
+  <a href="{% url 'accounts:invoice_create' %}" class="flex min-h-[120px] items-center justify-center gap-2 rounded-xs border border-dashed border-line-2 p-5 text-sm text-ink-2 hover:border-ink hover:text-ink">
+    <c-icon name="plus" class="size-4" />Thêm thông tin xuất hoá đơn
+  </a>
+</div>
+{% endblock %}

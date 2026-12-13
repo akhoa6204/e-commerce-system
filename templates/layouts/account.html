@@ -1,12 +1,16 @@
 {% extends "layouts/shop.html" %}
-{% comment %}Khu tài khoản: breadcrumb + menu trái 240px + nội dung.{% endcomment %}
+{% comment %}
+Khu tài khoản: breadcrumb + menu trái (210px tablet, 240px máy tính) + nội dung.
+Điện thoại: không có menu trái, đầu trang có nút quay lại trang Tài khoản.
+{% endcomment %}
 {% block content %}
-<nav class="flex flex-wrap items-center gap-2 text-[13px] text-mut">
+<nav class="hidden flex-wrap items-center gap-2 text-[13px] text-mut md:flex" aria-label="Breadcrumb">
   <a href="/" class="hover:text-ink">Trang chủ</a><span>/</span>
-  <a href="{% url 'accounts:profile' %}" class="hover:text-ink">Tài khoản</a><span>/</span>
+  <a href="{% url 'accounts:home' %}" class="hover:text-ink">Tài khoản</a><span>/</span>
   <span class="text-ink">{% block crumb %}{% endblock %}</span>
 </nav>
-<section class="mt-6 grid gap-10 md:grid-cols-[240px_1fr]">
+{% block mobile_back %}<a href="{% url 'accounts:home' %}" class="-ml-1 inline-flex h-10 items-center gap-1 text-sm text-ink-2 md:hidden"><c-icon name="chevron-left" class="size-4" />Tài khoản</a>{% endblock %}
+<section class="grid gap-10 md:mt-6 md:grid-cols-[210px_1fr] md:gap-8 lg:grid-cols-[240px_1fr] lg:gap-12">
   <c-shop.account_nav />
   <div class="min-w-0">{% block account_content %}{% endblock %}</div>
 </section>

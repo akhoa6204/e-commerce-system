@@ -1,0 +1,43 @@
+{% extends "layouts/account.html" %}
+{% block title %}Mã giảm giá đã lưu{% endblock %}
+{% block crumb %}Mã giảm giá đã lưu{% endblock %}
+{% block account_content %}
+<c-shop.account_head title="Mã giảm giá đã lưu" subtitle="Mã sẽ tự áp dụng khi đơn hàng đủ điều kiện">
+  <c-slot name="action"><a href="{% url 'promotions:index' %}" class="border-b border-ink">Lấy thêm mã</a></c-slot>
+</c-shop.account_head>
+<nav class="-mt-px flex gap-7 overflow-x-auto border-b border-line" aria-label="Lọc mã">
+  {% for key, label, n in tabs %}
+    <a href="?tab={{ key }}" class="-mb-px flex h-11 shrink-0 items-center border-b-2 text-[15px] {% if key == tab %}border-ink font-semibold{% else %}border-transparent text-mut hover:text-ink{% endif %}"{% if key == tab %} aria-current="page"{% endif %}>{{ label }} ({{ n }})</a>
+  {% endfor %}
+</nav>
+<div class="mt-5 grid gap-4 lg:grid-cols-2">
+  {% for promo in coupons %}
+    <div class="flex overflow-hidden rounded-xs border border-line {% if tab != 'con-han' %}opacity-60{% endif %}">
+      <div class="flex w-[120px] shrink-0 flex-col items-center justify-center gap-0.5 border-r border-dashed border-line-2 px-2 text-center max-sm:w-[100px] {% if tab == 'con-han' %}bg-brand-soft{% else %}bg-stone{% endif %}">
+        <b class="text-[26px] font-bold max-sm:text-[22px] {% if tab == 'con-han' %}text-brand{% else %}text-mut{% endif %}">{{ promo.amount_label }}</b>
+        <span class="text-xs text-mut">{% if promo.max_discount and promo.discount_type == 'percent' %}tối đa {{ promo.max_discount|short_vnd }}{% else %}giảm{% endif %}</span>
+      </div>
+      <div class="flex min-w-0 flex-1 flex-col gap-1 px-[18px] py-4 max-sm:px-3.5">
+        <b class="truncate text-[15px] font-semibold">{{ promo.code|default:promo.title }}{% if promo.code %} · <span class="font-normal">{{ promo.title }}</span>{% endif %}</b>
+        <span class="text-[13px] text-mut">{{ promo.condition_text }}</span>
+        <div class="mt-1.5 flex items-center justify-between gap-3">
+          <span class="text-xs text-mut">
+            {% if tab == 'da-dung' %}Đã dùng{% if promo.used_at %} {{ promo.used_at|date:"d/m/Y" }}{% endif %}
+            {% elif tab == 'het-han' %}Hết hạn{% if promo.ends_at %} {{ promo.ends_at|date:"d/m/Y" }}{% endif %}
+            {% elif promo.ends_at %}HSD {{ promo.ends_at|date:"d/m/Y" }}{% else %}Không thời hạn{% endif %}
+          </span>
+          {% if tab == 'con-han' %}
+            <a href="{{ promo.url }}" class="flex h-[34px] shrink-0 items-center rounded-xs border border-ink px-3.5 text-[13px] hover:bg-ink hover:text-white">Dùng ngay</a>
+          {% else %}
+            <span class="text-xs font-medium text-mut">{% if tab == 'da-dung' %}Đã dùng{% else %}Hết hạn{% endif %}</span>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+  {% empty %}
+    <div class="lg:col-span-2">
+      <c-empty icon="receipt" title="{% if tab == 'con-han' %}Chưa có mã nào đang dùng được{% elif tab == 'da-dung' %}Bạn chưa dùng mã đã lưu nào{% else %}Không có mã hết hạn{% endif %}" text="Lưu mã ở trang Khuyến mãi, mã sẽ tự áp dụng khi đơn hàng đủ điều kiện." />
+    </div>
+  {% endfor %}
+</div>
+{% endblock %}

@@ -63,3 +63,47 @@ class AccountFlowTests(TestCase):
         user = User.objects.create_user("an@example.com", "matkhau123", full_name="An")
         self.client.force_login(user)
         self.assertEqual(self.client.get("/quan-tri/").status_code, 403)
+
+
+class AccountPagesTests(TestCase):
+    def setUp(self):
+        from apps.accounts.models import Address, InvoiceProfile
+
+        self.user = User.objects.create_user("an@example.com", "matkhau123", full_name="Nguyễn Văn An")
+        Address.objects.create(user=self.user, full_name="An", phone="0901234567", street="12 Nguyễn Trãi", province="TP.HCM", is_default=True)
+        InvoiceProfile.objects.create(user=self.user, company_name="Công ty ABC", tax_code="0312345678", email="kt@abc.vn", address="Q1")
+        self.client.force_login(self.user)
+
+    def test_account_pages_render_with_eight_item_menu(self):
+        for url, text in [("/tai-khoan/", "Đơn hàng của tôi"), ("/tai-khoan/thong-tin/", "Thông tin tài khoản"),
+                          ("/tai-khoan/dia-chi/", "12 Nguyễn Trãi"), ("/tai-khoan/hoa-don/", "Công ty ABC"),
+                          ("/tai-khoan/ma-giam-gia/", "Còn hạn (0)"), ("/tai-khoan/doi-mat-khau/", "Quên mật khẩu hiện tại?")]:
+            r = self.client.get(url)
+            self.assertContains(r, text, msg_prefix=url)
+            for item in ["Sổ địa chỉ", "Thông tin hoá đơn", "Mã giảm giá đã lưu", "Đổi mật khẩu", "Đăng xuất"]:
+                self.assertContains(r, item, msg_prefix=url)
+        # Trang thông tin chỉ còn form cá nhân
+        self.assertNotContains(self.client.get("/tai-khoan/thong-tin/"), "12 Nguyễn Trãi")
+
+    def test_address_saved_returns_to_address_book(self):
+        r = self.client.post("/tai-khoan/dia-chi/them/", {"full_name": "An", "phone": "0901234567", "street": "1 Lê Lợi",
+                                                         "province": "TP.HCM", "district": "Q1", "ward": "Bến Nghé", "label": "home"})
+        self.assertRedirects(r, "/tai-khoan/dia-chi/")
+
+    def test_saved_coupons_grouped_by_state(self):
+        from django.utils import timezone
+
+        from apps.promotions.models import Promotion, SavedCoupon
+
+        live = Promotion.objects.create(name="A", slug="a", kind="coupon", code="LIVE10", title="Giảm 10%",
+                                        discount_type="percent", discount_value=10)
+        old = Promotion.objects.create(name="B", slug="b", kind="coupon", code="OLD5", title="Giảm 5%",
+                                       discount_type="percent", discount_value=5, ends_at=timezone.now() - timezone.timedelta(days=1))
+        SavedCoupon.objects.create(user=self.user, promotion=live)
+        SavedCoupon.objects.create(user=self.user, promotion=old)
+        r = self.client.get("/tai-khoan/ma-giam-gia/")
+        self.assertContains(r, "Còn hạn (1)")
+        self.assertContains(r, "Hết hạn (1)")
+        self.assertContains(r, "LIVE10")
+        self.assertNotContains(r, "OLD5")
+        self.assertContains(self.client.get("/tai-khoan/ma-giam-gia/?tab=het-han"), "OLD5")

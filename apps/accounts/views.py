@@ -166,11 +166,66 @@ def profile(request):
             services.send_welcome_email(user)
         messages.success(request, "Đã lưu thông tin tài khoản.")
         return redirect("accounts:profile")
-    return render(request, "accounts/profile.html", {
-        "form": form,
-        "addresses": request.user.addresses.all(),
-        "invoices": request.user.invoice_profiles.all(),
-    })
+    return render(request, "accounts/profile.html", {"form": form})
+
+
+@login_required
+def account_home(request):
+    """Trang Tài khoản: trên điện thoại là menu chính; máy tính có thêm menu trái."""
+    from django.db.models import Count
+
+    from apps.orders.models import Order
+
+    orders = request.user.orders.all()
+    counts = dict(orders.order_by().values_list("status").annotate(n=Count("id")))
+    try:
+        from apps.reviews.services import pending_orders
+
+        to_review = sum(len(p["items"]) for p in pending_orders(request.user))
+    except ImportError:
+        to_review = 0
+    shortcuts = [
+        ("pending", "Chờ xác nhận", "clock", counts.get(Order.Status.PENDING, 0), "/tai-khoan/don-hang/?status=pending"),
+        ("processing", "Đang chuẩn bị", "package", counts.get(Order.Status.PROCESSING, 0), "/tai-khoan/don-hang/?status=processing"),
+        ("shipping", "Đang giao", "truck", counts.get(Order.Status.SHIPPING, 0), "/tai-khoan/don-hang/?status=shipping"),
+        ("review", "Chờ đánh giá", "star", to_review, "/tai-khoan/danh-gia/"),
+    ]
+    active = orders.filter(status__in=[Order.Status.PENDING, Order.Status.PROCESSING, Order.Status.SHIPPING]).order_by("-created_at").first()
+    return render(request, "accounts/home.html", {"shortcuts": shortcuts, "active_order": active})
+
+
+@login_required
+def addresses(request):
+    return render(request, "accounts/addresses.html", {"addresses": request.user.addresses.all()})
+
+
+@login_required
+def invoices(request):
+    return render(request, "accounts/invoices.html", {"invoices": request.user.invoice_profiles.all()})
+
+
+@login_required
+def saved_coupons(request):
+    """Mã đã lưu, chia 3 nhóm: còn hạn, đã dùng (khách đã dùng ít nhất một lần), hết hạn."""
+    from apps.promotions.models import PromotionUsage, SavedCoupon
+
+    used_ids = set(PromotionUsage.objects.filter(user=request.user).values_list("promotion_id", flat=True))
+    groups = {"con-han": [], "da-dung": [], "het-han": []}
+    for sc in SavedCoupon.objects.filter(user=request.user).select_related("promotion").order_by("-id"):
+        promo = sc.promotion
+        if promo.pk in used_ids and (promo.per_user_limit or promo.is_welcome or not promo.is_running):
+            promo.used_at = PromotionUsage.objects.filter(user=request.user, promotion=promo).order_by("-created_at").values_list("created_at", flat=True).first()
+            groups["da-dung"].append(promo)
+        elif promo.is_running:
+            groups["con-han"].append(promo)
+        else:
+            groups["het-han"].append(promo)
+    tab = request.GET.get("tab", "con-han")
+    if tab not in groups:
+        tab = "con-han"
+    tabs = [("con-han", "Còn hạn"), ("da-dung", "Đã dùng"), ("het-han", "Hết hạn")]
+    return render(request, "accounts/coupons.html", {
+        "tab": tab, "tabs": [(k, label, len(groups[k])) for k, label in tabs], "coupons": groups[tab]})
 
 
 @login_required
@@ -181,14 +236,14 @@ def change_password(request):
         request.user.save(update_fields=["password"])
         update_session_auth_hash(request, request.user)
         messages.success(request, "Đã đổi mật khẩu.")
-        return redirect("accounts:profile")
+        return redirect("accounts:change_password")
     return render(request, "accounts/change_password.html", {"form": form})
 
 
 class OwnedMixin(LoginRequiredMixin):
     """Chỉ thao tác trên bản ghi của chính người dùng."""
 
-    success_url = reverse_lazy("accounts:profile")
+    list_url = "accounts:profile"
 
     def get_queryset(self):
         return self.model.objects.filter(user=self.request.user)
@@ -199,10 +254,11 @@ class OwnedMixin(LoginRequiredMixin):
         return super().form_valid(form)
 
     def get_success_url(self):
-        return _safe_next(self.request, "accounts:profile")
+        return _safe_next(self.request, self.list_url)
 
 
 class AddressCreateView(OwnedMixin, CreateView):
+    list_url = "accounts:addresses"
     model = Address
     form_class = AddressForm
     template_name = "accounts/address_form.html"
@@ -213,6 +269,7 @@ class AddressCreateView(OwnedMixin, CreateView):
 
 
 class AddressUpdateView(OwnedMixin, UpdateView):
+    list_url = "accounts:addresses"
     model = Address
     form_class = AddressForm
     template_name = "accounts/address_form.html"
@@ -220,6 +277,7 @@ class AddressUpdateView(OwnedMixin, UpdateView):
 
 
 class AddressDeleteView(OwnedMixin, DeleteView):
+    list_url = "accounts:addresses"
     model = Address
     http_method_names = ["post"]
 
@@ -240,10 +298,11 @@ def address_make_default(request, pk):
     address.is_default = True
     address.save()
     messages.success(request, "Đã đặt làm địa chỉ mặc định.")
-    return redirect("accounts:profile")
+    return redirect("accounts:addresses")
 
 
 class InvoiceCreateView(OwnedMixin, CreateView):
+    list_url = "accounts:invoices"
     model = InvoiceProfile
     form_class = InvoiceProfileForm
     template_name = "accounts/invoice_form.html"
@@ -251,6 +310,7 @@ class InvoiceCreateView(OwnedMixin, CreateView):
 
 
 class InvoiceUpdateView(OwnedMixin, UpdateView):
+    list_url = "accounts:invoices"
     model = InvoiceProfile
     form_class = InvoiceProfileForm
     template_name = "accounts/invoice_form.html"
@@ -258,6 +318,7 @@ class InvoiceUpdateView(OwnedMixin, UpdateView):
 
 
 class InvoiceDeleteView(OwnedMixin, DeleteView):
+    list_url = "accounts:invoices"
     model = InvoiceProfile
     http_method_names = ["post"]
 
