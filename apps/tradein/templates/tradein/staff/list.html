@@ -1,12 +1,12 @@
 {% extends "layouts/staff.html" %}
 {% block title %}Thu cũ đổi mới{% endblock %}
 {% block content %}
-<c-staff.page_header title="Thu cũ đổi mới" crumb="Bán hàng">
+<div class="max-md:hidden"><c-staff.page_header title="Thu cũ đổi mới" crumb="Bán hàng">
   <c-button variant="secondary" href="{% url 'staff_tradein:prices' %}" icon="cash">Bảng giá thu</c-button>
   <c-button href="{% url 'staff_tradein:new' %}" icon="plus">Tạo phiếu thu</c-button>
-</c-staff.page_header>
+</c-staff.page_header></div>
 
-<div class="mb-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+<div class="mb-4 grid grid-cols-2 gap-2.5 md:mb-6 md:gap-4 xl:grid-cols-4">
   <c-staff.stat label="Máy thu trong tháng" value="{{ stats.collected }}" note="tỷ lệ chốt {{ stats.close_rate }}%" />
   <c-staff.stat label="Tiền thu máy" value="{{ stats.paid|short_vnd }}" note="trung bình {{ stats.avg|short_vnd }}/máy" />
   <c-staff.stat label="Tiền trợ giá đổi mới" value="{{ stats.bonus|short_vnd }}" note="tính vào khuyến mãi Thu cũ đổi mới" />
@@ -14,15 +14,30 @@
 </div>
 
 <c-staff.tabs :items="tabs" :current="tab" />
-<form class="mb-4 flex flex-wrap items-center gap-2" x-data @change="$el.requestSubmit()">
+<form class="mb-4 flex flex-wrap items-center gap-2" x-data="{ more: false }" @change="$el.requestSubmit()">
   {% if tab %}<input type="hidden" name="status" value="{{ tab }}">{% endif %}
-  <input type="search" name="q" value="{{ params.q }}" placeholder="Mã phiếu, SĐT, IMEI hoặc tên máy" class="input h-9 w-full max-w-[300px] text-sm">
+  <input type="search" name="q" value="{{ params.q }}" placeholder="Mã phiếu, SĐT, IMEI hoặc tên máy" class="input h-[42px] min-w-0 flex-1 text-sm md:h-9 md:w-full md:max-w-[300px] md:flex-none">
+  <button type="button" class="flex size-[42px] shrink-0 items-center justify-center rounded-xs border border-line-2 bg-white md:hidden" @click="more = !more" :aria-expanded="more" aria-label="Bộ lọc"><c-icon name="filter" class="size-[18px]" /></button>
+  <span class="contents" :class="more ? '' : 'max-md:[&>*]:hidden'">
   <select name="loai" class="input h-9 w-auto text-sm"><option value="">Loại máy: Tất cả</option>{% for t in types %}<option value="{{ t.slug }}" {% if params.loai == t.slug %}selected{% endif %}>{{ t.name }}</option>{% endfor %}</select>
   <select name="nguon" class="input h-9 w-auto text-sm"><option value="">Nguồn: Tại quầy + Online</option>{% for k, l in channels %}<option value="{{ k }}" {% if params.nguon == k %}selected{% endif %}>{{ l }}</option>{% endfor %}</select>
+  </span>
 </form>
 
 <section class="card overflow-hidden">
-  <div class="overflow-x-auto">
+  <div class="flex flex-col divide-y divide-line md:hidden">
+    {% for t in page %}
+    <a href="{% url 'staff_tradein:slip' t.code %}" class="block p-3.5">
+      <span class="flex items-center justify-between gap-2"><b class="text-sm font-semibold">{{ t.code }}</b><c-badge :tone="t.status_tone">{{ t.get_status_display }}</c-badge></span>
+      <span class="mt-1.5 block text-[13px]">{{ t.model_name }} {{ t.variant }}{% if t.grade %} · loại {{ t.grade }}{% endif %}</span>
+      <span class="block truncate text-xs text-mut">{{ t.full_name }} · {{ t.phone|mask_phone }} · {% if t.channel == "online" %}Online{% else %}Tại quầy{% endif %} · {{ t.created_at|date:"d/m H:i" }}</span>
+      {% if t.offer_price %}<span class="mt-2 flex items-center justify-between border-t border-line pt-2 text-[13px]"><b class="text-[15px] font-semibold">{{ t.offer_price|vnd }}</b>{% if t.bonus and t.new_variant_id %}<span class="text-mut">+{{ t.bonus|vnd }} trợ giá</span>{% endif %}</span>{% endif %}
+    </a>
+    {% empty %}
+    <c-empty icon="swap" title="Chưa có phiếu thu phù hợp" />
+    {% endfor %}
+  </div>
+  <div class="overflow-x-auto max-md:hidden">
   <table class="table">
     <thead><tr><th>Phiếu</th><th>Khách hàng</th><th>Máy cũ</th><th>Loại</th><th class="text-right">Giá thu</th><th class="text-right">Trợ giá đổi mới</th><th>Đơn mua máy mới</th><th>Trạng thái</th></tr></thead>
     <tbody>
@@ -46,5 +61,6 @@
   </div>
   {% if page.paginator.num_pages > 1 %}<div class="flex justify-end border-t border-line px-4 py-3"><c-pagination :page="page" /></div>{% endif %}
 </section>
-<p class="mt-3 text-xs text-mut">Khách đặt lịch định giá online từ trang Thu cũ đổi mới cũng tạo phiếu ở trạng thái “Chờ định giá”. Khi khách đồng ý đổi máy mới, phiếu chuyển sang bán tại quầy và tiền thu máy cũ được trừ thẳng vào đơn.</p>
+<p class="mt-3 text-xs text-mut max-md:hidden">Khách đặt lịch định giá online từ trang Thu cũ đổi mới cũng tạo phiếu ở trạng thái “Chờ định giá”. Khi khách đồng ý đổi máy mới, phiếu chuyển sang bán tại quầy và tiền thu máy cũ được trừ thẳng vào đơn.</p>
+<c-staff.fab href="{% url 'staff_tradein:new' %}" label="Tạo phiếu" />
 {% endblock %}

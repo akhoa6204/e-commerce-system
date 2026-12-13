@@ -11,12 +11,26 @@
     <c-staff.tabs :items="tabs" :current="tab" />
     <form class="mb-4 flex flex-wrap items-center gap-2" x-data @change="$el.requestSubmit()">
       {% if tab %}<input type="hidden" name="status" value="{{ tab }}">{% endif %}
-      <input type="search" name="q" value="{{ params.q }}" placeholder="Tìm tiêu đề" class="input h-9 w-full max-w-[260px] text-sm">
+      <input type="search" name="q" value="{{ params.q }}" placeholder="Tìm tiêu đề" class="input h-[42px] w-full text-sm md:h-9 md:max-w-[260px]">
       <select name="chuyen-muc" class="input h-9 w-auto text-sm"><option value="">Chuyên mục: Tất cả</option>{% for c in categories %}<option value="{{ c.slug }}" {% if params|get_item:"chuyen-muc" == c.slug %}selected{% endif %}>{{ c.name }}</option>{% endfor %}</select>
       <select name="tac-gia" class="input h-9 w-auto text-sm"><option value="">Tác giả: Tất cả</option>{% for a in authors %}<option value="{{ a }}" {% if params|get_item:"tac-gia" == a %}selected{% endif %}>{{ a }}</option>{% endfor %}</select>
     </form>
     <section class="card">
-      <div class="overflow-x-auto">
+      <div class="flex flex-col divide-y divide-line md:hidden">
+        {% for p in page %}
+        <a href="{% url 'staff_news:edit' p.pk %}" class="flex items-center gap-3 p-3.5">
+          <span class="flex size-14 shrink-0 items-center justify-center overflow-hidden rounded-xs" {% style "background: " p.cover_bg %}>{% if p.cover %}<img src="{{ p.cover.url }}" alt="" class="size-full object-cover" loading="lazy">{% endif %}</span>
+          <span class="min-w-0 flex-1">
+            <b class="line-clamp-2 text-sm font-semibold">{{ p.title }}</b>
+            <span class="mt-1 flex items-center gap-2 text-xs text-mut"><c-badge :tone="p.state_tone">{{ p.state_label }}</c-badge>
+              <span class="truncate">{{ p.category.name }} · {% if p.state == "published" %}{{ p.published_at|date:"d/m" }}{% else %}{{ p.updated_at|date:"d/m" }}{% endif %}{% if p.view_count %} · {{ p.view_count|num }} lượt xem{% endif %}</span></span>
+          </span>
+        </a>
+        {% empty %}
+        <c-empty icon="news" title="Chưa có bài viết phù hợp" />
+        {% endfor %}
+      </div>
+      <div class="overflow-x-auto max-md:hidden">
       <table class="table">
         <thead><tr><th>Bài viết</th><th>Tác giả</th><th>Trạng thái</th><th>Ngày đăng</th><th class="text-right">Lượt xem</th><th></th></tr></thead>
         <tbody>
