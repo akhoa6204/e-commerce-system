@@ -1,10 +1,10 @@
 {# Dải ưu đãi dưới hero: cố định 4 ô, còn lại gom vào "+N ưu đãi khác" #}
-<div class="grid rounded-card border border-line text-sm sm:grid-cols-2 lg:grid-cols-4">
+<div class="grid grid-cols-2 gap-2.5 text-sm md:gap-0 md:rounded-card md:border md:border-line lg:grid-cols-4">
   {% for promo in home_strip %}
-  <a href="{{ promo.url }}" class="relative flex flex-col gap-1 border-line p-5 hover:bg-stone/60 max-lg:border-b {% if not forloop.last %}lg:border-r{% endif %}">
-    <b class="font-semibold">{{ promo.eyebrow|default:promo.title }}</b>
-    <span class="text-mut">{{ promo.perk_text|default:promo.description|truncatechars:48 }}</span>
-    {% if forloop.last and home_strip_more %}<span class="absolute top-5 right-5 text-xs text-mut">+{{ home_strip_more }} ưu đãi khác</span>{% endif %}
+  <a href="{{ promo.url }}" class="relative flex flex-col gap-0.5 rounded-xs border border-line p-3 hover:bg-stone/60 md:gap-1 md:rounded-none md:border-0 md:p-5 {% if forloop.counter < 3 %}md:max-lg:border-b{% endif %} {% if not forloop.counter|divisibleby:2 %}md:max-lg:border-r{% endif %} {% if not forloop.last %}lg:border-r{% endif %}">
+    <b class="text-[13px] font-semibold md:text-sm">{{ promo.eyebrow|default:promo.title }}</b>
+    <span class="line-clamp-2 text-xs text-mut md:text-sm">{{ promo.perk_text|default:promo.description|truncatechars:48 }}</span>
+    {% if forloop.last and home_strip_more %}<span class="absolute top-5 right-5 text-xs text-mut max-md:hidden">+{{ home_strip_more }} ưu đãi khác</span>{% endif %}
   </a>
   {% endfor %}
 </div>

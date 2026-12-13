@@ -1,6 +1,7 @@
 {% extends "layouts/shop.html" %}
 {% block title %}{{ product.meta_title|default:product.name }}{% endblock %}
 {% block meta_description %}{{ product.meta_description|default:product.subtitle }}{% endblock %}
+{% block body_class %}max-md:pb-[72px]{% endblock %}
 {% block content %}
 {{ variant_data|json_script:"variant-data" }}
 {{ option_data|json_script:"option-data" }}
@@ -73,7 +74,7 @@
            x-text="v.stock <= 0 ? '{% if product.allow_preorder %}Tạm hết hàng · có thể đặt trước{% else %}Tạm hết hàng{% endif %}' : v.stock <= 3 ? 'Chỉ còn ' + v.stock + ' sản phẩm' : 'Còn hàng · giao nhanh 2 giờ'"></div>
     </div>
 
-    <form method="post" action="/gio-hang/them/" class="flex flex-wrap gap-3">{% csrf_token %}
+    <form id="buy-form" method="post" action="/gio-hang/them/" class="flex flex-wrap gap-3">{% csrf_token %}
       <input type="hidden" name="variant" :value="v.id" value="{{ current.pk }}">
       <div class="flex h-[52px] items-center rounded-xs border border-line-2">
         <button type="button" class="h-full w-11 text-lg" @click="qty = Math.max(1, qty - 1)" aria-label="Giảm">−</button>
@@ -83,6 +84,12 @@
       <button type="submit" class="btn btn-outline btn-lg flex-1" :disabled="v.stock <= 0 && !{{ product.allow_preorder|yesno:'true,false' }}">Thêm vào giỏ</button>
       <button type="submit" name="buy_now" value="1" class="btn btn-primary btn-lg flex-1" :disabled="v.stock <= 0 && !{{ product.allow_preorder|yesno:'true,false' }}">Mua ngay</button>
     </form>
+    {# Điện thoại: thanh mua cố định dưới màn hình #}
+    <div class="fixed inset-x-0 bottom-0 z-30 flex items-center gap-2.5 border-t border-line bg-white px-4 py-2.5 shadow-[0_-4px_16px_rgba(0,0,0,0.06)] md:hidden">
+      <span class="flex min-w-0 flex-1 flex-col"><b class="text-[17px] leading-tight font-semibold text-brand" x-text="money(v.price)">{{ current.price|vnd }}</b><span class="truncate text-xs text-mut" x-text="v.colorName"></span></span>
+      <button type="submit" form="buy-form" class="flex size-12 shrink-0 items-center justify-center rounded-xs border border-ink" aria-label="Thêm vào giỏ" :disabled="v.stock <= 0 && !{{ product.allow_preorder|yesno:'true,false' }}"><c-icon name="cart" class="size-5" /></button>
+      <button type="submit" form="buy-form" name="buy_now" value="1" class="btn btn-primary h-12 flex-1 text-[15px]" :disabled="v.stock <= 0 && !{{ product.allow_preorder|yesno:'true,false' }}">Mua ngay</button>
+    </div>
 
     {% if promo_perks or product.perk_list %}
     <div class="rounded-xs bg-stone p-5" x-data="{ all: false }">

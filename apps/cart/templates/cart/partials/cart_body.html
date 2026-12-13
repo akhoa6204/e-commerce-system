@@ -12,25 +12,26 @@
 
     {% for item in available %}
     {% with v=item.variant %}
-    <div class="flex flex-wrap items-center gap-4 border-b border-line py-5 sm:flex-nowrap">
+    <div class="flex flex-wrap items-center gap-x-3 gap-y-3 border-b border-line py-4 sm:flex-nowrap sm:gap-4 sm:py-5">
       <form hx-post="{% url 'cart:toggle' item.pk %}">{% csrf_token %}
         <button class="flex size-5 items-center justify-center rounded-xs border-[1.5px] border-ink {% if item.selected %}bg-ink text-white{% endif %}" aria-label="Chọn">{% if item.selected %}<c-icon name="check" class="size-3.5" stroke="3" />{% endif %}</button>
       </form>
-      <a href="{{ v.get_absolute_url }}"><c-shop.thumb :image="v.image" :kind="v.option.product.category.illustration" /></a>
-      <div class="flex min-w-0 flex-1 flex-col items-start gap-1.5">
-        <a href="{{ v.get_absolute_url }}" class="text-base font-semibold hover:underline">{{ v.option.product.name }}</a>
+      <a href="{{ v.get_absolute_url }}"><c-shop.thumb :image="v.image" :kind="v.option.product.category.illustration" size="size-[72px] sm:size-24" /></a>
+      <div class="flex min-w-0 flex-1 flex-col items-start gap-1 max-sm:basis-[calc(100%-116px)] sm:gap-1.5">
+        <a href="{{ v.get_absolute_url }}" class="text-[15px] font-semibold hover:underline sm:text-base">{{ v.option.product.name }}</a>
         <span class="rounded-xs border border-line-2 px-2 py-1 text-[13px] text-mut">{% if v.option.product.options.count > 1 %}{{ v.option.name }} · {% endif %}{{ v.color }}</span>
         <c-shop.price :price="v.price" :compare="v.compare_price" size="sm" />
         {% if v.stock > 0 and v.stock < item.quantity %}<span class="text-xs text-brand">Chỉ còn {{ v.stock }} sản phẩm</span>{% endif %}
+        <form hx-post="{% url 'cart:remove' item.pk %}" class="sm:hidden">{% csrf_token %}<button class="text-xs text-mut underline hover:text-brand">Xoá</button></form>
       </div>
-      <div class="flex h-[38px] items-center rounded-xs border border-line-2">
+      <div class="flex h-[38px] items-center rounded-xs border border-line-2 max-sm:ml-[116px]">
         <form hx-post="{% url 'cart:update' item.pk %}">{% csrf_token %}<input type="hidden" name="action" value="dec"><button class="h-[36px] w-9 text-base disabled:text-line-2" {% if item.quantity <= 1 %}disabled{% endif %} aria-label="Giảm">−</button></form>
         <span class="w-[34px] text-center text-sm font-semibold">{{ item.quantity }}</span>
         <form hx-post="{% url 'cart:update' item.pk %}">{% csrf_token %}<input type="hidden" name="action" value="inc"><button class="h-[36px] w-9 text-base disabled:text-line-2" {% if v.stock and item.quantity >= v.stock %}disabled{% endif %} aria-label="Tăng">+</button></form>
       </div>
-      <div class="flex w-[150px] flex-col items-end gap-1.5">
-        <span class="text-base font-semibold">{{ item.line_total|vnd }}</span>
-        <form hx-post="{% url 'cart:remove' item.pk %}">{% csrf_token %}<button class="text-[13px] text-mut hover:text-brand">Xoá</button></form>
+      <div class="flex items-center justify-end gap-3 max-sm:flex-1 sm:w-[150px] sm:flex-col sm:items-end sm:gap-1.5">
+        <span class="text-base font-semibold max-sm:order-2">{{ item.line_total|vnd }}</span>
+        <form hx-post="{% url 'cart:remove' item.pk %}" class="max-sm:hidden">{% csrf_token %}<button class="text-[13px] text-mut hover:text-brand">Xoá</button></form>
       </div>
     </div>
     {% endwith %}

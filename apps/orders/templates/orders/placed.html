@@ -10,10 +10,10 @@
     <div>
       <span class="flex size-12 items-center justify-center rounded-full {% if order.status == 'cancelled' %}bg-brand-soft text-brand{% else %}bg-ok-soft text-ok{% endif %}">{% if order.status == "cancelled" %}<c-icon name="x" class="size-6" stroke="2.5" />{% else %}<c-icon name="check" class="size-6" stroke="2.5" />{% endif %}</span>
       {% if order.status == "cancelled" %}
-        <h1 class="mt-4 text-[34px] font-semibold tracking-tight">Đơn hàng đã hủy</h1>
+        <h1 class="mt-4 text-2xl font-semibold tracking-tight md:text-[34px]">Đơn hàng đã hủy</h1>
         <p class="mt-2 text-mut">{{ order.cancel_reason|default:"Đơn đã bị hủy." }}</p>
       {% else %}
-        <h1 class="mt-4 text-[34px] font-semibold tracking-tight">{% if order.payment_status == "paid" %}Thanh toán thành công{% else %}Đặt hàng thành công{% endif %}</h1>
+        <h1 class="mt-4 text-2xl font-semibold tracking-tight md:text-[34px]">{% if order.payment_status == "paid" %}Thanh toán thành công{% else %}Đặt hàng thành công{% endif %}</h1>
         <p class="mt-2 text-mut">Cảm ơn {{ order.full_name }}! Đơn hàng đã được ghi nhận. Chi tiết đơn đã được gửi về email {{ order.email }}.</p>
       {% endif %}
     </div>
