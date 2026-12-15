@@ -1,0 +1,44 @@
+---
+title: Quên mật khẩu bằng mã OTP 6 số (3 bước)
+---
+sequenceDiagram
+  autonumber
+  actor K as Khách hàng
+  participant V as ForgotPasswordView
+  participant SS as Session "pwreset"
+  participant A as accounts.services
+  participant DB as CSDL
+  participant M as Email
+
+  K->>V: Bước 1: nhập email
+  V->>DB: Tìm User đang hoạt động theo email
+  opt Có tài khoản
+    V->>A: issue_reset_code(user)
+    A->>DB: Huỷ các mã cũ chưa dùng
+    A->>DB: INSERT PasswordResetCode (hash, hết hạn sau 5 phút)
+    A--)M: "123456 là mã đặt lại mật khẩu Pixel House"
+  end
+  V->>SS: step = 2, uid, email đã che
+  V-->>K: Bước 2 (luôn chuyển, không tiết lộ email có tồn tại)
+  opt Gửi lại mã
+    K->>V: resend
+    V->>A: issue_reset_code(user)
+  end
+  K->>V: Nhập mã 6 số
+  V->>A: check_reset_code(user, code)
+  A->>DB: Lấy mã chưa dùng mới nhất
+  alt Hết hạn, đã dùng hoặc sai quá 5 lần
+    A-->>V: false
+    V-->>K: "Mã không đúng hoặc đã hết hạn."
+  else Sai mã
+    A->>DB: attempts += 1
+    V-->>K: "Mã không đúng hoặc đã hết hạn."
+  else Đúng
+    V->>SS: step = 3, verified = true
+    V-->>K: Bước 3: đặt mật khẩu mới
+    K->>V: Mật khẩu mới (2 lần)
+    V->>DB: user.set_password(...)
+    V->>A: consume_reset_codes(user)
+    V->>SS: Xoá trạng thái
+    V-->>K: Chuyển tới đăng nhập
+  end

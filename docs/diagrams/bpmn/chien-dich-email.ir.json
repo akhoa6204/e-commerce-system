@@ -1,0 +1,211 @@
+{
+ "process": {
+  "id": "Process_chien_dich_email",
+  "title": "Pixel House — Gửi chiến dịch email marketing"
+ },
+ "lanes": [
+  {
+   "id": "Lane_admin",
+   "name": "Quản trị viên"
+  },
+  {
+   "id": "Lane_system",
+   "name": "Hệ thống (cron mỗi phút)"
+  },
+  {
+   "id": "Lane_customer",
+   "name": "Khách hàng"
+  }
+ ],
+ "nodes": [
+  {
+   "id": "Start_1",
+   "kind": "start",
+   "lane": "Lane_admin",
+   "name": "Tạo chiến dịch"
+  },
+  {
+   "id": "T_compose",
+   "kind": "task",
+   "lane": "Lane_admin",
+   "name": "Soạn nội dung, chọn nhóm khách"
+  },
+  {
+   "id": "T_test",
+   "kind": "task",
+   "lane": "Lane_admin",
+   "name": "Gửi bản thử"
+  },
+  {
+   "id": "GW_when",
+   "kind": "gateway",
+   "lane": "Lane_admin",
+   "name": "Gửi ngay hay hẹn giờ?"
+  },
+  {
+   "id": "T_now",
+   "kind": "task",
+   "lane": "Lane_admin",
+   "name": "Bấm Gửi ngay"
+  },
+  {
+   "id": "T_schedule",
+   "kind": "task",
+   "lane": "Lane_system",
+   "name": "Lưu lịch Hẹn giờ, chờ tới giờ gửi"
+  },
+  {
+   "id": "T_start",
+   "kind": "task",
+   "lane": "Lane_system",
+   "name": "Bắt đầu gửi, chụp danh sách người nhận"
+  },
+  {
+   "id": "T_batch",
+   "kind": "task",
+   "lane": "Lane_system",
+   "name": "Gửi một lô, bỏ qua email bị chặn / tắt nhận tin"
+  },
+  {
+   "id": "GW_more",
+   "kind": "gateway",
+   "lane": "Lane_system",
+   "name": "Còn người chờ gửi?"
+  },
+  {
+   "id": "T_sent",
+   "kind": "task",
+   "lane": "Lane_system",
+   "name": "Chiến dịch: Đã gửi"
+  },
+  {
+   "id": "T_open",
+   "kind": "task",
+   "lane": "Lane_customer",
+   "name": "Mở email, bấm link"
+  },
+  {
+   "id": "T_track",
+   "kind": "task",
+   "lane": "Lane_system",
+   "name": "Ghi lượt mở, click, gắn UTM đo doanh thu"
+  },
+  {
+   "id": "GW_unsub",
+   "kind": "gateway",
+   "lane": "Lane_customer",
+   "name": "Khách hủy nhận tin?"
+  },
+  {
+   "id": "T_unsub",
+   "kind": "task",
+   "lane": "Lane_system",
+   "name": "Tắt nhận tin, thêm vào danh sách chặn"
+  },
+  {
+   "id": "End_unsub",
+   "kind": "end",
+   "lane": "Lane_customer",
+   "name": "Không nhận email nữa"
+  },
+  {
+   "id": "End_done",
+   "kind": "end",
+   "lane": "Lane_admin",
+   "name": "Xem báo cáo chiến dịch"
+  }
+ ],
+ "flows": [
+  {
+   "id": "F1",
+   "src": "Start_1",
+   "tgt": "T_compose"
+  },
+  {
+   "id": "F2",
+   "src": "T_compose",
+   "tgt": "T_test"
+  },
+  {
+   "id": "F3",
+   "src": "T_test",
+   "tgt": "GW_when"
+  },
+  {
+   "id": "F4",
+   "src": "GW_when",
+   "tgt": "T_now",
+   "name": "Gửi ngay"
+  },
+  {
+   "id": "F5",
+   "src": "GW_when",
+   "tgt": "T_schedule",
+   "name": "Hẹn giờ"
+  },
+  {
+   "id": "F6",
+   "src": "T_schedule",
+   "tgt": "T_start"
+  },
+  {
+   "id": "F8",
+   "src": "T_start",
+   "tgt": "T_batch"
+  },
+  {
+   "id": "F9",
+   "src": "T_batch",
+   "tgt": "GW_more"
+  },
+  {
+   "id": "F10",
+   "src": "GW_more",
+   "tgt": "T_batch",
+   "name": "Còn"
+  },
+  {
+   "id": "F11",
+   "src": "GW_more",
+   "tgt": "T_sent",
+   "name": "Hết"
+  },
+  {
+   "id": "F12",
+   "src": "T_sent",
+   "tgt": "T_open"
+  },
+  {
+   "id": "F13",
+   "src": "T_open",
+   "tgt": "T_track"
+  },
+  {
+   "id": "F14",
+   "src": "T_track",
+   "tgt": "GW_unsub"
+  },
+  {
+   "id": "F15",
+   "src": "GW_unsub",
+   "tgt": "T_unsub",
+   "name": "Có"
+  },
+  {
+   "id": "F16",
+   "src": "T_unsub",
+   "tgt": "End_unsub"
+  },
+  {
+   "id": "F17",
+   "src": "GW_unsub",
+   "tgt": "End_done",
+   "name": "Không"
+  },
+  {
+   "id": "F99",
+   "src": "T_now",
+   "tgt": "T_start"
+  }
+ ]
+}

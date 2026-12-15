@@ -1,0 +1,213 @@
+{
+ "process": {
+  "id": "Process_huy_don_hoan_tien",
+  "title": "Pixel House — Hủy đơn và hoàn tiền"
+ },
+ "lanes": [
+  {
+   "id": "Lane_customer",
+   "name": "Khách hàng"
+  },
+  {
+   "id": "Lane_staff",
+   "name": "Nhân viên"
+  },
+  {
+   "id": "Lane_system",
+   "name": "Hệ thống"
+  }
+ ],
+ "nodes": [
+  {
+   "id": "Start_1",
+   "kind": "start",
+   "lane": "Lane_system",
+   "name": "Có yêu cầu hủy đơn"
+  },
+  {
+   "id": "GW_who",
+   "kind": "gateway",
+   "lane": "Lane_system",
+   "name": "Ai hủy?"
+  },
+  {
+   "id": "T_req",
+   "kind": "task",
+   "lane": "Lane_customer",
+   "name": "Chọn lý do, bấm Hủy đơn"
+  },
+  {
+   "id": "GW_state",
+   "kind": "gateway",
+   "lane": "Lane_customer",
+   "name": "Đơn còn Chờ xác nhận / Đang xử lý?"
+  },
+  {
+   "id": "End_deny",
+   "kind": "end",
+   "lane": "Lane_customer",
+   "name": "Không hủy được: đã giao vận chuyển"
+  },
+  {
+   "id": "T_staff",
+   "kind": "task",
+   "lane": "Lane_staff",
+   "name": "Chọn lý do hủy, có báo khách không"
+  },
+  {
+   "id": "T_expire",
+   "kind": "task",
+   "lane": "Lane_system",
+   "name": "Cron: đơn chuyển khoản quá hạn"
+  },
+  {
+   "id": "T_lock",
+   "kind": "task",
+   "lane": "Lane_system",
+   "name": "Khoá đơn, chuyển Đã hủy, ghi lý do"
+  },
+  {
+   "id": "T_stock",
+   "kind": "task",
+   "lane": "Lane_system",
+   "name": "Hoàn tồn kho, giảm lượt bán"
+  },
+  {
+   "id": "GW_paid",
+   "kind": "gateway",
+   "lane": "Lane_system",
+   "name": "Đơn đã thanh toán?"
+  },
+  {
+   "id": "T_refunded",
+   "kind": "task",
+   "lane": "Lane_system",
+   "name": "Đổi thanh toán: Đã hoàn tiền"
+  },
+  {
+   "id": "T_refund",
+   "kind": "task",
+   "lane": "Lane_staff",
+   "name": "Hoàn tiền thủ công cho khách"
+  },
+  {
+   "id": "GW_notify",
+   "kind": "gateway",
+   "lane": "Lane_system",
+   "name": "Có báo khách qua email?"
+  },
+  {
+   "id": "T_mail",
+   "kind": "task",
+   "lane": "Lane_system",
+   "name": "Gửi email đơn đã hủy"
+  },
+  {
+   "id": "End_done",
+   "kind": "end",
+   "lane": "Lane_customer",
+   "name": "Đơn đã hủy"
+  }
+ ],
+ "flows": [
+  {
+   "id": "F1",
+   "src": "Start_1",
+   "tgt": "GW_who"
+  },
+  {
+   "id": "F2",
+   "src": "GW_who",
+   "tgt": "T_req",
+   "name": "Khách"
+  },
+  {
+   "id": "F3",
+   "src": "GW_who",
+   "tgt": "T_staff",
+   "name": "Nhân viên"
+  },
+  {
+   "id": "F4",
+   "src": "GW_who",
+   "tgt": "T_expire",
+   "name": "Quá hạn chuyển khoản"
+  },
+  {
+   "id": "F5",
+   "src": "T_req",
+   "tgt": "GW_state"
+  },
+  {
+   "id": "F6",
+   "src": "GW_state",
+   "tgt": "End_deny",
+   "name": "Không"
+  },
+  {
+   "id": "F7",
+   "src": "GW_state",
+   "tgt": "T_lock",
+   "name": "Có"
+  },
+  {
+   "id": "F8",
+   "src": "T_staff",
+   "tgt": "T_lock"
+  },
+  {
+   "id": "F9",
+   "src": "T_expire",
+   "tgt": "T_lock"
+  },
+  {
+   "id": "F10",
+   "src": "T_lock",
+   "tgt": "T_stock"
+  },
+  {
+   "id": "F11",
+   "src": "T_stock",
+   "tgt": "GW_paid"
+  },
+  {
+   "id": "F12",
+   "src": "GW_paid",
+   "tgt": "T_refunded",
+   "name": "Có"
+  },
+  {
+   "id": "F13",
+   "src": "T_refunded",
+   "tgt": "T_refund"
+  },
+  {
+   "id": "F14",
+   "src": "T_refund",
+   "tgt": "GW_notify"
+  },
+  {
+   "id": "F15",
+   "src": "GW_paid",
+   "tgt": "GW_notify",
+   "name": "Chưa"
+  },
+  {
+   "id": "F16",
+   "src": "GW_notify",
+   "tgt": "T_mail",
+   "name": "Có"
+  },
+  {
+   "id": "F17",
+   "src": "GW_notify",
+   "tgt": "End_done",
+   "name": "Không"
+  },
+  {
+   "id": "F18",
+   "src": "T_mail",
+   "tgt": "End_done"
+  }
+ ]
+}

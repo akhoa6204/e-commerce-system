@@ -1,0 +1,16 @@
+{
+ "actors": [
+  "Quản trị viên",
+  "Hệ thống (cron mỗi phút)",
+  "Khách hàng"
+ ],
+ "branches": [
+  "Gửi ngay",
+  "Hẹn giờ",
+  "Còn",
+  "Hết"
+ ],
+ "errors": [
+  "Không nhận email nữa"
+ ]
+}

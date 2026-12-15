@@ -1,0 +1,45 @@
+---
+title: Hủy đơn (khách hủy, nhân viên hủy)
+---
+sequenceDiagram
+  autonumber
+  actor K as Khách hàng
+  actor NV as Nhân viên
+  participant V as orders.views / staff_views
+  participant S as orders.services
+  participant DB as CSDL
+  participant M as Email
+
+  alt Khách tự hủy
+    K->>V: POST /tai-khoan/don-hang/PH-xxx/huy/ (lý do)
+    V->>V: Kiểm tra can_cancel (Chờ xác nhận / Đang xử lý)
+    alt Đã giao vận chuyển
+      V-->>K: "Đơn đã được giao cho đơn vị vận chuyển nên không thể hủy."
+    else Được hủy
+      V->>S: change_status(order, cancelled, only_from=[pending, processing])
+    end
+  else Nhân viên hủy
+    NV->>V: POST thao tác "cancel" (lý do, có báo khách?)
+    V->>S: change_status(order, cancelled, reason)
+  end
+  activate S
+  S->>DB: SELECT Order FOR UPDATE
+  alt Trạng thái đã đổi trong lúc chờ / đơn đã hủy
+    S-->>V: ValueError
+    V-->>K: Báo lỗi trạng thái
+  else Hợp lệ
+    S->>DB: status = cancelled, cancelled_at, cancel_reason, cancelled_by
+    loop Mỗi dòng sản phẩm
+      S->>DB: OptionColor.stock += qty, Product.sold_count -= qty
+    end
+    opt Đơn đã thanh toán
+      S->>DB: payment_status = refunded
+      Note right of NV: Nhân viên hoàn tiền thủ công cho khách
+    end
+    S->>DB: INSERT OrderEvent "Chuyển trạng thái: Đã hủy · Lý do: ..."
+  end
+  deactivate S
+  opt Nhân viên chọn báo khách
+    V--)M: send_order_email(order, cancelled=True)
+  end
+  V-->>K: "Đã hủy đơn PH-xxx"

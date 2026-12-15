@@ -1,0 +1,307 @@
+{
+ "process": {
+  "id": "Process_thu_cu_doi_moi",
+  "title": "Pixel House — Thu cũ đổi mới (định giá, kiểm máy, trừ vào đơn)"
+ },
+ "lanes": [
+  {
+   "id": "Lane_customer",
+   "name": "Khách hàng"
+  },
+  {
+   "id": "Lane_system",
+   "name": "Hệ thống"
+  },
+  {
+   "id": "Lane_staff",
+   "name": "Nhân viên"
+  }
+ ],
+ "nodes": [
+  {
+   "id": "Start_1",
+   "kind": "start",
+   "lane": "Lane_customer",
+   "name": "Khách muốn bán máy cũ"
+  },
+  {
+   "id": "GW_channel",
+   "kind": "gateway",
+   "lane": "Lane_customer",
+   "name": "Kênh?"
+  },
+  {
+   "id": "T_estimate",
+   "kind": "task",
+   "lane": "Lane_customer",
+   "name": "Chọn máy, tình trạng trên web"
+  },
+  {
+   "id": "T_price",
+   "kind": "task",
+   "lane": "Lane_system",
+   "name": "Ước tính giá thu theo bảng giá"
+  },
+  {
+   "id": "T_book",
+   "kind": "task",
+   "lane": "Lane_customer",
+   "name": "Đặt lịch mang máy tới"
+  },
+  {
+   "id": "T_slip_online",
+   "kind": "task",
+   "lane": "Lane_system",
+   "name": "Tạo phiếu Chờ định giá + lịch hẹn"
+  },
+  {
+   "id": "T_bring",
+   "kind": "task",
+   "lane": "Lane_customer",
+   "name": "Mang máy tới cửa hàng"
+  },
+  {
+   "id": "T_open",
+   "kind": "task",
+   "lane": "Lane_staff",
+   "name": "Mở / lập phiếu thu cũ"
+  },
+  {
+   "id": "T_check",
+   "kind": "task",
+   "lane": "Lane_staff",
+   "name": "Kiểm máy theo mẫu kiểm tra"
+  },
+  {
+   "id": "T_eval",
+   "kind": "task",
+   "lane": "Lane_system",
+   "name": "Tính hạng, giá thu, khấu trừ, trợ giá"
+  },
+  {
+   "id": "T_quote",
+   "kind": "task",
+   "lane": "Lane_staff",
+   "name": "Báo giá → phiếu Đã báo giá"
+  },
+  {
+   "id": "GW_agree",
+   "kind": "gateway",
+   "lane": "Lane_staff",
+   "name": "Khách đồng ý giá?"
+  },
+  {
+   "id": "T_decline",
+   "kind": "task",
+   "lane": "Lane_staff",
+   "name": "Ghi Khách không đồng ý"
+  },
+  {
+   "id": "End_decline",
+   "kind": "end",
+   "lane": "Lane_customer",
+   "name": "Trả máy cho khách (dừng)"
+  },
+  {
+   "id": "GW_new",
+   "kind": "gateway",
+   "lane": "Lane_staff",
+   "name": "Đổi lấy máy mới?"
+  },
+  {
+   "id": "T_collect",
+   "kind": "task",
+   "lane": "Lane_staff",
+   "name": "Thu máy, trả tiền cho khách"
+  },
+  {
+   "id": "End_sold",
+   "kind": "end",
+   "lane": "Lane_customer",
+   "name": "Đã bán máy cũ"
+  },
+  {
+   "id": "T_pos",
+   "kind": "task",
+   "lane": "Lane_staff",
+   "name": "Gắn phiếu vào giỏ bán tại quầy"
+  },
+  {
+   "id": "T_credit",
+   "kind": "task",
+   "lane": "Lane_system",
+   "name": "Trừ giá thu (+ trợ giá) vào đơn"
+  },
+  {
+   "id": "T_pay",
+   "kind": "task",
+   "lane": "Lane_customer",
+   "name": "Thanh toán phần còn lại"
+  },
+  {
+   "id": "GW_slip",
+   "kind": "gateway",
+   "lane": "Lane_system",
+   "name": "Phiếu còn hợp lệ?"
+  },
+  {
+   "id": "T_rollback",
+   "kind": "task",
+   "lane": "Lane_system",
+   "name": "Báo lỗi, hoàn tác giao dịch"
+  },
+  {
+   "id": "End_err",
+   "kind": "end",
+   "lane": "Lane_staff",
+   "name": "Phiếu đã dùng cho đơn khác (dừng)"
+  },
+  {
+   "id": "T_order",
+   "kind": "task",
+   "lane": "Lane_system",
+   "name": "Tạo đơn POS, phiếu Đã thu máy"
+  },
+  {
+   "id": "End_done",
+   "kind": "end",
+   "lane": "Lane_customer",
+   "name": "Nhận máy mới và hoá đơn"
+  }
+ ],
+ "flows": [
+  {
+   "id": "F1",
+   "src": "Start_1",
+   "tgt": "GW_channel"
+  },
+  {
+   "id": "F2",
+   "src": "GW_channel",
+   "tgt": "T_estimate",
+   "name": "Online"
+  },
+  {
+   "id": "F3",
+   "src": "GW_channel",
+   "tgt": "T_open",
+   "name": "Tại quầy"
+  },
+  {
+   "id": "F4",
+   "src": "T_estimate",
+   "tgt": "T_price"
+  },
+  {
+   "id": "F5",
+   "src": "T_price",
+   "tgt": "T_book"
+  },
+  {
+   "id": "F6",
+   "src": "T_book",
+   "tgt": "T_slip_online"
+  },
+  {
+   "id": "F7",
+   "src": "T_slip_online",
+   "tgt": "T_bring"
+  },
+  {
+   "id": "F8",
+   "src": "T_bring",
+   "tgt": "T_open"
+  },
+  {
+   "id": "F9",
+   "src": "T_open",
+   "tgt": "T_check"
+  },
+  {
+   "id": "F10",
+   "src": "T_check",
+   "tgt": "T_eval"
+  },
+  {
+   "id": "F11",
+   "src": "T_eval",
+   "tgt": "T_quote"
+  },
+  {
+   "id": "F12",
+   "src": "T_quote",
+   "tgt": "GW_agree"
+  },
+  {
+   "id": "F13",
+   "src": "GW_agree",
+   "tgt": "T_decline",
+   "name": "Không"
+  },
+  {
+   "id": "F14",
+   "src": "T_decline",
+   "tgt": "End_decline"
+  },
+  {
+   "id": "F15",
+   "src": "GW_agree",
+   "tgt": "GW_new",
+   "name": "Có"
+  },
+  {
+   "id": "F16",
+   "src": "GW_new",
+   "tgt": "T_collect",
+   "name": "Chỉ bán máy"
+  },
+  {
+   "id": "F17",
+   "src": "T_collect",
+   "tgt": "End_sold"
+  },
+  {
+   "id": "F18",
+   "src": "GW_new",
+   "tgt": "T_pos",
+   "name": "Đổi máy mới"
+  },
+  {
+   "id": "F19",
+   "src": "T_pos",
+   "tgt": "T_credit"
+  },
+  {
+   "id": "F20",
+   "src": "T_credit",
+   "tgt": "T_pay"
+  },
+  {
+   "id": "F21",
+   "src": "T_pay",
+   "tgt": "GW_slip"
+  },
+  {
+   "id": "F22",
+   "src": "GW_slip",
+   "tgt": "T_rollback",
+   "name": "Không"
+  },
+  {
+   "id": "F23",
+   "src": "T_rollback",
+   "tgt": "End_err"
+  },
+  {
+   "id": "F24",
+   "src": "GW_slip",
+   "tgt": "T_order",
+   "name": "Có"
+  },
+  {
+   "id": "F25",
+   "src": "T_order",
+   "tgt": "End_done"
+  }
+ ]
+}

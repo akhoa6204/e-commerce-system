@@ -1,0 +1,16 @@
+{
+ "actors": [
+  "Khách hàng",
+  "Nhân viên",
+  "Hệ thống"
+ ],
+ "branches": [
+  "Khách",
+  "Nhân viên",
+  "Quá hạn chuyển khoản",
+  "Chưa"
+ ],
+ "errors": [
+  "Không hủy được"
+ ]
+}

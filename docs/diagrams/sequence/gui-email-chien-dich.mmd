@@ -1,0 +1,58 @@
+---
+title: Gửi chiến dịch email marketing, đo lượt mở, click và hủy nhận
+---
+sequenceDiagram
+  autonumber
+  actor QT as Quản trị viên
+  participant SV as marketing.staff_views
+  participant CR as Cron mỗi phút (send_campaigns)
+  participant SD as marketing.sending
+  participant DB as CSDL
+  participant SMTP as Máy chủ email
+  actor K as Khách hàng
+  participant MV as marketing.views
+
+  QT->>SV: Soạn chiến dịch, chọn nhóm khách, gửi bản thử
+  alt Gửi ngay
+    QT->>SV: action = send
+    SV->>SD: start(campaign)
+    SD->>DB: status = sending, chụp danh sách Recipient (queued)
+  else Hẹn giờ
+    QT->>SV: action = schedule (send_at)
+    SV->>DB: status = scheduled
+  end
+  loop Mỗi phút
+    CR->>SD: run_campaigns()
+    SD->>DB: Chiến dịch scheduled đã tới giờ → start()
+    SD->>SD: batch_size = tổng / spread_minutes
+    SD->>DB: Lấy lô Recipient queued
+    loop Mỗi người nhận
+      alt Trong danh sách chặn / tắt nhận tin / bị khoá
+        SD->>DB: status = skipped
+      else
+        SD->>SMTP: Email (pixel mở, link click ký số, List-Unsubscribe)
+        alt Gửi được
+          SD->>DB: status = sent, sent_at
+        else Lỗi SMTP
+          SD->>DB: status = failed, error
+        end
+      end
+    end
+    opt Không còn ai queued
+      SD->>DB: Chiến dịch status = sent, finished_at
+    end
+  end
+  opt Tạm dừng / tiếp tục / huỷ
+    QT->>SV: pause, resume, cancel (huỷ: queued → skipped)
+  end
+  K->>MV: Mở email: GET /email/o/{token}/
+  MV->>DB: opened_at (lần đầu)
+  MV-->>K: Ảnh pixel 1×1
+  K->>MV: Bấm link: GET /email/c/{token}/?u=...
+  MV->>DB: clicked_at, opened_at
+  MV-->>K: Redirect + utm_source=email, utm_campaign
+  opt Hủy nhận tin
+    K->>MV: POST /email/huy-nhan/{token}/ (hoặc One-Click)
+    MV->>DB: marketing_opt_in = false, INSERT Suppression, unsubscribed_at
+    MV-->>K: Đã hủy nhận
+  end

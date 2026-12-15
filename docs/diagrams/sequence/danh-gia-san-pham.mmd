@@ -1,0 +1,46 @@
+---
+title: Mời đánh giá và đánh giá sản phẩm sau khi nhận hàng
+---
+sequenceDiagram
+  autonumber
+  participant CR as Cron (send_campaigns)
+  participant MK as marketing.sending
+  participant M as Email
+  actor K as Khách hàng
+  participant R as reviews.views
+  participant RS as reviews.services
+  participant DB as CSDL
+  actor NV as Nhân viên
+
+  CR->>MK: review_invites()
+  MK->>DB: Đơn Đã giao 3–30 ngày, chưa mời
+  loop Mỗi đơn
+    alt Đơn đã có đánh giá
+      MK->>DB: review_invited_at = now (bỏ qua)
+    else Chưa đánh giá
+      MK--)M: "Bạn thấy đơn PH-xxx thế nào?"
+      MK->>DB: review_invited_at = now
+    end
+  end
+  K->>R: GET /tai-khoan/danh-gia/don/PH-xxx/
+  R->>RS: is_reviewable(order)
+  alt Quá 30 ngày từ khi giao hoặc đã đánh giá
+    R-->>K: "Đơn này đã được đánh giá hoặc đã hết hạn đánh giá."
+  else Còn hạn
+    R-->>K: Form chấm sao các sản phẩm chưa đánh giá
+    K->>R: POST số sao, nội dung, tối đa 5 ảnh / sản phẩm
+    R->>RS: parse_order_reviews()
+    alt Lỗi ảnh hoặc chưa chấm sao nào
+      R-->>K: Hiện lỗi trên form
+    else Hợp lệ
+      R->>RS: save_order_reviews()
+      RS->>DB: INSERT Review (1-1 với OrderItem), ReviewImage
+      RS->>DB: order.has_review = true
+      RS->>DB: Product.refresh_rating() (điểm TB, số đánh giá hiển thị)
+      R-->>K: "Cảm ơn bạn đã đánh giá N sản phẩm!"
+    end
+  end
+  opt Trong 7 ngày
+    K->>R: Sửa đánh giá (sao, nội dung, ảnh)
+  end
+  NV->>DB: Trả lời đánh giá (reply, replied_by) hoặc ẩn / hiện

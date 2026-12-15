@@ -1,0 +1,17 @@
+{
+ "actors": [
+  "Khách hàng",
+  "Hệ thống",
+  "Nhân viên"
+ ],
+ "branches": [
+  "Online",
+  "Tại quầy",
+  "Chỉ bán máy",
+  "Đổi máy mới"
+ ],
+ "errors": [
+  "Trả máy cho khách",
+  "Phiếu đã dùng cho đơn khác"
+ ]
+}

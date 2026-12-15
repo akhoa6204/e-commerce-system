@@ -1,0 +1,52 @@
+---
+title: Áp mã giảm giá ở giỏ hàng và ghi lượt dùng khi đặt hàng
+---
+sequenceDiagram
+  autonumber
+  actor K as Khách hàng
+  participant C as cart.views
+  participant SS as Session
+  participant Q as orders.pricing.quote
+  participant P as promotions.services
+  participant O as orders.services
+  participant DB as CSDL
+
+  K->>C: POST mã giảm giá
+  C->>SS: session["coupon"] = mã
+  C->>Q: quote(lines, user, coupon_code)
+  Q->>Q: subtotal = Σ giá × số lượng
+  Q->>P: apply_promotions(q, user, coupon_code)
+  P->>DB: Ưu đãi tự động đang chạy (auto, combo)
+  P->>P: Chọn bộ cộng dồn hoặc 1 ưu đãi lớn nhất
+  P->>DB: Tìm mã coupon đang chạy
+  alt Không có mã
+    P-->>Q: coupon_error "Mã giảm giá không tồn tại hoặc đã hết hạn."
+  else Có mã
+    P->>P: evaluate(): đúng đối tượng, có sản phẩm áp dụng,<br/>còn lượt của khách, đủ giá trị tối thiểu
+    alt Không đạt
+      P-->>Q: coupon_error (lý do cụ thể)
+    else Đạt
+      P->>P: Số tiền giảm (% làm tròn nghìn, trần max_discount)
+      P-->>Q: adjustment "Mã ..." (âm)
+    end
+  end
+  Q->>Q: Phí ship theo ngưỡng miễn phí
+  Q-->>C: Quote (tạm tính, giảm, ship, tổng)
+  alt Có coupon_error
+    C->>SS: Xoá mã khỏi session
+    C-->>K: Thông báo lỗi
+  else Hợp lệ
+    C-->>K: Giỏ hàng hiển thị dòng giảm giá
+  end
+
+  Note over K,DB: Khi bấm Đặt hàng
+  K->>O: place_order(...) trong transaction
+  O->>P: record_usage(order)
+  P->>DB: SELECT Promotion FOR UPDATE
+  alt Khách đã hết lượt hoặc mã vừa hết lượt
+    P-->>O: PromotionUnavailable
+    O-->>K: "Vui lòng tải lại giỏ hàng" (rollback, không tạo đơn)
+  else Còn lượt
+    P->>DB: used_count += 1, INSERT PromotionUsage
+    O-->>K: Đặt hàng thành công
+  end

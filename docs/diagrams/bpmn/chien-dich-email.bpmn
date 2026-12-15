@@ -1,0 +1,87 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI" id="Def_1" targetNamespace="http://bpmn.io/schema/bpmn">
+  <bpmn:collaboration id="Collaboration_1">
+    <bpmn:participant id="Participant_1" name="Pixel House — Gửi chiến dịch email marketing" processRef="Process_chien_dich_email"/>
+  </bpmn:collaboration>
+  <bpmn:process id="Process_chien_dich_email" isExecutable="false">
+    <bpmn:laneSet id="LaneSet_1">
+      <bpmn:lane id="Lane_admin" name="Quản trị viên"><bpmn:flowNodeRef>Start_1</bpmn:flowNodeRef><bpmn:flowNodeRef>T_compose</bpmn:flowNodeRef><bpmn:flowNodeRef>T_test</bpmn:flowNodeRef><bpmn:flowNodeRef>GW_when</bpmn:flowNodeRef><bpmn:flowNodeRef>T_now</bpmn:flowNodeRef><bpmn:flowNodeRef>End_done</bpmn:flowNodeRef></bpmn:lane>
+      <bpmn:lane id="Lane_system" name="Hệ thống (cron mỗi phút)"><bpmn:flowNodeRef>T_schedule</bpmn:flowNodeRef><bpmn:flowNodeRef>T_start</bpmn:flowNodeRef><bpmn:flowNodeRef>T_batch</bpmn:flowNodeRef><bpmn:flowNodeRef>GW_more</bpmn:flowNodeRef><bpmn:flowNodeRef>T_sent</bpmn:flowNodeRef><bpmn:flowNodeRef>T_track</bpmn:flowNodeRef><bpmn:flowNodeRef>T_unsub</bpmn:flowNodeRef></bpmn:lane>
+      <bpmn:lane id="Lane_customer" name="Khách hàng"><bpmn:flowNodeRef>T_open</bpmn:flowNodeRef><bpmn:flowNodeRef>GW_unsub</bpmn:flowNodeRef><bpmn:flowNodeRef>End_unsub</bpmn:flowNodeRef></bpmn:lane>
+    </bpmn:laneSet>
+    <bpmn:startEvent id="Start_1" name="Tạo chiến dịch"><bpmn:outgoing>F1</bpmn:outgoing></bpmn:startEvent>
+    <bpmn:task id="T_compose" name="Soạn nội dung, chọn nhóm khách"><bpmn:incoming>F1</bpmn:incoming><bpmn:outgoing>F2</bpmn:outgoing></bpmn:task>
+    <bpmn:task id="T_test" name="Gửi bản thử"><bpmn:incoming>F2</bpmn:incoming><bpmn:outgoing>F3</bpmn:outgoing></bpmn:task>
+    <bpmn:exclusiveGateway id="GW_when" name="Gửi ngay hay hẹn giờ?"><bpmn:incoming>F3</bpmn:incoming><bpmn:outgoing>F4</bpmn:outgoing><bpmn:outgoing>F5</bpmn:outgoing></bpmn:exclusiveGateway>
+    <bpmn:task id="T_now" name="Bấm Gửi ngay"><bpmn:incoming>F4</bpmn:incoming><bpmn:outgoing>F99</bpmn:outgoing></bpmn:task>
+    <bpmn:task id="T_schedule" name="Lưu lịch Hẹn giờ, chờ tới giờ gửi"><bpmn:incoming>F5</bpmn:incoming><bpmn:outgoing>F6</bpmn:outgoing></bpmn:task>
+    <bpmn:task id="T_start" name="Bắt đầu gửi, chụp danh sách người nhận"><bpmn:incoming>F6</bpmn:incoming><bpmn:incoming>F99</bpmn:incoming><bpmn:outgoing>F8</bpmn:outgoing></bpmn:task>
+    <bpmn:task id="T_batch" name="Gửi một lô, bỏ qua email bị chặn / tắt nhận tin"><bpmn:incoming>F8</bpmn:incoming><bpmn:incoming>F10</bpmn:incoming><bpmn:outgoing>F9</bpmn:outgoing></bpmn:task>
+    <bpmn:exclusiveGateway id="GW_more" name="Còn người chờ gửi?"><bpmn:incoming>F9</bpmn:incoming><bpmn:outgoing>F10</bpmn:outgoing><bpmn:outgoing>F11</bpmn:outgoing></bpmn:exclusiveGateway>
+    <bpmn:task id="T_sent" name="Chiến dịch: Đã gửi"><bpmn:incoming>F11</bpmn:incoming><bpmn:outgoing>F12</bpmn:outgoing></bpmn:task>
+    <bpmn:task id="T_open" name="Mở email, bấm link"><bpmn:incoming>F12</bpmn:incoming><bpmn:outgoing>F13</bpmn:outgoing></bpmn:task>
+    <bpmn:task id="T_track" name="Ghi lượt mở, click, gắn UTM đo doanh thu"><bpmn:incoming>F13</bpmn:incoming><bpmn:outgoing>F14</bpmn:outgoing></bpmn:task>
+    <bpmn:exclusiveGateway id="GW_unsub" name="Khách hủy nhận tin?"><bpmn:incoming>F14</bpmn:incoming><bpmn:outgoing>F15</bpmn:outgoing><bpmn:outgoing>F17</bpmn:outgoing></bpmn:exclusiveGateway>
+    <bpmn:task id="T_unsub" name="Tắt nhận tin, thêm vào danh sách chặn"><bpmn:incoming>F15</bpmn:incoming><bpmn:outgoing>F16</bpmn:outgoing></bpmn:task>
+    <bpmn:endEvent id="End_unsub" name="Không nhận email nữa"><bpmn:incoming>F16</bpmn:incoming></bpmn:endEvent>
+    <bpmn:endEvent id="End_done" name="Xem báo cáo chiến dịch"><bpmn:incoming>F17</bpmn:incoming></bpmn:endEvent>
+    <bpmn:sequenceFlow id="F1" name="" sourceRef="Start_1" targetRef="T_compose"/>
+    <bpmn:sequenceFlow id="F2" name="" sourceRef="T_compose" targetRef="T_test"/>
+    <bpmn:sequenceFlow id="F3" name="" sourceRef="T_test" targetRef="GW_when"/>
+    <bpmn:sequenceFlow id="F4" name="Gửi ngay" sourceRef="GW_when" targetRef="T_now"/>
+    <bpmn:sequenceFlow id="F5" name="Hẹn giờ" sourceRef="GW_when" targetRef="T_schedule"/>
+    <bpmn:sequenceFlow id="F6" name="" sourceRef="T_schedule" targetRef="T_start"/>
+    <bpmn:sequenceFlow id="F8" name="" sourceRef="T_start" targetRef="T_batch"/>
+    <bpmn:sequenceFlow id="F9" name="" sourceRef="T_batch" targetRef="GW_more"/>
+    <bpmn:sequenceFlow id="F10" name="Còn" sourceRef="GW_more" targetRef="T_batch"/>
+    <bpmn:sequenceFlow id="F11" name="Hết" sourceRef="GW_more" targetRef="T_sent"/>
+    <bpmn:sequenceFlow id="F12" name="" sourceRef="T_sent" targetRef="T_open"/>
+    <bpmn:sequenceFlow id="F13" name="" sourceRef="T_open" targetRef="T_track"/>
+    <bpmn:sequenceFlow id="F14" name="" sourceRef="T_track" targetRef="GW_unsub"/>
+    <bpmn:sequenceFlow id="F15" name="Có" sourceRef="GW_unsub" targetRef="T_unsub"/>
+    <bpmn:sequenceFlow id="F16" name="" sourceRef="T_unsub" targetRef="End_unsub"/>
+    <bpmn:sequenceFlow id="F17" name="Không" sourceRef="GW_unsub" targetRef="End_done"/>
+    <bpmn:sequenceFlow id="F99" name="" sourceRef="T_now" targetRef="T_start"/>
+  </bpmn:process>
+  <bpmndi:BPMNDiagram id="Diagram_1">
+    <bpmndi:BPMNPlane id="Plane_1" bpmnElement="Collaboration_1">
+      <bpmndi:BPMNShape bpmnElement="Participant_1" isHorizontal="false"><dc:Bounds x="0" y="0" width="750" height="1760"/></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape bpmnElement="Lane_admin" isHorizontal="false"><dc:Bounds x="0" y="30" width="250" height="1730"/></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape bpmnElement="Lane_system" isHorizontal="false"><dc:Bounds x="250" y="30" width="250" height="1730"/></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape bpmnElement="Lane_customer" isHorizontal="false"><dc:Bounds x="500" y="30" width="250" height="1730"/></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape bpmnElement="Start_1"><dc:Bounds x="107" y="92" width="36" height="36"/></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape bpmnElement="T_compose"><dc:Bounds x="60" y="195" width="130" height="70"/></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape bpmnElement="T_test"><dc:Bounds x="60" y="315" width="130" height="70"/></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape bpmnElement="GW_when"><dc:Bounds x="100" y="445" width="50" height="50"/></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape bpmnElement="T_now"><dc:Bounds x="60" y="555" width="130" height="70"/></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape bpmnElement="T_schedule"><dc:Bounds x="310" y="555" width="130" height="70"/></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape bpmnElement="T_start"><dc:Bounds x="310" y="675" width="130" height="70"/></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape bpmnElement="T_batch"><dc:Bounds x="310" y="795" width="130" height="70"/></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape bpmnElement="GW_more"><dc:Bounds x="350" y="925" width="50" height="50"/></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape bpmnElement="T_sent"><dc:Bounds x="310" y="1035" width="130" height="70"/></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape bpmnElement="T_open"><dc:Bounds x="560" y="1155" width="130" height="70"/></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape bpmnElement="T_track"><dc:Bounds x="310" y="1275" width="130" height="70"/></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape bpmnElement="GW_unsub"><dc:Bounds x="600" y="1405" width="50" height="50"/></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape bpmnElement="T_unsub"><dc:Bounds x="310" y="1515" width="130" height="70"/></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape bpmnElement="End_unsub"><dc:Bounds x="607" y="1652" width="36" height="36"/></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape bpmnElement="End_done"><dc:Bounds x="107" y="1532" width="36" height="36"/></bpmndi:BPMNShape>
+      <bpmndi:BPMNEdge bpmnElement="F1"><di:waypoint x="125" y="128"/><di:waypoint x="125" y="195"/></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge bpmnElement="F2"><di:waypoint x="125" y="265"/><di:waypoint x="125" y="315"/></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge bpmnElement="F3"><di:waypoint x="125" y="385"/><di:waypoint x="125" y="445"/></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge bpmnElement="F4"><di:waypoint x="125" y="495"/><di:waypoint x="125" y="555"/><bpmndi:BPMNLabel><dc:Bounds x="133" y="518" width="50" height="14"/></bpmndi:BPMNLabel></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge bpmnElement="F5"><di:waypoint x="150" y="470"/><di:waypoint x="170" y="470"/><di:waypoint x="170" y="535"/><di:waypoint x="375" y="535"/><di:waypoint x="375" y="555"/><bpmndi:BPMNLabel><dc:Bounds x="178" y="463" width="43" height="14"/></bpmndi:BPMNLabel></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge bpmnElement="F6"><di:waypoint x="375" y="625"/><di:waypoint x="375" y="650"/><di:waypoint x="367" y="650"/><di:waypoint x="367" y="675"/></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge bpmnElement="F8"><di:waypoint x="375" y="745"/><di:waypoint x="375" y="770"/><di:waypoint x="367" y="770"/><di:waypoint x="367" y="795"/></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge bpmnElement="F9"><di:waypoint x="375" y="865"/><di:waypoint x="375" y="925"/></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge bpmnElement="F10"><di:waypoint x="400" y="950"/><di:waypoint x="434" y="950"/><di:waypoint x="434" y="771"/><di:waypoint x="383" y="771"/><di:waypoint x="383" y="795"/><bpmndi:BPMNLabel><dc:Bounds x="417" y="764" width="24" height="14"/></bpmndi:BPMNLabel></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge bpmnElement="F11"><di:waypoint x="375" y="975"/><di:waypoint x="375" y="1035"/><bpmndi:BPMNLabel><dc:Bounds x="383" y="998" width="24" height="14"/></bpmndi:BPMNLabel></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge bpmnElement="F12"><di:waypoint x="375" y="1105"/><di:waypoint x="375" y="1130"/><di:waypoint x="625" y="1130"/><di:waypoint x="625" y="1155"/></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge bpmnElement="F13"><di:waypoint x="625" y="1225"/><di:waypoint x="625" y="1250"/><di:waypoint x="375" y="1250"/><di:waypoint x="375" y="1275"/></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge bpmnElement="F14"><di:waypoint x="375" y="1345"/><di:waypoint x="375" y="1375"/><di:waypoint x="625" y="1375"/><di:waypoint x="625" y="1405"/></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge bpmnElement="F15"><di:waypoint x="625" y="1455"/><di:waypoint x="625" y="1485"/><di:waypoint x="375" y="1485"/><di:waypoint x="375" y="1515"/><bpmndi:BPMNLabel><dc:Bounds x="633" y="1478" width="24" height="14"/></bpmndi:BPMNLabel></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge bpmnElement="F16"><di:waypoint x="375" y="1585"/><di:waypoint x="375" y="1619"/><di:waypoint x="625" y="1619"/><di:waypoint x="625" y="1652"/></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge bpmnElement="F17"><di:waypoint x="600" y="1430"/><di:waypoint x="580" y="1430"/><di:waypoint x="580" y="1512"/><di:waypoint x="125" y="1512"/><di:waypoint x="125" y="1532"/><bpmndi:BPMNLabel><dc:Bounds x="541" y="1423" width="31" height="14"/></bpmndi:BPMNLabel></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge bpmnElement="F99"><di:waypoint x="125" y="625"/><di:waypoint x="125" y="650"/><di:waypoint x="383" y="650"/><di:waypoint x="383" y="675"/></bpmndi:BPMNEdge>
+    </bpmndi:BPMNPlane>
+  </bpmndi:BPMNDiagram>
+</bpmn:definitions>
