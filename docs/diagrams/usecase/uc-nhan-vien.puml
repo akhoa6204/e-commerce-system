@@ -1,10 +1,10 @@
 @startuml uc-nhan-vien
-!pragma layout smetana
 ' Use case phân rã: Nhân viên cửa hàng
 left to right direction
 skinparam packageStyle rectangle
 skinparam actorStyle awesome
 skinparam shadowing false
+skinparam linetype polyline
 skinparam defaultFontName "DejaVu Sans"
 skinparam usecase {
   BackgroundColor #F7F7F5

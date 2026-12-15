@@ -1,10 +1,10 @@
 @startuml pixelhouse-usecase
-!pragma layout smetana
 ' Sơ đồ use case tổng quan Pixel House (cửa hàng + quầy + trang quản trị).
 left to right direction
 skinparam packageStyle rectangle
 skinparam actorStyle awesome
 skinparam shadowing false
+skinparam linetype polyline
 skinparam defaultFontName "DejaVu Sans"
 skinparam usecase {
   BackgroundColor #F7F7F5

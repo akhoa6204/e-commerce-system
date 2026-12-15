@@ -1,10 +1,10 @@
 @startuml uc-khach-hang
-!pragma layout smetana
 ' Use case phân rã: Khách vãng lai và Khách hàng
 left to right direction
 skinparam packageStyle rectangle
 skinparam actorStyle awesome
 skinparam shadowing false
+skinparam linetype polyline
 skinparam defaultFontName "DejaVu Sans"
 skinparam usecase {
   BackgroundColor #F7F7F5
