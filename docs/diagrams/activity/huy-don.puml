@@ -1,0 +1,48 @@
+@startuml huy-don
+!theme plain
+skinparam defaultFontName "DejaVu Sans"
+title Hủy đơn — khách hủy hoặc nhân viên hủy
+
+|Khách hàng|
+start
+if (Ai hủy?) then (Khách)
+  :Mở chi tiết đơn, chọn lý do, bấm "Hủy đơn";
+  |Hệ thống|
+  if (Đơn đang Chờ xác nhận / Đang xử lý?) then (Không)
+    :Báo "Đơn đã được giao cho đơn vị
+    vận chuyển nên không thể hủy";
+    |Khách hàng|
+    stop
+  else (Có)
+  endif
+else (Nhân viên)
+  |Nhân viên|
+  :Mở đơn trên trang quản trị;
+  :Chọn lý do (hoặc nhập lý do khác),
+  chọn có báo khách qua email;
+endif
+|Hệ thống|
+:Khoá đơn, kiểm tra lại trạng thái;
+if (Đơn đã hủy hoặc trạng thái vừa đổi?) then (Có)
+  :Báo lỗi trạng thái;
+  stop
+else (Không)
+endif
+:Chuyển "Đã hủy", lưu lý do, người hủy, thời điểm;
+:Hoàn tồn kho, giảm lượt bán từng sản phẩm;
+if (Đơn đã thanh toán?) then (Có)
+  :Đổi thanh toán thành "Đã hoàn tiền";
+  |Nhân viên|
+  :Hoàn tiền thủ công cho khách;
+  |Hệ thống|
+else (Chưa)
+endif
+:Ghi nhật ký đơn;
+if (Nhân viên chọn báo khách?) then (Có)
+  :Gửi email "Đơn đã hủy";
+else (Không)
+endif
+|Khách hàng|
+:Thấy đơn ở trạng thái "Đã hủy";
+stop
+@enduml

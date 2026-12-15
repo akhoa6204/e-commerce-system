@@ -1,0 +1,40 @@
+---
+title: Thêm vào giỏ hàng, mua ngay và gộp giỏ khi đăng nhập
+---
+sequenceDiagram
+  autonumber
+  actor K as Khách
+  participant V as cart.views
+  participant CSV as cart.services
+  participant SS as Session
+  participant DB as CSDL
+  participant AV as accounts (đăng nhập)
+
+  K->>V: POST /gio-hang/them/ (variant, qty, buy_now?)
+  V->>DB: Lấy OptionColor đang bán
+  alt Hết hàng, không cho đặt trước
+    V-->>K: "Sản phẩm đã tạm hết hàng."
+  else Còn hàng / đặt trước
+    V->>CSV: add(request, variant, qty)
+    alt Đã đăng nhập
+      CSV->>DB: Lấy / tạo Cart theo user
+    else Khách vãng lai
+      CSV->>SS: Lấy / tạo session_key
+      CSV->>DB: Lấy / tạo Cart theo session_key
+    end
+    CSV->>DB: get_or_create CartItem
+    CSV->>CSV: qty = min(hiện có + qty, tồn kho, 10)
+    CSV->>DB: Lưu số lượng, selected = true
+    alt Mua ngay
+      V->>DB: Bỏ chọn các món khác
+      V-->>K: 302 → /dat-hang/
+      opt Chưa đăng nhập
+        K->>AV: Đăng nhập
+        AV->>CSV: merge_session_cart(session_key, user)
+        CSV->>DB: Gộp từng món (cộng số lượng, tối đa 10), xoá giỏ phiên
+        AV-->>K: Quay lại trang đặt hàng
+      end
+    else Thêm vào giỏ
+      V-->>K: "Đã thêm ... vào giỏ hàng."
+    end
+  end

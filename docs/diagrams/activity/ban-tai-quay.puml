@@ -1,0 +1,45 @@
+@startuml ban-tai-quay
+!theme plain
+skinparam defaultFontName "DejaVu Sans"
+title Bán tại quầy (POS)
+
+|Nhân viên|
+start
+repeat
+  :Tìm sản phẩm, thêm vào giỏ quầy;
+repeat while (Thêm sản phẩm khác?) is (Có) not (Đủ)
+:Tra cứu khách theo SĐT / email
+(hoặc để "Khách lẻ");
+if (Khách có mã giảm giá?) then (Có)
+  :Nhập mã;
+else (Không)
+endif
+if (Khách có phiếu thu cũ đã báo giá?) then (Có)
+  :Gắn phiếu vào giỏ quầy;
+else (Không)
+endif
+|Hệ thống|
+:Tính tổng: khuyến mãi, mã giảm giá,
+trừ giá thu cũ (+ trợ giá nếu mua đúng máy);
+|Nhân viên|
+:Chọn tiền mặt / thẻ / chuyển khoản,
+hoá đơn công ty nếu cần, bấm thanh toán;
+|Hệ thống|
+:Khoá tồn kho, tạo đơn kênh quầy;
+if (Đủ hàng, còn lượt khuyến mãi, phiếu còn hợp lệ?) then (Không)
+  :Hoàn tác, báo lỗi;
+  |Nhân viên|
+  stop
+else (Có)
+endif
+:Đánh dấu đã thanh toán, đã giao;
+:Phiếu thu cũ → "Đã thu máy" (nếu có);
+:Ghi tiền khách đưa, tiền thừa (tiền mặt);
+:Xoá giỏ quầy;
+|Nhân viên|
+if (In hoá đơn?) then (Có)
+  :In hoá đơn cho khách;
+else (Không)
+endif
+stop
+@enduml

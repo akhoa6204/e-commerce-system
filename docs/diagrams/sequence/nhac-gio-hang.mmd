@@ -1,0 +1,24 @@
+---
+title: Nhắc giỏ hàng bị bỏ quên
+---
+sequenceDiagram
+  autonumber
+  participant CR as Cron (send_campaigns)
+  participant SD as marketing.sending
+  participant DB as CSDL
+  participant M as Email
+  actor K as Khách hàng
+  participant C as Trang giỏ hàng
+
+  CR->>SD: cart_reminders()
+  SD->>DB: Giỏ của tài khoản đang hoạt động, đồng ý nhận tin,<br/>chưa nhắc, không đổi trong 24 giờ – 7 ngày, còn món,<br/>email không nằm trong danh sách chặn (tối đa 100)
+  loop Mỗi giỏ
+    SD->>SD: Lọc các món còn bán
+    alt Còn món còn bán
+      SD--)M: "Giỏ hàng của bạn vẫn đang chờ" (3 món đầu + số món còn lại)
+    end
+    SD->>DB: reminded_at = now (mỗi giỏ chỉ nhắc một lần)
+  end
+  M-->>K: Email nhắc giỏ
+  K->>C: Bấm "Xem giỏ hàng"
+  C-->>K: Giỏ hàng còn nguyên các món

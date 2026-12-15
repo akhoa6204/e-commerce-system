@@ -1,0 +1,40 @@
+@startuml ap-ma-giam-gia
+!theme plain
+skinparam defaultFontName "DejaVu Sans"
+title Áp mã giảm giá
+
+|Khách hàng|
+start
+:Nhập mã hoặc chọn mã đã lưu ở giỏ hàng;
+|Hệ thống|
+:Lưu mã vào phiên;
+:Tính tạm tính các món được chọn;
+:Áp ưu đãi tự động
+(cộng dồn, hoặc chọn ưu đãi lớn nhất);
+if (Mã đang chạy?) then (Không)
+  :Báo "Mã giảm giá không tồn tại
+  hoặc đã hết hạn";
+else (Có)
+  if (Đúng đối tượng khách?) then (Không)
+    :Báo "Mã không áp dụng cho tài khoản của bạn";
+  elseif (Giỏ có sản phẩm áp dụng?) then (Không)
+    :Báo "Giỏ hàng chưa có sản phẩm áp dụng mã này";
+  elseif (Còn lượt của khách?) then (Không)
+    :Báo đăng nhập / đã dùng hết lượt;
+  elseif (Đủ giá trị tối thiểu?) then (Không)
+    :Báo "Cần mua thêm ... để dùng mã";
+  else (Đạt)
+    :Tính tiền giảm (% làm tròn nghìn,
+    không quá mức giảm tối đa);
+    :Thêm dòng "Mã ..." vào báo giá;
+    |Khách hàng|
+    :Thấy tổng tiền đã giảm;
+    stop
+  endif
+endif
+|Hệ thống|
+:Gỡ mã khỏi phiên;
+|Khách hàng|
+:Đọc thông báo lỗi;
+stop
+@enduml

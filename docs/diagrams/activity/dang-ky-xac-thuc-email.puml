@@ -1,0 +1,37 @@
+@startuml dang-ky-xac-thuc-email
+!theme plain
+skinparam defaultFontName "DejaVu Sans"
+title Đăng ký và xác thực email
+
+|Khách hàng|
+start
+:Nhập họ tên, SĐT, email, mật khẩu,
+đồng ý điều khoản, chọn nhận tin khuyến mãi;
+|Hệ thống|
+if (Dữ liệu hợp lệ và email chưa dùng?) then (Không)
+  :Báo lỗi trên form
+  (VD "Email đã được sử dụng");
+  |Khách hàng|
+  stop
+else (Có)
+endif
+:Tạo tài khoản;
+:Đăng nhập ngay;
+:Gộp giỏ hàng của phiên vào tài khoản;
+:Gửi email chào mừng có liên kết xác thực
+(và mã chào mừng nếu đang có);
+|Khách hàng|
+:Mở email, bấm liên kết xác thực;
+|Hệ thống|
+if (Liên kết đúng và còn hạn 24 giờ?) then (Có)
+  :Đánh dấu email đã xác thực;
+else (Không)
+  :Báo liên kết không hợp lệ hoặc đã hết hạn;
+  |Khách hàng|
+  :Bấm "Gửi lại email xác nhận" trong hồ sơ;
+  |Hệ thống|
+  :Gửi lại email xác thực;
+endif
+|Khách hàng|
+stop
+@enduml

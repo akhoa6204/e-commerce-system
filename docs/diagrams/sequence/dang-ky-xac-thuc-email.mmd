@@ -1,0 +1,45 @@
+---
+title: Đăng ký tài khoản và xác thực email
+---
+sequenceDiagram
+  autonumber
+  actor K as Khách
+  participant V as accounts.views
+  participant F as RegisterForm
+  participant A as accounts.services
+  participant CS as cart.signals
+  participant DB as CSDL
+  participant M as Email
+
+  K->>V: POST /tai-khoan/dang-ky/ (họ tên, SĐT, email, mật khẩu, đồng ý điều khoản)
+  V->>F: is_valid()
+  F->>DB: Email đã tồn tại?
+  alt Lỗi dữ liệu / email đã dùng
+    F-->>V: errors
+    V-->>K: Hiện lại form kèm lỗi
+  else Hợp lệ
+    V->>DB: INSERT User (email_verified = false)
+    V->>V: login(user)
+    V->>CS: tín hiệu user_logged_in
+    CS->>DB: merge_session_cart(): gộp giỏ phiên vào giỏ tài khoản
+    V->>A: send_welcome_email(user)
+    A->>A: make_verify_token() (ký số, kèm uid + email)
+    A--)M: Email chào mừng + liên kết xác thực (+ mã chào mừng nếu có)
+    V-->>K: "Tạo tài khoản thành công. Kiểm tra email để xác nhận tài khoản."
+  end
+
+  K->>V: GET /tai-khoan/xac-nhan-email/{token}/
+  V->>A: read_verify_token(token, max_age = 24 giờ)
+  alt Token sai / hết hạn / email đã đổi
+    A-->>V: None
+    V-->>K: "Liên kết xác nhận không hợp lệ hoặc đã hết hạn."
+    opt Gửi lại
+      K->>V: POST /tai-khoan/gui-lai-xac-nhan/
+      V->>A: send_welcome_email(user)
+      A--)M: Email xác thực mới
+    end
+  else Hợp lệ
+    A-->>V: user
+    V->>DB: email_verified = true
+    V-->>K: "Đã xác nhận email. Cảm ơn bạn!"
+  end

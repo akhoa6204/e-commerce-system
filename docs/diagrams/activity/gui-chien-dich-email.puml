@@ -1,0 +1,46 @@
+@startuml gui-chien-dich-email
+!theme plain
+skinparam defaultFontName "DejaVu Sans"
+title Gửi chiến dịch email marketing
+
+|Quản trị viên|
+start
+:Tạo chiến dịch: tiêu đề, nội dung khối,
+(có thể dựng từ chương trình khuyến mãi);
+:Chọn nhóm khách nhận;
+:Gửi bản thử tới email nội bộ;
+if (Gửi ngay hay hẹn giờ?) then (Gửi ngay)
+else (Hẹn giờ)
+  |Hệ thống|
+  :Lưu lịch "Hẹn giờ";
+  :Cron mỗi phút: chờ tới giờ hẹn;
+endif
+|Hệ thống|
+if (Có tiêu đề, nội dung, nhóm nhận có người?) then (Không)
+  :Báo lỗi, giữ bản nháp;
+  |Quản trị viên|
+  stop
+else (Có)
+endif
+:Chuyển "Đang gửi", chụp danh sách người nhận;
+repeat
+  :Cron mỗi phút: lấy một lô người chờ gửi
+  (chia đều theo thời gian rải);
+  :Bỏ qua email bị chặn, đã tắt nhận tin, bị khoá;
+  :Gửi email (pixel đo mở, link đo click, link hủy nhận);
+repeat while (Còn người chờ gửi?) is (Còn) not (Hết)
+:Chiến dịch "Đã gửi";
+|Khách hàng|
+:Mở email, bấm link;
+|Hệ thống|
+:Ghi lượt mở, click, gắn UTM để đo doanh thu;
+|Khách hàng|
+if (Hủy nhận tin?) then (Có)
+  |Hệ thống|
+  :Tắt nhận tin, thêm vào danh sách chặn;
+else (Không)
+endif
+|Quản trị viên|
+:Xem báo cáo chiến dịch;
+stop
+@enduml

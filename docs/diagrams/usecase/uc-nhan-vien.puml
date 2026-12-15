@@ -1,0 +1,71 @@
+@startuml uc-nhan-vien
+!pragma layout smetana
+' Use case phân rã: Nhân viên cửa hàng
+left to right direction
+skinparam packageStyle rectangle
+skinparam actorStyle awesome
+skinparam shadowing false
+skinparam defaultFontName "DejaVu Sans"
+skinparam usecase {
+  BackgroundColor #F7F7F5
+  BorderColor #555555
+}
+
+actor "Nhân viên" as Staff
+
+rectangle "Pixel House — trang quản trị (Nhân viên)" {
+  package "Bán tại quầy" {
+    usecase "UC10 Bán tại quầy (POS)" as UC10
+    usecase "Tìm sản phẩm, thêm vào giỏ quầy" as UCpossearch
+    usecase "Tra cứu khách theo SĐT / email" as UCposcust
+    usecase "Áp mã giảm giá tại quầy" as UCposcoupon
+    usecase "Trừ tiền phiếu thu cũ" as UCpostrade
+    usecase "In hoá đơn" as UCprint
+  }
+  package "Đơn hàng" {
+    usecase "Xem, lọc, tìm đơn" as UClist
+    usecase "UC11 Xử lý đơn\n(xác nhận → giao → đã giao)" as UC11
+    usecase "Nhập hãng vận chuyển, mã vận đơn" as UCship
+    usecase "Hủy đơn (chọn lý do, báo khách)" as UCcancel
+    usecase "Xác nhận đã nhận tiền" as UCpaid
+    usecase "Xuất hoá đơn VAT" as UCvat
+    usecase "Ghi chú nội bộ" as UCnote
+    usecase "Thao tác hàng loạt, xuất file, in phiếu" as UCbulk
+  }
+  package "Thu cũ đổi mới" {
+    usecase "UC12 Lập phiếu thu cũ" as UC12
+    usecase "Kiểm máy theo mẫu kiểm tra" as UCcheck
+    usecase "Báo giá, thu máy" as UCquote
+    usecase "In phiếu thu cũ" as UCtiprint
+  }
+  package "Chăm sóc khách" {
+    usecase "Xem hồ sơ, lịch sử mua của khách" as UCcust
+    usecase "Trả lời, ẩn / hiện đánh giá" as UCreview
+    usecase "Xem bảng điều khiển" as UCdash
+  }
+}
+
+Staff --> UC10
+Staff --> UClist
+Staff --> UC11
+Staff --> UCcancel
+Staff --> UCpaid
+Staff --> UCvat
+Staff --> UCnote
+Staff --> UCbulk
+Staff --> UC12
+Staff --> UCtiprint
+Staff --> UCcust
+Staff --> UCreview
+Staff --> UCdash
+
+UC10 ..> UCpossearch : <<include>>
+UC10 ..> UCposcust : <<include>>
+UCposcoupon .> UC10 : <<extend>>
+UCpostrade .> UC10 : <<extend>>
+UCprint .> UC10 : <<extend>>
+UCship .> UC11 : <<extend>>
+UC12 ..> UCcheck : <<include>>
+UC12 ..> UCquote : <<include>>
+UCpostrade ..> UC12 : <<include>>
+@enduml

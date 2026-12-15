@@ -1,0 +1,88 @@
+@startuml uc-khach-hang
+!pragma layout smetana
+' Use case phân rã: Khách vãng lai và Khách hàng
+left to right direction
+skinparam packageStyle rectangle
+skinparam actorStyle awesome
+skinparam shadowing false
+skinparam defaultFontName "DejaVu Sans"
+skinparam usecase {
+  BackgroundColor #F7F7F5
+  BorderColor #555555
+}
+
+actor "Khách vãng lai" as Guest
+actor "Khách hàng" as Customer
+actor "SePay" as SePay <<hệ thống>>
+Customer -|> Guest
+
+rectangle "Pixel House — cửa hàng online" {
+  package "Tài khoản" {
+    usecase "UC01 Đăng ký" as UC01
+    usecase "Xác thực email" as UCverify
+    usecase "Đăng nhập" as UClogin
+    usecase "UC02 Quên mật khẩu (OTP)" as UC02
+    usecase "Cập nhật hồ sơ, đổi mật khẩu" as UCprofile
+    usecase "Quản lý sổ địa chỉ" as UCaddr
+    usecase "Quản lý hồ sơ hoá đơn" as UCinv
+    usecase "Hủy nhận email khuyến mãi" as UCunsub
+  }
+  package "Mua sắm" {
+    usecase "Tìm kiếm, lọc sản phẩm" as UCsearch
+    usecase "Xem chi tiết, đánh giá sản phẩm" as UCdetail
+    usecase "UC03 Thêm vào giỏ / Mua ngay" as UC03
+    usecase "Cập nhật, chọn, xoá món trong giỏ" as UCcart
+    usecase "UC04 Áp mã giảm giá" as UC04
+    usecase "UC05 Đặt hàng" as UC05
+    usecase "Tính khuyến mãi, phí ship" as UCquote
+    usecase "UC06 Thanh toán chuyển khoản (QR)" as UC06
+    usecase "Xem, lưu mã khuyến mãi" as UCpromo
+    usecase "Đọc tin tức" as UCnews
+  }
+  package "Sau mua" {
+    usecase "Xem lịch sử, chi tiết đơn" as UCorders
+    usecase "UC07 Hủy đơn" as UC07
+    usecase "Mua lại đơn cũ" as UCreorder
+    usecase "UC08 Đánh giá sản phẩm đã mua" as UC08
+    usecase "Sửa đánh giá (7 ngày)" as UCedit
+  }
+  package "Thu cũ đổi mới" {
+    usecase "UC09 Định giá máy cũ online" as UC09
+    usecase "Đặt lịch mang máy tới" as UCbook
+  }
+}
+
+Guest --> UC01
+Guest --> UClogin
+Guest --> UC02
+Guest --> UCsearch
+Guest --> UCdetail
+Guest --> UC03
+Guest --> UCcart
+Guest --> UC04
+Guest --> UCpromo
+Guest --> UCnews
+Guest --> UC09
+Guest --> UCbook
+
+Customer --> UCverify
+Customer --> UCprofile
+Customer --> UCaddr
+Customer --> UCinv
+Customer --> UCunsub
+Customer --> UC05
+Customer --> UCorders
+Customer --> UC07
+Customer --> UCreorder
+Customer --> UC08
+Customer --> UCedit
+
+UC01 ..> UCverify : <<include>>
+UC05 ..> UCquote : <<include>>
+UC04 .> UC05 : <<extend>>
+UC06 .> UC05 : <<extend>>
+UC06 --> SePay
+UCbook ..> UC09 : <<include>>
+UC07 .> UCorders : <<extend>>
+UC08 .> UCorders : <<extend>>
+@enduml

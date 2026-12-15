@@ -1,0 +1,40 @@
+@startuml danh-gia-san-pham
+!theme plain
+skinparam defaultFontName "DejaVu Sans"
+title Đánh giá sản phẩm sau khi nhận hàng
+
+|Hệ thống|
+start
+:Đơn chuyển "Đã giao";
+:Sau 3 ngày: gửi email mời đánh giá (mỗi đơn một lần);
+|Khách hàng|
+:Mở trang đánh giá của đơn;
+|Hệ thống|
+if (Đơn đã giao, trong 30 ngày, chưa đánh giá?) then (Không)
+  :Báo "Đơn này đã được đánh giá
+  hoặc đã hết hạn đánh giá";
+  stop
+else (Có)
+endif
+:Hiện các sản phẩm chưa đánh giá;
+|Khách hàng|
+repeat
+  :Chấm sao, viết nội dung, tải tối đa 5 ảnh
+  cho từng sản phẩm;
+  :Gửi đánh giá;
+  |Hệ thống|
+  :Kiểm tra số sao, số ảnh, dung lượng ảnh;
+repeat while (Có lỗi hoặc chưa chấm sao nào?) is (Có) not (Không)
+:Lưu đánh giá cho từng dòng đơn, lưu ảnh;
+:Đánh dấu đơn đã đánh giá;
+:Tính lại điểm trung bình, số đánh giá sản phẩm;
+|Khách hàng|
+:Xem "Đánh giá của tôi";
+if (Muốn sửa trong 7 ngày?) then (Có)
+  :Sửa sao, nội dung, ảnh;
+else (Không)
+endif
+|Nhân viên|
+:Trả lời hoặc ẩn / hiện đánh giá;
+stop
+@enduml

@@ -37,7 +37,7 @@ sequenceDiagram
       W-->>B: 204 (chưa đổi) hoặc HX-Refresh
     end
     NH-->>SP: Biến động số dư
-    SP->>W: POST /sepay/webhook/ (Authorization: Apikey ...)
+    SP->>W: POST /thanh-toan/sepay/webhook/ (Authorization: Apikey ...)
     activate W
     W->>W: verify_request (hmac.compare_digest)
     alt Sai API key

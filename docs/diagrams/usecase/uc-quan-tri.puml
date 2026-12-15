@@ -1,0 +1,79 @@
+@startuml uc-quan-tri
+!pragma layout smetana
+' Use case phân rã: Quản trị viên
+left to right direction
+skinparam packageStyle rectangle
+skinparam actorStyle awesome
+skinparam shadowing false
+skinparam defaultFontName "DejaVu Sans"
+skinparam usecase {
+  BackgroundColor #F7F7F5
+  BorderColor #555555
+}
+
+actor "Quản trị viên" as Admin
+actor "Nhân viên" as Staff
+actor "Cron" as Cron <<hệ thống>>
+Admin -|> Staff
+
+rectangle "Pixel House — trang quản trị (Quản trị viên)" {
+  package "Sản phẩm" {
+    usecase "Thêm, sửa, xoá sản phẩm" as UCprod
+    usecase "Quản lý phiên bản, màu, giá, tồn kho" as UCvar
+    usecase "Nhập / xuất sản phẩm bằng file" as UCimport
+    usecase "Sửa hàng loạt" as UCbulk
+    usecase "Quản lý danh mục, thông số theo danh mục" as UCcat
+    usecase "Quản lý hãng" as UCbrand
+  }
+  package "Khuyến mãi & marketing" {
+    usecase "Tạo, xem trước, tạm dừng khuyến mãi" as UCpromo
+    usecase "UC13 Gửi chiến dịch email" as UC13
+    usecase "Soạn email bằng trình dựng khối" as UCbuilder
+    usecase "Tạo nhóm khách nhận" as UCsegment
+    usecase "Gửi thử, gửi ngay / hẹn giờ" as UCsend
+    usecase "Tạm dừng, huỷ chiến dịch" as UCpause
+    usecase "Xem email tự động\n(mời đánh giá, nhắc giỏ)" as UCauto
+  }
+  package "Nội dung" {
+    usecase "Viết, đăng tin tức" as UCpost
+    usecase "Quản lý chuyên mục tin" as UCpostcat
+  }
+  package "Thu cũ đổi mới" {
+    usecase "Quản lý bảng giá thu (nhập file)" as UCprice
+    usecase "Quản lý mẫu kiểm tra" as UCchecks
+    usecase "Quản lý loại máy" as UCdevice
+  }
+  package "Hệ thống" {
+    usecase "Cài đặt cửa hàng\n(thanh toán, phí ship, hoá đơn)" as UCsettings
+    usecase "Quản lý nhân sự" as UCstaff
+  }
+  package "Tác vụ định kỳ" {
+    usecase "Gửi email theo lô mỗi phút" as UCcron
+    usecase "Hủy đơn chuyển khoản quá hạn" as UCexpire
+  }
+}
+
+Admin --> UCprod
+Admin --> UCimport
+Admin --> UCbulk
+Admin --> UCcat
+Admin --> UCbrand
+Admin --> UCpromo
+Admin --> UC13
+Admin --> UCauto
+Admin --> UCpost
+Admin --> UCpostcat
+Admin --> UCprice
+Admin --> UCchecks
+Admin --> UCdevice
+Admin --> UCsettings
+Admin --> UCstaff
+
+UCprod ..> UCvar : <<include>>
+UC13 ..> UCbuilder : <<include>>
+UC13 ..> UCsegment : <<include>>
+UC13 ..> UCsend : <<include>>
+UCpause .> UC13 : <<extend>>
+UCcron <-- Cron
+UCexpire <-- Cron
+@enduml

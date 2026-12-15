@@ -1,0 +1,37 @@
+@startuml quen-mat-khau
+!theme plain
+skinparam defaultFontName "DejaVu Sans"
+title Quên mật khẩu bằng mã OTP
+
+|Khách hàng|
+start
+:Nhập email;
+|Hệ thống|
+if (Email thuộc tài khoản đang hoạt động?) then (Có)
+  :Huỷ mã cũ, tạo mã 6 số (hết hạn sau 5 phút);
+  :Gửi mã qua email;
+else (Không)
+endif
+:Chuyển sang bước nhập mã, hiện email đã che
+(không tiết lộ email có tồn tại hay không);
+|Khách hàng|
+repeat
+  if (Chưa nhận được mã?) then (Gửi lại)
+    |Hệ thống|
+    :Tạo và gửi mã mới;
+    |Khách hàng|
+  else (Đã có mã)
+  endif
+  :Nhập mã 6 số;
+  |Hệ thống|
+  :Kiểm tra mã còn hạn, chưa dùng, sai chưa quá 5 lần;
+repeat while (Mã sai hoặc hết hạn?) is (Sai: tăng số lần sai, báo lỗi) not (Đúng)
+|Khách hàng|
+:Nhập mật khẩu mới hai lần;
+|Hệ thống|
+:Lưu mật khẩu mới, vô hiệu các mã còn lại;
+:Xoá trạng thái trong phiên;
+|Khách hàng|
+:Đăng nhập bằng mật khẩu mới;
+stop
+@enduml

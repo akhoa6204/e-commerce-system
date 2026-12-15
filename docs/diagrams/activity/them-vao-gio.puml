@@ -1,0 +1,38 @@
+@startuml them-vao-gio
+!theme plain
+skinparam defaultFontName "DejaVu Sans"
+title Thêm vào giỏ, mua ngay và gộp giỏ khi đăng nhập
+
+|Khách hàng|
+start
+:Chọn phiên bản, màu, số lượng;
+:Bấm "Thêm vào giỏ" hoặc "Mua ngay";
+|Hệ thống|
+if (Còn hàng hoặc cho đặt trước?) then (Không)
+  :Báo "Sản phẩm đã tạm hết hàng";
+  |Khách hàng|
+  stop
+else (Có)
+endif
+if (Đã đăng nhập?) then (Có)
+  :Lấy / tạo giỏ của tài khoản;
+else (Chưa)
+  :Lấy / tạo giỏ theo phiên trình duyệt;
+endif
+:Cộng số lượng nếu món đã có,
+giới hạn theo tồn kho và tối đa 10;
+:Đánh dấu món được chọn;
+if (Mua ngay?) then (Có)
+  :Bỏ chọn các món khác trong giỏ;
+  :Chuyển tới trang đặt hàng;
+  |Khách hàng|
+  :Đăng nhập nếu chưa (bắt buộc để đặt hàng);
+  |Hệ thống|
+  :Gộp giỏ phiên vào giỏ tài khoản
+  (cộng số lượng, tối đa 10);
+else (Không)
+  :Báo đã thêm vào giỏ;
+endif
+|Khách hàng|
+stop
+@enduml
