@@ -1,0 +1,5 @@
+{
+  "actors": ["Khách hàng", "Hệ thống", "SePay", "Nhân viên"],
+  "branches": ["Chuyển khoản", "COD", "Quá hạn", "Giao tận nơi", "Nhận tại cửa hàng"],
+  "errors": ["Báo hết hàng", "Đơn bị hủy", "Đơn đã hủy"]
+}

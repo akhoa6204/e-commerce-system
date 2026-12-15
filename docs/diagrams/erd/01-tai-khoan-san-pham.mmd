@@ -1,0 +1,144 @@
+---
+title: ERD 1 — Tài khoản, giỏ hàng, sản phẩm
+---
+erDiagram
+  USER {
+    bigint id PK
+    string email UK
+    string full_name
+    string phone
+    string gender
+    date birthday
+    string staff_title
+    bool is_staff
+    bool is_superuser
+    bool marketing_opt_in
+    bool email_verified
+  }
+  ADDRESS {
+    bigint id PK
+    bigint user_id FK
+    string full_name
+    string phone
+    string street
+    string ward
+    string district
+    string province
+    bool is_default
+  }
+  INVOICE_PROFILE {
+    bigint id PK
+    bigint user_id FK
+    string company_name
+    string tax_code
+    string email
+    string address
+  }
+  PASSWORD_RESET_CODE {
+    bigint id PK
+    bigint user_id FK
+    string code_hash
+    datetime expires_at
+    int attempts
+    bool used
+  }
+  CART {
+    bigint id PK
+    bigint user_id FK "null = khách vãng lai"
+    string session_key
+    datetime reminded_at
+  }
+  CART_ITEM {
+    bigint id PK
+    bigint cart_id FK
+    bigint variant_id FK
+    int quantity
+    bool selected
+  }
+  CATEGORY {
+    bigint id PK
+    string name
+    string slug UK
+    string option_label
+    json spec_template
+    bool show_in_menu
+    bool is_active
+  }
+  BRAND {
+    bigint id PK
+    string name
+    string slug UK
+    string origin
+    bool show_on_home
+  }
+  TAG {
+    bigint id PK
+    bigint category_id FK
+    string name
+    string slug
+  }
+  PRODUCT {
+    bigint id PK
+    bigint category_id FK
+    bigint brand_id FK
+    string name
+    string slug UK
+    string code
+    bool is_active
+    bool allow_preorder
+    int sold_count
+    decimal rating_avg
+    int rating_count
+  }
+  PRODUCT_SPEC {
+    bigint id PK
+    bigint product_id FK
+    string group
+    string name
+    text value
+  }
+  PRODUCT_SLUG_REDIRECT {
+    bigint id PK
+    bigint product_id FK
+    string slug
+  }
+  OPTION {
+    bigint id PK
+    bigint product_id FK
+    string name "VD 256GB"
+    json specs
+  }
+  OPTION_COLOR {
+    bigint id PK
+    bigint option_id FK
+    string color
+    string sku UK
+    decimal price
+    decimal compare_price
+    int stock
+    bool is_default
+  }
+  PRODUCT_IMAGE {
+    bigint id PK
+    bigint product_id FK
+    bigint variant_id FK "null = ảnh chung"
+    string image
+  }
+
+  USER ||--o{ ADDRESS : "có"
+  USER ||--o{ INVOICE_PROFILE : "có"
+  USER ||--o{ PASSWORD_RESET_CODE : "yêu cầu"
+  USER |o--o| CART : "sở hữu"
+  CART ||--o{ CART_ITEM : "gồm"
+  CART_ITEM }o--|| OPTION_COLOR : "chọn"
+  CATEGORY ||--o{ TAG : "có"
+  CATEGORY ||--o{ PRODUCT : "chứa"
+  BRAND ||--o{ PRODUCT : "sản xuất"
+  BRAND }o--o{ CATEGORY : "kinh doanh trong"
+  PRODUCT }o--o{ TAG : "gắn"
+  PRODUCT ||--o{ PRODUCT_SPEC : "thông số"
+  PRODUCT ||--o{ PRODUCT_SLUG_REDIRECT : "slug cũ"
+  PRODUCT ||--o{ OPTION : "phiên bản"
+  OPTION ||--o{ OPTION_COLOR : "màu (SKU)"
+  PRODUCT ||--o{ PRODUCT_IMAGE : "ảnh"
+  OPTION_COLOR |o--o{ PRODUCT_IMAGE : "ảnh theo màu"

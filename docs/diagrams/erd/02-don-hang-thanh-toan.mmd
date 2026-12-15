@@ -1,0 +1,98 @@
+---
+title: ERD 2 — Đơn hàng và thanh toán
+---
+erDiagram
+  USER {
+    bigint id PK
+    string email UK
+    string full_name
+  }
+  OPTION_COLOR {
+    bigint id PK
+    string sku UK
+    decimal price
+    int stock
+  }
+  ORDER {
+    bigint id PK
+    uuid uuid UK
+    string code UK "PH-..."
+    bigint user_id FK "null = khách vãng lai"
+    bigint created_by_id FK "nhân viên POS"
+    string channel "online | pos"
+    string status "pending | processing | shipping | delivered | cancelled"
+    string fulfillment "delivery | pickup"
+    string speed "standard | express"
+    string payment_method "cod | bank | cash | card"
+    string payment_status "unpaid | paid | refunded"
+    datetime payment_due_at
+    datetime paid_at
+    bool need_invoice
+    decimal subtotal
+    decimal discount_total
+    decimal shipping_fee
+    decimal total
+    string coupon_code
+    string cancel_reason
+    bigint cancelled_by_id FK
+    datetime confirmed_at
+    datetime shipped_at
+    datetime delivered_at
+    datetime cancelled_at
+  }
+  ORDER_ITEM {
+    bigint id PK
+    bigint order_id FK
+    bigint variant_id FK "SET_NULL"
+    string product_name "chụp lại lúc mua"
+    string variant_label
+    string sku
+    decimal unit_price
+    int quantity
+  }
+  ORDER_ADJUSTMENT {
+    bigint id PK
+    bigint order_id FK
+    string label
+    decimal amount "âm = giảm"
+    string kind "discount | coupon | tradein"
+    string ref
+  }
+  ORDER_EVENT {
+    bigint id PK
+    bigint order_id FK
+    bigint actor_id FK
+    string message
+    bool is_internal
+    datetime created_at
+  }
+  BANK_TRANSACTION {
+    bigint id PK
+    bigint sepay_id UK "chống xử lý trùng"
+    string gateway
+    string transfer_type "in | out"
+    decimal amount
+    text content
+    string code
+    bigint order_id FK "null = chưa khớp"
+    string result
+    json raw
+  }
+  STORE_SETTINGS {
+    int id PK "singleton"
+    bool pay_bank
+    bool pay_cod
+    decimal cod_limit
+    decimal standard_fee
+    decimal express_fee
+    decimal free_ship_threshold
+  }
+
+  USER |o--o{ ORDER : "đặt"
+  USER |o--o{ ORDER : "tạo tại quầy"
+  ORDER ||--|{ ORDER_ITEM : "gồm"
+  OPTION_COLOR |o--o{ ORDER_ITEM : "được bán"
+  ORDER ||--o{ ORDER_ADJUSTMENT : "điều chỉnh giá"
+  ORDER ||--o{ ORDER_EVENT : "nhật ký"
+  USER |o--o{ ORDER_EVENT : "thực hiện"
+  ORDER |o--o{ BANK_TRANSACTION : "khớp giao dịch"

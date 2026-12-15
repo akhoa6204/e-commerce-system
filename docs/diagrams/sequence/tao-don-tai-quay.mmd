@@ -1,0 +1,54 @@
+---
+title: Bán tại quầy (POS) có trừ phiếu thu cũ
+---
+sequenceDiagram
+  autonumber
+  actor NV as Nhân viên
+  participant P as POS (orders.pos)
+  participant SS as Session (giỏ quầy)
+  participant T as tradein
+  participant S as orders.services
+  participant DB as CSDL
+
+  NV->>P: Tìm sản phẩm, thêm vào giỏ quầy
+  P->>SS: Lưu cart {variant_id: qty}
+  NV->>P: Tra cứu khách theo SĐT / email
+  P->>DB: Tìm User
+  P->>SS: Lưu customer
+  opt Khách có máy cũ
+    NV->>T: Lập phiếu, kiểm máy, báo giá
+    T->>DB: TradeIn (quoted, offer_price, bonus, new_variant)
+    NV->>P: Gắn mã phiếu thu cũ vào giỏ
+    P->>SS: Lưu tradein = code
+  end
+  NV->>P: Xem giỏ
+  P->>P: quote(lines) và _tradein():<br/>credit = min(offer + bonus nếu mua đúng máy, subtotal − giảm giá)
+  P-->>NV: Tổng tiền sau khi trừ "Thu cũ đổi mới"
+  NV->>P: POST thanh toán (tiền mặt / thẻ / chuyển khoản, hoá đơn công ty?)
+  activate P
+  Note over P,DB: transaction.atomic()
+  P->>S: place_order(channel=pos, fulfillment=pickup, created_by=NV)
+  S->>DB: Khoá tồn kho, tạo Order + OrderItem + OrderAdjustment, trừ kho
+  P->>S: mark_paid(order)
+  S->>DB: payment_status = paid
+  P->>S: change_status(order, delivered)
+  S->>DB: status = delivered, delivered_at
+  opt Có phiếu thu cũ
+    P->>DB: SELECT TradeIn FOR UPDATE (quoted, chưa gắn đơn)
+    alt Phiếu đã bị quầy khác dùng
+      P-->>NV: Lỗi "Phiếu ... vừa được dùng cho đơn khác" (rollback toàn bộ)
+    else Phiếu hợp lệ
+      P->>DB: TradeIn.order = order, status = collected, collected_at
+      P->>DB: OrderEvent "Thu máy cũ ... theo phiếu ..."
+    end
+  end
+  opt Tiền mặt, khách đưa dư
+    P->>DB: OrderEvent "Khách đưa ..., tiền thừa ..."
+  end
+  deactivate P
+  P->>SS: Xoá giỏ quầy, khách, mã giảm giá, phiếu
+  alt Chọn in hoá đơn
+    P-->>NV: Chuyển tới trang in hoá đơn
+  else
+    P-->>NV: "Đã tạo đơn PH-..."
+  end

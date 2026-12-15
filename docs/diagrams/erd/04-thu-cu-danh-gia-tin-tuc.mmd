@@ -1,0 +1,130 @@
+---
+title: ERD 4 — Thu cũ đổi mới, đánh giá, tin tức
+---
+erDiagram
+  DEVICE_TYPE {
+    bigint id PK
+    string name
+    string slug UK
+    bigint category_id FK
+    json info_fields
+  }
+  CHECK_ITEM {
+    bigint id PK
+    bigint device_type_id FK
+    bigint brand_id FK "null = mọi hãng"
+    bigint replaces_id FK "ghi đè mục chung"
+    string name
+  }
+  CHECK_OPTION {
+    bigint id PK
+    bigint item_id FK
+    string label
+    string action "deduct | reject"
+    decimal amount
+    string grade "A | B | C"
+  }
+  TRADE_PRICE {
+    bigint id PK
+    bigint device_type_id FK
+    bigint brand_id FK
+    string model_name
+    string variant
+    decimal price_a
+    decimal price_b
+    decimal price_c
+  }
+  TRADE_BONUS {
+    bigint id PK
+    bigint category_id FK
+    string label
+    decimal min_price
+    decimal amount
+  }
+  TRADE_IN {
+    bigint id PK
+    string code UK
+    string status "pending | quoted | collected | declined | cancelled"
+    string channel "counter | online"
+    bigint user_id FK
+    datetime appointment_at
+    bigint device_type_id FK
+    bigint brand_id FK
+    bigint price_row_id FK
+    json results
+    string grade
+    decimal base_price
+    decimal deductions
+    decimal offer_price
+    decimal bonus
+    bigint new_variant_id FK
+    bigint order_id FK
+    datetime collected_at
+  }
+  REVIEW {
+    bigint id PK
+    bigint user_id FK
+    bigint product_id FK
+    bigint variant_id FK
+    bigint order_item_id FK "1-1"
+    int rating "1..5"
+    text content
+    bool is_visible
+    text reply
+    bigint replied_by_id FK
+  }
+  REVIEW_IMAGE {
+    bigint id PK
+    bigint review_id FK
+    string image
+  }
+  POST_CATEGORY {
+    bigint id PK
+    string name
+    string slug UK
+  }
+  POST {
+    bigint id PK
+    bigint category_id FK
+    bigint author_id FK
+    string title
+    string slug UK
+    string status
+    datetime published_at
+    int view_count
+  }
+  POST_IMAGE {
+    bigint id PK
+    bigint post_id FK
+    string image
+  }
+  USER { bigint id PK }
+  CATEGORY { bigint id PK }
+  BRAND { bigint id PK }
+  PRODUCT { bigint id PK }
+  OPTION_COLOR { bigint id PK }
+  ORDER { bigint id PK }
+  ORDER_ITEM { bigint id PK }
+
+  CATEGORY |o--o{ DEVICE_TYPE : "ứng với"
+  DEVICE_TYPE ||--o{ CHECK_ITEM : "mục kiểm tra"
+  BRAND |o--o{ CHECK_ITEM : "riêng hãng"
+  CHECK_ITEM |o--o{ CHECK_ITEM : "ghi đè"
+  CHECK_ITEM ||--o{ CHECK_OPTION : "lựa chọn"
+  DEVICE_TYPE ||--o{ TRADE_PRICE : "bảng giá"
+  BRAND ||--o{ TRADE_PRICE : "của hãng"
+  CATEGORY ||--o{ TRADE_BONUS : "trợ giá"
+  DEVICE_TYPE ||--o{ TRADE_IN : "loại máy"
+  TRADE_PRICE |o--o{ TRADE_IN : "dòng giá"
+  USER |o--o{ TRADE_IN : "bán máy"
+  OPTION_COLOR |o--o{ TRADE_IN : "máy mới muốn đổi"
+  ORDER |o--o{ TRADE_IN : "được trừ tiền"
+  USER ||--o{ REVIEW : "viết"
+  PRODUCT ||--o{ REVIEW : "nhận"
+  OPTION_COLOR |o--o{ REVIEW : "màu đã mua"
+  ORDER_ITEM |o--o| REVIEW : "đánh giá cho"
+  REVIEW ||--o{ REVIEW_IMAGE : "ảnh"
+  POST_CATEGORY ||--o{ POST : "chứa"
+  USER |o--o{ POST : "tác giả"
+  POST }o--o{ PRODUCT : "sản phẩm liên quan"
+  POST |o--o{ POST_IMAGE : "ảnh"

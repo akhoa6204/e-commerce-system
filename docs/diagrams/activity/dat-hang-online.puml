@@ -1,0 +1,68 @@
+@startuml dat-hang-online
+!theme plain
+skinparam defaultFontName "DejaVu Sans"
+title Đặt hàng online — từ giỏ hàng tới thanh toán
+
+|Khách hàng|
+start
+:Thêm sản phẩm (phiên bản, màu) vào giỏ;
+:Chọn sản phẩm muốn mua, nhập mã giảm giá (nếu có);
+:Bấm "Đặt hàng";
+|Hệ thống|
+if (Đã đăng nhập?) then (Chưa)
+  |Khách hàng|
+  :Đăng nhập / đăng ký;
+  |Hệ thống|
+else (Rồi)
+endif
+:Tính báo giá (tạm tính, khuyến mãi, phí ship);
+|Khách hàng|
+:Chọn nhận hàng (giao tận nơi / nhận tại cửa hàng),
+tốc độ giao, phương thức thanh toán, xuất hoá đơn;
+:Xác nhận đặt hàng;
+|Hệ thống|
+:Khoá tồn kho các SKU (select_for_update);
+if (Đủ hàng hoặc cho đặt trước?) then (Không)
+  :Báo hết hàng, quay lại giỏ;
+  |Khách hàng|
+  stop
+else (Có)
+endif
+|Hệ thống|
+:Tạo đơn PH-..., trạng thái "Chờ xác nhận";
+:Trừ tồn kho, cộng lượt bán, ghi lượt dùng khuyến mãi;
+:Lưu địa chỉ / hồ sơ hoá đơn nếu khách chọn lưu;
+:Xoá các món đã đặt khỏi giỏ, gửi email đơn hàng;
+if (Phương thức thanh toán?) then (Chuyển khoản)
+  :Đặt hạn thanh toán, hiện mã QR SePay + đếm ngược;
+  |Khách hàng|
+  :Quét QR, chuyển khoản đúng nội dung PH-...;
+  |Hệ thống|
+  if (SePay báo nhận đủ tiền trước hạn?) then (Có)
+    :Đánh dấu "Đã thanh toán",
+    chuyển đơn sang "Đang xử lý";
+    :Gửi email xác nhận thanh toán;
+  else (Quá hạn)
+    :Tự hủy đơn "Quá hạn chuyển khoản",
+    hoàn tồn kho;
+    |Khách hàng|
+    stop
+  endif
+else (COD)
+endif
+|Nhân viên|
+:Xác nhận đơn, đóng gói;
+:Bàn giao vận chuyển, nhập mã vận đơn ("Đang giao");
+|Khách hàng|
+:Nhận hàng (COD: trả tiền khi nhận);
+|Nhân viên|
+:Cập nhật "Đã giao";
+|Hệ thống|
+if (Thanh toán COD?) then (Có)
+  :Đánh dấu "Đã thanh toán";
+else (Không)
+endif
+:Mời khách đánh giá sản phẩm;
+|Khách hàng|
+stop
+@enduml

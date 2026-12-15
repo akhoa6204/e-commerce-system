@@ -1,0 +1,102 @@
+---
+title: ERD 3 — Khuyến mãi và email marketing
+---
+erDiagram
+  PROMOTION {
+    bigint id PK
+    string name
+    string slug UK
+    string kind
+    string discount_type
+    decimal discount_value
+    decimal max_discount
+    string code "mã nhập tay"
+    decimal min_order_value
+    string audience
+    bool stackable
+    datetime starts_at
+    datetime ends_at
+    int usage_limit
+    int per_user_limit
+    int used_count
+    bool is_flash_sale
+    bool is_welcome
+  }
+  PROMOTION_PLACEMENT {
+    bigint id PK
+    bigint promotion_id FK
+    bigint category_id FK
+    string slot
+    int priority
+  }
+  PROMOTION_USAGE {
+    bigint id PK
+    bigint promotion_id FK
+    bigint user_id FK
+    bigint order_id FK
+    decimal amount
+  }
+  SAVED_COUPON {
+    bigint id PK
+    bigint user_id FK
+    bigint promotion_id FK
+  }
+  SEGMENT {
+    bigint id PK
+    string name
+    string rule
+    int days
+    bigint brand_id FK
+    bigint category_id FK
+  }
+  CAMPAIGN {
+    bigint id PK
+    string name
+    string subject
+    bigint promotion_id FK
+    json blocks
+    string status
+    datetime send_at
+    int spread_minutes
+    bigint created_by_id FK
+  }
+  RECIPIENT {
+    bigint id PK
+    bigint campaign_id FK
+    bigint user_id FK
+    string email
+    uuid token UK
+    string status
+    datetime sent_at
+    datetime opened_at
+    datetime clicked_at
+  }
+  SUPPRESSION {
+    bigint id PK
+    string email UK
+    string reason
+    bigint campaign_id FK
+  }
+  USER { bigint id PK }
+  ORDER { bigint id PK }
+  CATEGORY { bigint id PK }
+  BRAND { bigint id PK }
+  PRODUCT { bigint id PK }
+
+  PROMOTION }o--o{ CATEGORY : "áp cho"
+  PROMOTION }o--o{ BRAND : "áp cho"
+  PROMOTION }o--o{ PRODUCT : "áp cho / combo"
+  PROMOTION ||--o{ PROMOTION_PLACEMENT : "hiển thị ở"
+  CATEGORY |o--o{ PROMOTION_PLACEMENT : "trang danh mục"
+  PROMOTION ||--o{ PROMOTION_USAGE : "lượt dùng"
+  ORDER ||--o{ PROMOTION_USAGE : "dùng KM"
+  USER |o--o{ PROMOTION_USAGE : "dùng"
+  USER ||--o{ SAVED_COUPON : "lưu"
+  PROMOTION ||--o{ SAVED_COUPON : "được lưu"
+  BRAND |o--o{ SEGMENT : "lọc theo"
+  CATEGORY |o--o{ SEGMENT : "lọc theo"
+  CAMPAIGN }o--o{ SEGMENT : "nhắm tới"
+  PROMOTION |o--o{ CAMPAIGN : "quảng bá"
+  CAMPAIGN ||--o{ RECIPIENT : "gửi tới"
+  USER |o--o{ RECIPIENT : "là"
+  CAMPAIGN |o--o{ SUPPRESSION : "gây hủy nhận"

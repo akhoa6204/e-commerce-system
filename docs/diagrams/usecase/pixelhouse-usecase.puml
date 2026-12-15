@@ -1,0 +1,103 @@
+@startuml pixelhouse-usecase
+!pragma layout smetana
+' Sơ đồ use case tổng quan Pixel House (cửa hàng + quầy + trang quản trị).
+left to right direction
+skinparam packageStyle rectangle
+skinparam actorStyle awesome
+skinparam shadowing false
+skinparam defaultFontName "DejaVu Sans"
+skinparam usecase {
+  BackgroundColor #F7F7F5
+  BorderColor #555555
+}
+
+actor "Khách vãng lai" as Guest
+actor "Khách hàng\n(đã đăng nhập)" as Customer
+actor "Nhân viên" as Staff
+actor "Quản trị viên" as Admin
+actor "SePay" as SePay <<hệ thống>>
+actor "Cron" as Cron <<hệ thống>>
+
+Customer -|> Guest
+Admin -|> Staff
+
+rectangle "Pixel House" {
+  package "Cửa hàng online" {
+    usecase "Tìm kiếm, xem sản phẩm" as UC_Browse
+    usecase "Quản lý giỏ hàng" as UC_Cart
+    usecase "Đặt hàng" as UC_Checkout
+    usecase "Áp mã giảm giá" as UC_Coupon
+    usecase "Thanh toán chuyển khoản (QR)" as UC_PayBank
+    usecase "Định giá máy cũ online" as UC_TIEstimate
+    usecase "Đặt lịch thu cũ" as UC_TIBook
+    usecase "Đọc tin tức, xem khuyến mãi" as UC_News
+  }
+  package "Tài khoản khách" {
+    usecase "Đăng ký, xác thực email" as UC_Register
+    usecase "Quản lý hồ sơ, địa chỉ, hoá đơn" as UC_Profile
+    usecase "Lưu mã giảm giá" as UC_SaveCoupon
+    usecase "Theo dõi, hủy, mua lại đơn" as UC_MyOrders
+    usecase "Đánh giá sản phẩm đã mua" as UC_Review
+  }
+  package "Bán hàng & vận hành" {
+    usecase "Bán tại quầy (POS)" as UC_POS
+    usecase "Xử lý đơn hàng\n(xác nhận, giao, hủy)" as UC_Orders
+    usecase "In hoá đơn, xuất đơn" as UC_Print
+    usecase "Lập phiếu thu cũ, kiểm máy" as UC_TISlip
+    usecase "Trả lời đánh giá" as UC_ReviewReply
+    usecase "Quản lý khách hàng" as UC_Customers
+  }
+  package "Quản trị" {
+    usecase "Quản lý sản phẩm, danh mục, hãng" as UC_Catalog
+    usecase "Quản lý khuyến mãi" as UC_Promo
+    usecase "Gửi chiến dịch email" as UC_Campaign
+    usecase "Viết tin tức" as UC_Posts
+    usecase "Bảng giá thu cũ, mẫu kiểm tra" as UC_TIPrice
+    usecase "Cài đặt cửa hàng, nhân sự" as UC_Settings
+    usecase "Xem báo cáo tổng quan" as UC_Dashboard
+  }
+  package "Tự động" {
+    usecase "Xác nhận thanh toán (webhook)" as UC_Webhook
+    usecase "Hủy đơn quá hạn chuyển khoản" as UC_Expire
+    usecase "Gửi email chiến dịch theo lịch" as UC_SendMail
+  }
+}
+
+Guest --> UC_Browse
+Guest --> UC_Cart
+Guest --> UC_Checkout
+Guest --> UC_TIEstimate
+Guest --> UC_TIBook
+Guest --> UC_News
+Guest --> UC_Register
+
+Customer --> UC_Profile
+Customer --> UC_SaveCoupon
+Customer --> UC_MyOrders
+Customer --> UC_Review
+
+UC_Coupon .> UC_Checkout : <<extend>>
+UC_PayBank .> UC_Checkout : <<extend>>
+UC_TIBook ..> UC_TIEstimate : <<include>>
+
+Staff --> UC_POS
+Staff --> UC_Orders
+Staff --> UC_Print
+Staff --> UC_TISlip
+Staff --> UC_ReviewReply
+Staff --> UC_Customers
+Staff --> UC_Dashboard
+UC_TISlip .> UC_POS : <<extend>>
+
+Admin --> UC_Catalog
+Admin --> UC_Promo
+Admin --> UC_Campaign
+Admin --> UC_Posts
+Admin --> UC_TIPrice
+Admin --> UC_Settings
+
+UC_Webhook <-- SePay
+UC_PayBank ..> UC_Webhook : <<include>>
+UC_Expire <-- Cron
+UC_SendMail <-- Cron
+@enduml

@@ -1,0 +1,64 @@
+@startuml thu-cu-doi-moi
+!theme plain
+skinparam defaultFontName "DejaVu Sans"
+title Thu cũ đổi mới — định giá, kiểm máy, trừ vào đơn tại quầy
+
+|Khách hàng|
+start
+if (Kênh?) then (Online)
+  :Chọn loại máy, hãng, model, tình trạng
+  trên trang "Thu cũ đổi mới";
+  |Hệ thống|
+  :Ước tính giá thu (bảng giá theo hạng A/B/C
+  trừ các mục khấu trừ);
+  |Khách hàng|
+  :Đặt lịch mang máy tới cửa hàng;
+  |Hệ thống|
+  :Tạo phiếu thu cũ "Chờ định giá" kèm lịch hẹn;
+  |Khách hàng|
+  :Mang máy tới cửa hàng theo lịch;
+else (Tại quầy)
+  :Mang máy tới quầy;
+endif
+|Nhân viên|
+:Mở / lập phiếu thu cũ;
+:Kiểm máy theo mẫu kiểm tra của loại máy (và hãng);
+|Hệ thống|
+:Đánh giá: hạng = hạng thấp nhất trong các lựa chọn,
+giá gốc = bảng giá theo hạng, giá thu = giá gốc − khấu trừ;
+if (Có mục khiến máy bị từ chối?) then (Có)
+  :Giá thu = 0;
+else (Không)
+endif
+:Tính trợ giá theo danh mục máy mới (nếu có);
+|Nhân viên|
+:Báo giá cho khách → phiếu "Đã báo giá";
+if (Khách đồng ý giá?) then (Không)
+  :Ghi nhận "Khách không đồng ý";
+  stop
+else (Có)
+endif
+if (Khách đổi lấy máy mới?) then (Không, chỉ bán máy)
+  :Thu máy, trả tiền cho khách;
+  :Phiếu "Đã thu máy";
+  stop
+else (Có)
+  :Gắn phiếu vào giỏ bán tại quầy (POS);
+  |Hệ thống|
+  :Trừ giá thu (+ trợ giá nếu mua đúng máy mới đã chọn)
+  vào đơn, không vượt quá giá trị đơn;
+  |Nhân viên|
+  :Thanh toán đơn tại quầy (tiền mặt / thẻ / chuyển khoản);
+  |Hệ thống|
+  if (Phiếu vẫn còn "Đã báo giá" và chưa gắn đơn khác?) then (Có)
+    :Tạo đơn POS "Đã giao", "Đã thanh toán";
+    :Gắn phiếu vào đơn → "Đã thu máy";
+  else (Không)
+    :Báo lỗi "Phiếu vừa được dùng cho đơn khác",
+    hoàn tác toàn bộ giao dịch;
+  endif
+endif
+|Nhân viên|
+:In hoá đơn / phiếu thu cũ;
+stop
+@enduml

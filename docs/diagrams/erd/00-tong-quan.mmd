@@ -1,0 +1,41 @@
+---
+title: Pixel House — ERD tổng quan (chỉ quan hệ)
+---
+erDiagram
+  USER ||--o{ ADDRESS : "có"
+  USER ||--o{ INVOICE_PROFILE : "có"
+  USER |o--o| CART : "sở hữu"
+  CART ||--o{ CART_ITEM : "gồm"
+  CART_ITEM }o--|| OPTION_COLOR : "chọn"
+
+  CATEGORY ||--o{ PRODUCT : "chứa"
+  BRAND ||--o{ PRODUCT : "sản xuất"
+  PRODUCT ||--o{ OPTION : "có phiên bản"
+  OPTION ||--o{ OPTION_COLOR : "có màu (SKU)"
+
+  USER |o--o{ ORDER : "đặt"
+  ORDER ||--|{ ORDER_ITEM : "gồm"
+  ORDER_ITEM }o--o| OPTION_COLOR : "của"
+  ORDER ||--o{ ORDER_ADJUSTMENT : "điều chỉnh"
+  ORDER ||--o{ ORDER_EVENT : "nhật ký"
+  ORDER |o--o{ BANK_TRANSACTION : "khớp"
+
+  PROMOTION ||--o{ PROMOTION_USAGE : "được dùng"
+  ORDER ||--o{ PROMOTION_USAGE : "áp dụng"
+  USER ||--o{ SAVED_COUPON : "lưu"
+  PROMOTION ||--o{ SAVED_COUPON : "được lưu"
+  PROMOTION |o--o{ CAMPAIGN : "quảng bá"
+  CAMPAIGN ||--o{ RECIPIENT : "gửi tới"
+
+  USER ||--o{ REVIEW : "viết"
+  PRODUCT ||--o{ REVIEW : "nhận"
+  ORDER_ITEM |o--o| REVIEW : "được đánh giá"
+
+  DEVICE_TYPE ||--o{ TRADE_PRICE : "bảng giá"
+  DEVICE_TYPE ||--o{ TRADE_IN : "loại máy"
+  USER |o--o{ TRADE_IN : "bán máy cũ"
+  TRADE_IN }o--o| ORDER : "trừ vào"
+  TRADE_IN }o--o| OPTION_COLOR : "đổi lấy máy mới"
+
+  POST_CATEGORY ||--o{ POST : "chứa"
+  POST }o--o{ PRODUCT : "nhắc tới"

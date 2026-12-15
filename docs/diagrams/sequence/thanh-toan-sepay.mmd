@@ -1,0 +1,76 @@
+---
+title: Thanh toán chuyển khoản qua SePay (VietQR + webhook)
+---
+sequenceDiagram
+  autonumber
+  actor K as Khách hàng
+  participant B as Trình duyệt (htmx)
+  participant W as Django (orders.views)
+  participant S as orders.services
+  participant DB as CSDL
+  participant SP as SePay
+  participant NH as Ngân hàng
+  participant M as Email
+
+  K->>B: Bấm "Đặt hàng" (chuyển khoản)
+  B->>W: POST /dat-hang/
+  W->>S: place_order(lines, quote, payment_method=bank)
+  activate S
+  S->>DB: SELECT ... FOR UPDATE các OptionColor
+  alt Thiếu hàng, không cho đặt trước
+    S-->>W: OutOfStock
+    W-->>B: Về giỏ hàng + thông báo lỗi
+  else Đủ hàng
+    S->>DB: INSERT Order (pending, unpaid, payment_due_at = now + timeout)
+    S->>DB: INSERT OrderItem, OrderAdjustment, OrderEvent, PromotionUsage
+    S->>DB: UPDATE stock -= qty, sold_count += qty
+    S--)M: Email "Đã nhận đơn" (sau commit)
+    S-->>W: order
+    deactivate S
+    W-->>B: 302 → /dat-hang/PH-xxx/
+    B->>W: GET /dat-hang/PH-xxx/
+    W->>S: cancel_expired_transfers()
+    W-->>B: Trang QR (số tiền, nội dung PH-xxx, đếm ngược)
+    K->>NH: Quét QR, chuyển khoản
+    loop Mỗi vài giây khi đơn còn chờ
+      B->>W: GET /dat-hang/PH-xxx/trang-thai/
+      W-->>B: 204 (chưa đổi) hoặc HX-Refresh
+    end
+    NH-->>SP: Biến động số dư
+    SP->>W: POST /sepay/webhook/ (Authorization: Apikey ...)
+    activate W
+    W->>W: verify_request (hmac.compare_digest)
+    alt Sai API key
+      W-->>SP: 401 Unauthorized
+    else Đúng key
+      W->>DB: INSERT BankTransaction (sepay_id unique)
+      alt sepay_id đã tồn tại
+        W-->>SP: 200 "Giao dịch đã xử lý trước đó"
+      else Giao dịch mới, tiền vào
+        W->>W: Tìm mã PH-<id>-<suffix> trong code / content
+        W->>DB: SELECT Order FOR UPDATE
+        alt Không khớp đơn
+          W->>DB: result = "Không tìm thấy đơn hàng khớp nội dung"
+        else Đơn đã thanh toán trước đó
+          W->>DB: result = "Đơn đã thanh toán trước đó"
+        else Đủ tiền nhưng đơn đã hủy
+          W->>DB: result = "Đơn đã hủy, cần hoàn tiền thủ công"
+        else Đủ tiền (cộng dồn các lần chuyển)
+          W->>S: mark_paid(order)
+          S->>DB: payment_status = paid, status = processing, paid_at
+          S--)M: Email "Đã thanh toán"
+          W->>DB: result = "Đã xác nhận thanh toán"
+        else Tổng đã nhận < total
+          W->>DB: result = "Chuyển thiếu ..."
+        end
+        W-->>SP: 200 {"success": true}
+      end
+    end
+    deactivate W
+    B->>W: GET /dat-hang/PH-xxx/trang-thai/
+    W-->>B: HX-Refresh
+    B->>W: GET /dat-hang/PH-xxx/
+    W-->>B: "Thanh toán thành công"
+  end
+
+  Note over W,DB: Cron mỗi 5 phút: manage.py cancel_expired_orders<br/>→ hủy đơn bank, unpaid, pending đã quá payment_due_at,<br/>lý do "Quá hạn chuyển khoản", hoàn tồn kho
