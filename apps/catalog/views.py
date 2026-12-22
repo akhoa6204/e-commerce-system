@@ -68,6 +68,14 @@ def _search_text(request):
     return (request.GET.get("q") or "").replace("\0", "").strip()  # PostgreSQL không nhận ký tự \\0
 
 
+def _quick_filters(category, flt):
+    """Hai dãy nút đầu trang danh mục: nhu cầu và thương hiệu."""
+    tags = flt.quick_options("nhu-cau", category.tags.all())
+    return {"quick_filters": True, "quick_tags": tags, "all_tags_url": flt.url_with("nhu-cau", []),
+            "any_tag": any(t["checked"] for t in tags),
+            "quick_brands": flt.quick_options("hang", category.brands.filter(is_active=True)[:8])}
+
+
 def _listing(request, base_qs, category=None, template="catalog/category.html", extra=None):
     search_base = base_qs.with_price()
     q = _search_text(request)
@@ -93,6 +101,8 @@ def _listing(request, base_qs, category=None, template="catalog/category.html", 
         "tag_opts": tag_opts,
         "spec_opts": spec_opts,
         "chips": flt.chips(brand_opts, price_opts, tag_opts, spec_opts),
+        **(_quick_filters(category, flt) if category else {}),
+        "is_htmx": bool(request.headers.get("HX-Request")),
         "sorts": flt.sorts(),
         "sort": flt.sort,
         "skipped": request.GET.getlist("bo"),
@@ -110,7 +120,6 @@ def category_detail(request, slug):
     return _listing(request, base, category=category, extra={
         "breadcrumbs": [("Trang chủ", "/"), (category.name, None)],
         "category_total": base.count(),
-        "top_brands": category.brands.filter(is_active=True)[:8],
         "category_banners": _category_banners(category),
     })
 
