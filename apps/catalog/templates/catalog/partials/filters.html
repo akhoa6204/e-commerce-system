@@ -1,6 +1,7 @@
 {% comment %}Sidebar bộ lọc. Đổi lựa chọn là tự lọc lại (htmx), không cần bấm nút.{% endcomment %}
 <form id="filter-form" method="get" hx-get="{{ request.path }}" hx-target="#listing-results" hx-swap="outerHTML" hx-trigger="change, submit" hx-push-url="true" class="text-sm">
   {% if q %}<input type="hidden" name="q" value="{{ q }}">{% endif %}
+  {% for k in skipped %}<input type="hidden" name="bo" value="{{ k }}">{% endfor %}
   <input type="hidden" name="sap-xep" value="{{ sort }}">
   <div class="flex items-center justify-between border-b border-line pb-4">
     <span class="text-[17px] font-semibold">Bộ lọc</span>

@@ -21,6 +21,8 @@ SORTS = [
     ("moi-nhat", "Mới nhất", ["-created_at"]),
 ]
 
+RELEVANCE = ("phu-hop", "Phù hợp nhất")  # chỉ có khi khách đang tìm kiếm
+
 
 def _int(value):
     try:
@@ -34,6 +36,7 @@ class ListingFilter:
     params: object  # request.GET
     category: object = None
     active: list = field(default_factory=list)  # [(label, url_without_it)]
+    found: object = None  # SearchResult của ô tìm kiếm, nếu có
 
     def apply(self, qs):
         g = self.params
@@ -65,13 +68,19 @@ class ListingFilter:
             if values:
                 qs = qs.filter(Q(specs__group=group, specs__name=name, specs__value__in=values)
                                | Q(**{f"options__specs__{group}|{name}__in": values}))
-        q = (g.get("q") or "").strip()
-        if q:
-            for word in q.split():
-                qs = qs.filter(Q(name__icontains=word) | Q(brand__name__icontains=word) | Q(category__name__icontains=word)
-                               | Q(subtitle__icontains=word) | Q(code__iexact=word))
-        sort = dict((k, o) for k, _, o in SORTS).get(g.get("sap-xep"), SORTS[0][2])
+        sort = dict((k, o) for k, _, o in SORTS).get(self.sort, [])
+        if self.sort == RELEVANCE[0]:
+            qs, sort = qs.annotate(relevance=self.found.order()), ["relevance"]
         return qs.distinct().order_by(*sort, "-id")
+
+    def sorts(self):
+        return ([RELEVANCE] if self.found else []) + [(k, label) for k, label, _ in SORTS]
+
+    @property
+    def sort(self):
+        keys = [k for k, _ in self.sorts()]
+        chosen = self.params.get("sap-xep")
+        return chosen if chosen in keys else keys[0]
 
     def spec_fields(self):
         return self.category.filter_fields if self.category else []
@@ -122,6 +131,11 @@ class ListingFilter:
     def chips(self, brand_opts, price_opts, tag_opts, spec_opts):
         """Danh sách bộ lọc đang chọn, mỗi cái kèm URL để bỏ nó."""
         chips = []
+        for key, label in self.found.conditions if self.found else []:  # điều kiện tự hiểu từ câu gõ
+            p = self.params.copy()
+            p.appendlist("bo", key)
+            p.pop("page", None)
+            chips.append((label, "?" + p.urlencode()))
         def without(param, value):
             p = self.params.copy()
             p.setlist(param, [v for v in p.getlist(param) if v != value])

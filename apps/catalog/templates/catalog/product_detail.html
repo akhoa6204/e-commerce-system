@@ -160,7 +160,7 @@
 
 {% if related %}
 <section class="border-t border-line pt-12">
-  <c-shop.section_head title="Có thể bạn cũng thích" :href="product.category.get_absolute_url" />
+  <c-shop.section_head title="Sản phẩm tương tự" :href="product.category.get_absolute_url" />
   <div class="grid grid-cols-2 gap-x-4 gap-y-10 lg:grid-cols-4">{% for p in related %}<c-shop.product_card :product="p" />{% endfor %}</div>
 </section>
 {% endif %}

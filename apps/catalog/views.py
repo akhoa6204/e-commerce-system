@@ -1,10 +1,15 @@
 from django.core.paginator import Paginator
 from django.db.models import Q
-from django.http import Http404, QueryDict
+from django.http import Http404
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 
-from .filters import SORTS, ListingFilter
+from apps.recommendations import services as recommend
+from apps.recommendations.models import ProductEvent
+from apps.recommendations.search import search as search_products
+from apps.recommendations.tracking import record
+
+from .filters import ListingFilter
 from .models import Category, OptionColor, Product, ProductSlugRedirect
 
 PAGE_SIZE = 24
@@ -26,6 +31,7 @@ def home(request):
         "bestsellers": products.order_by("-sold_count")[:4],
         "laptop_category": categories.filter(slug="laptop").first(),
         "brands": _home_brands(),
+        "for_you": recommend.for_you(request),
     }
     context.update(_home_extras(request))
     if request.headers.get("HX-Request") and request.GET.get("gia-tot") is not None:
@@ -58,16 +64,13 @@ def _home_extras(request):
 
 
 def _listing(request, base_qs, category=None, template="catalog/category.html", extra=None):
-    flt = ListingFilter(request.GET, category=category)
-    base_qs = base_qs.with_price()
-    # Bộ lọc tìm kiếm áp dụng trước để đếm số lượng cho sidebar.
+    search_base = base_qs.with_price()
     q = (request.GET.get("q") or "").strip()
-    search_base = base_qs
-    if q:
-        only_q = QueryDict(mutable=True)
-        only_q["q"] = q
-        search_base = ListingFilter(only_q, category=category).apply(base_qs)
-    qs = flt.apply(base_qs)
+    found = search_products(search_base, q, skip=request.GET.getlist("bo"), category=category) if q else None
+    if found:  # tìm trước, lọc sau: sidebar đếm trên kết quả tìm được
+        search_base = search_base.filter(pk__in=found.ids)
+    flt = ListingFilter(request.GET, category=category, found=found)
+    qs = flt.apply(search_base)
     brand_opts = flt.brand_options(search_base)
     price_opts = flt.price_options(search_base)
     tag_opts = flt.tag_options(search_base)
@@ -83,8 +86,9 @@ def _listing(request, base_qs, category=None, template="catalog/category.html", 
         "tag_opts": tag_opts,
         "spec_opts": spec_opts,
         "chips": flt.chips(brand_opts, price_opts, tag_opts, spec_opts),
-        "sorts": [(k, label) for k, label, _ in SORTS],
-        "sort": request.GET.get("sap-xep", SORTS[0][0]),
+        "sorts": flt.sorts(),
+        "sort": flt.sort,
+        "skipped": request.GET.getlist("bo"),
         "q": q,
         **(extra or {}),
     }
@@ -147,8 +151,8 @@ def product_detail(request, category_slug, slug):
     option_data = [{"slug": o.slug, "name": o.name, "minPrice": int(min((c.price for c in o.colors.all() if c.is_active), default=0))}
                    for o in options if any(c.is_active for c in o.colors.all())]
 
-    related = (Product.objects.visible().for_cards().filter(category=product.category).exclude(pk=product.pk)
-               .order_by("-sold_count")[:4])
+    related = recommend.similar_products(product, user=request.user)
+    record(request, product, ProductEvent.Kind.VIEW)
     context = {
         "product": product,
         "current": current,

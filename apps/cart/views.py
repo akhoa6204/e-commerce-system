@@ -4,6 +4,9 @@ from django.views.decorators.http import require_POST
 
 from apps.catalog.models import OptionColor, Product
 from apps.orders.pricing import quote
+from apps.recommendations.models import ProductEvent
+from apps.recommendations.services import bought_together
+from apps.recommendations.tracking import record
 
 from . import services
 from .models import CartItem
@@ -48,8 +51,7 @@ def _render(request):
 def detail(request):
     ctx = _context(request)
     product_ids = {i.variant.option.product_id for i in ctx["items"]}
-    ctx["suggestions"] = (Product.objects.visible().for_cards().exclude(pk__in=product_ids)
-                          .filter(category__slug__in=["phu-kien", "am-thanh"]).order_by("-sold_count")[:4])
+    ctx["suggestions"] = bought_together(product_ids, user=request.user)
     template = "cart/detail.html" if ctx["items"] else "cart/empty.html"
     if not ctx["items"]:
         ctx["suggestions"] = Product.objects.visible().for_cards().order_by("-sold_count")[:4]
@@ -67,6 +69,7 @@ def add(request):
         messages.error(request, "Sản phẩm đã tạm hết hàng.")
         return redirect(request.META.get("HTTP_REFERER") or variant.get_absolute_url())
     services.add(request, variant, qty)
+    record(request, variant.option.product, ProductEvent.Kind.CART)
     if request.POST.get("buy_now"):
         cart = services.get_cart(request)
         cart.items.exclude(variant=variant).update(selected=False)
