@@ -42,6 +42,7 @@ class ParseTests(SimpleTestCase):
     def test_words_and_category(self):
         p = parse("Laptop mỏng nhẹ dưới 20 triệu")
         self.assertEqual((p.category, p.words, p.text), ("laptop", ["mong", "nhe"], "Laptop mỏng nhẹ"))
+        self.assertEqual(parse("củ sạc cho laptop").category, "")
         self.assertEqual(parse("ip15 128 GB").words, ["iphone", "15", "128gb"])
 
     def test_skipped_condition_is_ignored(self):
@@ -50,7 +51,7 @@ class ParseTests(SimpleTestCase):
         self.assertEqual(p.words, [])
 
     def test_fuse_prefers_items_in_both_lists(self):
-        self.assertEqual(fuse([1, 2, 3], [3, 4])[0], 3)
+        self.assertEqual(fuse((1, [1, 2, 3]), (1, [3, 4]))[0], 3)
 
 
 class StoreCase(TestCase):

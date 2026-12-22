@@ -96,6 +96,7 @@ apps/
   core/                 tiện ích chung: filter template (vnd, stars...), mixin, form có style, trang lỗi
   accounts/             người dùng (đăng nhập bằng email), sổ địa chỉ, thông tin xuất hóa đơn
   catalog/              danh mục, hãng, sản phẩm, phiên bản (Option), biến thể màu (OptionColor, có SKU)
+  recommendations/      tìm kiếm kết hợp (từ khoá, bộ lọc, vector) và gợi ý sản phẩm
   dashboard/            khung khu quản trị /quan-tri/ và trang tổng quan
 templates/
   base.html             khung HTML, nạp CSS/JS
@@ -142,6 +143,12 @@ Có Cloudinary trong `.env` thì ảnh mẫu được tải thẳng lên Cloudin
 python manage.py import_sqlite db.sqlite3
 ```
 
+Bật tìm kiếm theo ngữ nghĩa và cập nhật gợi ý (lần đầu tải model khoảng 500 MB về `.cache/`):
+
+```bash
+python manage.py build_recommendations
+```
+
 Sửa giao diện thì build lại CSS (cần Node 18+):
 
 ```bash
@@ -163,6 +170,24 @@ Việc gửi chạy nền theo lô, cần cron mỗi phút:
 ```
 
 Lệnh này cũng gửi email mời đánh giá (3 ngày sau khi giao) và nhắc giỏ hàng (sau 24 giờ, chỉ khách nhận tin).
+
+## Tìm kiếm và gợi ý sản phẩm
+
+App `recommendations` lo cả hai phần, dùng chung bảng vector (pgvector) của sản phẩm:
+
+- **Tìm kiếm** (`search.py`): tự tách danh mục và khoảng giá trong câu gõ ("laptop dưới 20 triệu"), tìm từ khoá không dấu và
+  chấp nhận gõ sai, thêm vector khi khách mô tả nhu cầu ("tai nghe đi máy bay").
+- **Gợi ý** (`services.py`): "Sản phẩm tương tự" ở trang chi tiết, "Thường được mua kèm" ở giỏ hàng, "Gợi ý cho bạn" ở trang chủ
+  theo hàng khách vừa xem. Lượt xem và thêm giỏ được lưu 180 ngày.
+
+Chưa chạy `build_recommendations` thì mọi thứ vẫn hoạt động bằng từ khoá và luật. Nên chạy lệnh này mỗi đêm; nó chỉ tính lại
+sản phẩm mới hoặc vừa sửa:
+
+```
+0 3 * * * cd /srv/pixelhouse && .venv/bin/python manage.py build_recommendations
+```
+
+`python manage.py evaluate_search` đo chất lượng tìm kiếm trên bộ câu hỏi mẫu, dùng khi chỉnh thuật toán hoặc đổi model.
 
 ## Component (django-cotton)
 

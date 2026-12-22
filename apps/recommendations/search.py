@@ -20,7 +20,10 @@ from .query import clean, parse
 RRF_K = 50
 TYPO = 0.75  # độ giống tối thiểu để coi là gõ sai chính tả
 VECTOR_LIMIT = 24
-VECTOR_GAP = 0.03  # chỉ giữ sản phẩm có độ giống kém sản phẩm đứng đầu không quá mức này
+# Hai ngưỡng dưới đo bằng lệnh evaluate_search với multilingual-e5-small; đổi model thì phải đo lại.
+VECTOR_MAX = 0.176  # khoảng cách xa hơn mức này coi như cửa hàng không bán ("tủ lạnh", "áo thun")
+VECTOR_GAP = 0.015  # chỉ giữ sản phẩm kém sản phẩm giống nhất không quá mức này
+PARTIAL_WEIGHT = 0.5  # từ khoá khớp một phần đáng tin kém hơn vector
 
 
 @dataclass
@@ -83,11 +86,11 @@ def _keyword_ids(qs, words):
     full = [pk for n, _, pk in found if n == len(patterns)]
     if full:
         return full, []
-    # Không có trong tên và thông số thì tìm thêm trong phần mô tả
+    # Mô tả có đủ các từ thì đáng tin hơn khớp một phần, nhưng vẫn để vector bổ sung
     descriptions = dict(qs.order_by().values_list("pk", "description"))
     full = [d.pk for d in docs if hits(f"{d.text} {clean(strip_tags(descriptions.get(d.pk, '')))}") == len(patterns)]
     if full:
-        return full, []
+        return [], full
     return [], [pk for n, _, pk in found if n * 2 >= len(patterns)]
 
 
@@ -99,15 +102,15 @@ def _vector_ids(qs, text, limit=VECTOR_LIMIT):
         return []
     rows = list(qs.filter(embedding__isnull=False).annotate(distance=CosineDistance("embedding__vector", vector))
                 .order_by("distance", "-pk").values_list("pk", "distance")[:limit])
-    return [pk for pk, d in rows if d <= rows[0][1] + VECTOR_GAP]
+    return [pk for pk, d in rows if d <= min(rows[0][1] + VECTOR_GAP, VECTOR_MAX)]
 
 
 def fuse(*rankings):
-    """Reciprocal Rank Fusion: mỗi danh sách cộng 1 / (50 + thứ hạng)."""
+    """Reciprocal Rank Fusion: mỗi danh sách (trọng số, [id]) cộng trọng số / (50 + thứ hạng)."""
     scores = {}
-    for ranking in rankings:
+    for weight, ranking in rankings:
         for rank, pk in enumerate(ranking, start=1):
-            scores[pk] = scores.get(pk, 0) + 1 / (RRF_K + rank)
+            scores[pk] = scores.get(pk, 0) + weight / (RRF_K + rank)
     return sorted(scores, key=lambda pk: (-scores[pk], pk))
 
 
@@ -139,4 +142,4 @@ def search(qs, q, skip=(), category=None):
     full, partial = _keyword_ids(qs, parsed.words)
     if full:
         return SearchResult(full, conditions)
-    return SearchResult(fuse(partial, _vector_ids(qs, parsed.text)), conditions)
+    return SearchResult(fuse((PARTIAL_WEIGHT, partial), (1, _vector_ids(qs, parsed.text))), conditions)

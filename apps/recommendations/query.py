@@ -5,14 +5,14 @@ from dataclasses import dataclass, field
 
 CATEGORY_WORDS = [  # (cụm từ, slug danh mục), cụm dài đứng trước
     ("may tinh bang", "may-tinh-bang"), ("tablet", "may-tinh-bang"),
-    ("may tinh xach tay", "laptop"), ("laptop", "laptop"),
+    ("may tinh xach tay", "laptop"), ("laptop", "laptop"), ("may tinh", "laptop"),
     ("dien thoai", "dien-thoai"), ("smartphone", "dien-thoai"), ("dt", "dien-thoai"),
     ("phu kien", "phu-kien"), ("may cu", "may-cu"),
 ]
 SYNONYMS = {"ip": "iphone", "ss": "samsung", "sam": "samsung", "mac": "macbook", "nb": "laptop"}
 JOINS = [("sam sung", "samsung"), ("mac book", "macbook"), ("air pods", "airpods"), ("i phone", "iphone"), ("red mi", "redmi")]
 STOP_WORDS = set("cho cua va hoac voi co la thi nguoi toi minh em anh chi can mua tim muon loai cai chiec may nao gi de "
-                 "khoang tam duoc nhung mot trong o ban hang san pham".split())
+                 "lam khoang tam duoc nhung mot trong o ban hang san pham".split())
 
 _NUM = r"(\d+(?:[.,]\d+)?)"
 _UNIT = r"\s*(trieu|tr|m|cu|nghin|ngan|k)\b"
@@ -82,6 +82,8 @@ def parse(q, skip=(), detect_category=True):
         folded = folded.replace(f" {a} ", f" {b} ")
     if detect_category:
         for phrase, slug in CATEGORY_WORDS:
+            if f" cho {phrase} " in folded:  # "củ sạc cho laptop": tìm củ sạc chứ không phải laptop
+                break
             if f" {phrase} " in folded:
                 parsed.category = "" if "danh-muc" in skip else slug
                 folded = folded.replace(f" {phrase} ", " ")
