@@ -1,3 +1,10 @@
+// Bộ lọc danh mục: bấm nút lọc nhanh hoặc bỏ thẻ đang lọc thì ô chọn ở cột bộ lọc khớp theo địa chỉ mới.
+['htmx:pushedIntoHistory', 'htmx:historyRestore'].forEach((name) => document.addEventListener(name, () => {
+  const params = new URLSearchParams(location.search);
+  document.querySelectorAll('#filter-form input[type=checkbox]').forEach((c) => { c.checked = params.getAll(c.name).includes(c.value); });
+  document.querySelectorAll('#filter-form input[name="gia-tu"], #filter-form input[name="gia-den"]').forEach((i) => { i.value = params.get(i.name) || ''; });
+}));
+
 // Các component Alpine dùng chung toàn trang. Nạp trước alpine.min.js.
 document.addEventListener('alpine:init', () => {
   // Kéo thả sắp xếp mảng: x-data="sortable(items)"; mỗi phần tử: draggable, @dragstart="drag(i)", @dragover.prevent, @drop="drop(i)"

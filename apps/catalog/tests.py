@@ -23,6 +23,21 @@ class StorefrontTests(TestCase):
         r = self.client.get("/laptop/", {"nhu-cau": "gaming"})
         self.assertEqual({p.code for p in r.context["products"]}, {"LNLG516", "MSIKT15"})
 
+    def test_quick_filters_select_many_and_keep_other_filters(self):
+        r = self.client.get("/laptop/", {"hang": ["asus", "dell"], "gia": "15-25", "page": "1"})
+        self.assertEqual({p.brand.slug for p in r.context["products"]}, {"asus", "dell"})
+        brands = {o["item"].slug: o for o in r.context["quick_brands"]}
+        self.assertEqual({k for k, o in brands.items() if o["checked"]}, {"asus", "dell"})
+        self.assertEqual(brands["lenovo"]["url"], "?hang=asus&hang=dell&hang=lenovo&gia=15-25")
+        self.assertEqual(brands["asus"]["url"], "?hang=dell&gia=15-25")
+        self.assertFalse(r.context["any_tag"])
+
+    def test_quick_filters_refreshed_only_in_htmx_response(self):
+        htmx = {"HX-Request": "true"}
+        self.assertNotContains(self.client.get("/laptop/"), "hx-swap-oob")
+        self.assertContains(self.client.get("/laptop/", headers=htmx), 'id="quick-filters" hx-swap-oob')
+        self.assertNotContains(self.client.get("/tim-kiem/", {"q": "asus"}, headers=htmx), "quick-filters")
+
     def test_search(self):
         r = self.client.get("/tim-kiem/", {"q": "iphone 16"})
         self.assertTrue(r.context["total"] >= 2)

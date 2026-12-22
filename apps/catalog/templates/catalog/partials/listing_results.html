@@ -35,3 +35,4 @@
   <c-empty icon="search" title="Không có sản phẩm phù hợp" text="Thử bỏ bớt bộ lọc hoặc tìm với từ khoá khác." />
   {% endif %}
 </section>
+{% if is_htmx and quick_filters %}<div id="quick-filters" hx-swap-oob="innerHTML">{% include "catalog/partials/quick_filters.html" %}</div>{% endif %}

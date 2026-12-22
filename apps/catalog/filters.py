@@ -92,6 +92,19 @@ class ListingFilter:
         brands = Brand.objects.filter(slug__in=counts.keys(), is_active=True)
         return [{"value": b.slug, "label": b.name, "count": counts[b.slug], "checked": b.slug in selected, "logo": b.logo} for b in brands]
 
+    def quick_options(self, param, items):
+        """Nút lọc nhanh đầu trang danh mục. url: bấm vào thì thêm hoặc bỏ mục đó, giữ các bộ lọc khác."""
+        chosen = self.params.getlist(param)
+        return [{"item": i, "checked": i.slug in chosen,
+                 "url": self.url_with(param, [v for v in chosen if v != i.slug] if i.slug in chosen else [*chosen, i.slug])}
+                for i in items]
+
+    def url_with(self, param, values):
+        p = self.params.copy()
+        p.setlist(param, values)
+        p.pop("page", None)
+        return "?" + p.urlencode()
+
     def price_options(self, base_qs):
         selected = set(self.params.getlist("gia"))
         result = []
