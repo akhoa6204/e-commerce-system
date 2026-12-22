@@ -19,7 +19,7 @@ _UNIT = r"\s*(trieu|tr|m|cu|nghin|ngan|k)\b"
 _RANGE = re.compile(rf"(?:gia\s+)?(?:tu\s+)?{_NUM}(?:{_UNIT})?\s*(?:-|–|den|toi)\s*{_NUM}{_UNIT}")
 _MAX = re.compile(rf"(?:gia\s+)?(?:duoi|toi da|khong qua|nho hon|re hon|<)\s*{_NUM}{_UNIT}")
 _MIN = re.compile(rf"(?:gia\s+)?(?:tren|tu|hon|lon hon|toi thieu|>)\s*{_NUM}{_UNIT}")
-_ABOUT = re.compile(rf"(?:gia\s+)?(?:khoang|tam|co|gan)?\s*{_NUM}{_UNIT}")
+_ABOUT = re.compile(rf"(?:gia\s+)?(?:khoang|tam|co|gan)?\s*(?!\d\s*k\b){_NUM}{_UNIT}")  # "2k", "4k" là độ phân giải
 
 
 def fold(text):
@@ -58,7 +58,7 @@ def _parse_price(folded, parsed):
         parsed.price_min = _money(m[1], m[2])
     elif m := _ABOUT.search(folded):
         value = _money(m[1], m[2])
-        parsed.price_min, parsed.price_max = int(value * 0.85), int(value * 1.15)
+        parsed.price_min, parsed.price_max = value * 85 // 100, value * 115 // 100
     return m.span() if m else None
 
 

@@ -7,12 +7,13 @@ from django.urls import reverse
 from apps.recommendations import services as recommend
 from apps.recommendations.models import ProductEvent
 from apps.recommendations.search import search as search_products
-from apps.recommendations.tracking import record
+from apps.recommendations.tracking import record, record_search
 
 from .filters import ListingFilter
 from .models import Category, OptionColor, Product, ProductSlugRedirect
 
 PAGE_SIZE = 24
+SUGGEST_COUNT = 6
 
 
 def home(request):
@@ -76,6 +77,8 @@ def _listing(request, base_qs, category=None, template="catalog/category.html", 
     tag_opts = flt.tag_options(search_base)
     spec_opts = flt.spec_options(search_base)
     page = Paginator(qs.for_cards(), PAGE_SIZE).get_page(request.GET.get("page"))
+    if q and not category and page.paginator.count and not request.headers.get("HX-Request"):
+        record_search(request, q)
     context = {
         "category": category,
         "page_obj": page,
@@ -120,6 +123,21 @@ def search(request):
     base = Product.objects.visible()
     return _listing(request, base, template="catalog/search.html",
                     extra={"breadcrumbs": [("Trang chủ", "/"), ("Tìm kiếm", None)]})
+
+
+def search_suggest(request):
+    """Bảng dưới ô tìm kiếm ở đầu trang: chưa gõ thì hiện xu hướng và gợi ý, đang gõ thì hiện sản phẩm khớp."""
+    q = (request.GET.get("q") or "").strip()
+    if q:
+        found = search_products(Product.objects.visible().with_price(), q, typing=True)
+        products = Product.objects.filter(pk__in=found.ids[:SUGGEST_COUNT]).for_cards().order_by(found.order())
+        context = {"q": q, "products": products, "total": len(found.ids)}
+    else:
+        for_you = recommend.for_you(request, limit=SUGGEST_COUNT * 2)
+        products = for_you or recommend.best_sellers(SUGGEST_COUNT * 2)
+        context = {"trending": recommend.trending_searches(), "personal": bool(for_you),
+                   "pages": [products[i:i + SUGGEST_COUNT] for i in range(0, len(products), SUGGEST_COUNT)]}
+    return render(request, "catalog/partials/search_panel.html", context)
 
 
 def product_detail(request, category_slug, slug):

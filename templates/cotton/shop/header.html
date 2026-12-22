@@ -9,23 +9,22 @@
   </div>
 </div>
 {% endif %}
-<header class="sticky top-0 z-40 border-b border-line bg-white" x-data="{ menu: false }">
-  <div class="container-page flex h-14 items-center gap-4 text-sm md:h-16 md:gap-6 lg:gap-9">
-    <button type="button" class="-ml-1 p-1 lg:hidden" @click="menu = !menu" aria-label="Mở menu"><c-icon name="menu" class="size-5" /></button>
+<header class="sticky top-0 z-40 border-b border-line bg-white" x-data="{ menu: false, search: false }"
+        @keydown.escape.window="search = false" @click.outside="search = false">
+  <div class="container-page flex flex-wrap items-center gap-x-4 text-sm md:flex-nowrap md:gap-x-6 2xl:gap-x-8">
+    <button type="button" class="-ml-1 p-1 xl:hidden" @click="menu = !menu; search = false" aria-label="Mở menu"><c-icon name="menu" class="size-5" /></button>
     <c-logo href="{% url 'core:home' %}" />
-    <nav class="hidden items-center gap-5 whitespace-nowrap text-ink-2 lg:flex xl:gap-6">
+    <nav class="hidden items-center gap-5 whitespace-nowrap text-ink-2 xl:flex 2xl:gap-6" :class="search && 'xl:hidden!'">
       {% for c in nav_categories %}
         <a href="{{ c.get_absolute_url }}" class="hover:text-ink {% active c.get_absolute_url css='text-ink font-medium' %}">{{ c.name }}</a>
       {% endfor %}
       <a href="/khuyen-mai/" class="text-brand hover:opacity-80">Khuyến mãi</a>
       {% if news_in_menu %}<a href="/tin-tuc/" class="hover:text-ink {% active '/tin-tuc/' css='text-ink font-medium' %}">Tin tức</a>{% endif %}
     </nav>
-    <div class="ml-auto flex items-center gap-5 whitespace-nowrap text-ink-2">
-      <form action="/tim-kiem/" method="get" class="hidden items-center gap-2 border-b border-ink py-1.5 2xl:flex">
-        <c-icon name="search" class="text-mut" />
-        <input type="search" name="q" value="{{ request.GET.q|default:'' }}" placeholder="Tìm kiếm" class="w-[150px] bg-transparent text-sm outline-none placeholder:text-mut">
-      </form>
-      <a href="/tim-kiem/" class="hover:text-ink max-md:hidden 2xl:hidden" aria-label="Tìm kiếm"><c-icon name="search" /></a>
+    <c-shop.search_box />
+    <div class="ml-auto flex h-14 items-center gap-5 whitespace-nowrap text-ink-2 md:h-16">
+      <a href="/tim-kiem/" class="p-1 hover:text-ink max-md:hidden" aria-label="Tìm kiếm" x-show="!search"
+         @click.prevent="search = true; $nextTick(() => document.getElementById('site-search').focus())"><c-icon name="search" class="size-[18px]" /></a>
       {% if user.is_authenticated %}
         <a href="/tai-khoan/" class="flex items-center gap-1.5 hover:text-ink"><c-icon name="user" /><span class="hidden sm:inline">{{ user.get_short_name }}</span></a>
       {% else %}
@@ -35,13 +34,8 @@
         <span class="absolute -top-2 -right-2.5 flex h-[17px] min-w-[17px] items-center justify-center rounded-full bg-brand px-1 text-[11px] font-semibold text-white sm:hidden" x-data="{ n: {{ cart_count|default:0 }} }" x-show="n > 0" {% if not cart_count %}x-cloak{% endif %} x-text="n" @cart-updated.window="n = $event.detail.value">{{ cart_count|default:0 }}</span></a>
     </div>
   </div>
-  <form action="/tim-kiem/" method="get" class="container-page pb-3 md:hidden">
-    <label class="flex h-[42px] items-center gap-2.5 rounded-xs bg-stone px-3.5 text-sm text-mut"><c-icon name="search" class="size-[18px]" />
-      <input type="search" name="q" value="{{ request.GET.q|default:'' }}" placeholder="Tìm điện thoại, laptop, phụ kiện…" class="min-w-0 flex-1 bg-transparent text-ink outline-none placeholder:text-mut"></label>
-  </form>
-  <div x-show="menu" x-collapse x-cloak class="border-t border-line lg:hidden">
+  <div x-show="menu" x-collapse x-cloak class="border-t border-line xl:hidden">
     <nav class="container-page flex flex-col py-3 text-[15px]">
-      <form action="/tim-kiem/" method="get" class="mb-2"><input type="search" name="q" placeholder="Tìm kiếm sản phẩm" class="input"></form>
       {% for c in nav_categories %}<a href="{{ c.get_absolute_url }}" class="py-2">{{ c.name }}</a>{% endfor %}
       <a href="/khuyen-mai/" class="py-2 text-brand">Khuyến mãi</a>
       {% if news_in_menu %}<a href="/tin-tuc/" class="py-2">Tin tức</a>{% endif %}

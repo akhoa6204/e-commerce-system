@@ -1,14 +1,15 @@
 """Gợi ý sản phẩm: giống nội dung (vector), mua cùng (đơn hàng) và luật kèm độ bán chạy, cộng theo trọng số."""
 from datetime import timedelta
 
-from django.db.models import Exists, OuterRef, Q, Sum
+from django.db.models import Count, Exists, Max, OuterRef, Q, Sum
 from django.utils import timezone
 from pgvector.django import CosineDistance
 
 from apps.catalog.models import OptionColor, Product
 
-from .models import ProductEmbedding, ProductPair
-from .tracking import visitor_events
+from .models import ProductEmbedding, ProductPair, SearchTerm
+from .query import clean
+from .tracking import TERM_KEEP_DAYS, visitor_events
 
 # Trọng số (giống nội dung, mua cùng, bán chạy) của từng vị trí
 WEIGHTS = {"similar": (0.7, 0, 0.3), "cart": (0, 0.5, 0.5), "home": (0.6, 0.1, 0.3)}
@@ -18,6 +19,7 @@ PRICE_GAP = 0.4  # chênh giá quá mức này thì điểm giống nội dung g
 RECENT_VIEWS = 10
 BOUGHT_DAYS = 90
 CANDIDATES = 100
+TREND_VISITORS = 3  # ít nhất ngần này khách cùng tìm thì mới hiện công khai
 
 
 def _available():
@@ -144,3 +146,23 @@ def for_you(request, limit=4, exclude=()):
     seen = {p.pk for p in seeds}
     base = _available().exclude(pk__in=seen | set(exclude) | _bought_recently(request.user))
     return _rank(base, WEIGHTS["home"], seeds=seeds, pair_ids=seen, interest=interest, limit=limit)
+
+
+def best_sellers(limit=4):
+    return list(_available().for_cards().order_by("-sold_count", "-pk")[:limit])
+
+
+def trending_searches(limit=6):
+    """Câu nhiều khách tìm nhất gần đây; chưa đủ thì thêm sản phẩm bán chạy nhất của từng danh mục."""
+    since = timezone.now() - timedelta(days=TERM_KEEP_DAYS)
+    rows = (SearchTerm.objects.filter(created_at__gte=since).values("key")
+            .annotate(visitors=Count("visitor", distinct=True), text=Max("text"))
+            .filter(visitors__gte=TREND_VISITORS).order_by("-visitors", "key")[:limit])
+    terms = {r["key"]: r["text"] for r in rows}
+    if len(terms) < limit:
+        seen = set()
+        for category, name in _available().order_by("-sold_count", "-pk").values_list("category_id", "name"):
+            if category not in seen:
+                seen.add(category)
+                terms.setdefault(clean(name), name)
+    return list(terms.values())[:limit]

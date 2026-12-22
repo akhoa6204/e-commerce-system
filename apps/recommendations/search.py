@@ -54,8 +54,13 @@ def _documents(qs):
             for pk, name, code, *rest in rows]
 
 
-def _pattern(word):
-    """Số và từ ngắn phải khớp cả từ ("15" không khớp "150", "re" không khớp "redmi"); từ dài khớp phần đầu."""
+def _pattern(word, typing=False):
+    """typing: từ khách đang gõ dở, chỉ cần khớp phần đầu.
+
+    Số và từ ngắn phải khớp cả từ ("15" không khớp "150", "re" không khớp "redmi"); từ dài khớp phần đầu.
+    """
+    if typing:
+        return re.compile(rf"\b{word}")
     if word.isdigit():
         return re.compile(rf"\b{word}(?!\d)")
     if len(word) <= 3 or any(c.isdigit() for c in word):
@@ -74,10 +79,11 @@ def _fix_typos(words, docs):
     return list(dict.fromkeys(fixed))
 
 
-def _keyword_ids(qs, words):
+def _keyword_ids(qs, words, typing=False):
     """(khớp trọn, khớp một phần), xếp theo số từ khớp, số từ khớp trong tên, rồi tới lượt bán."""
     docs = _documents(qs)
-    patterns = [_pattern(w) for w in _fix_typos(words, docs)]
+    words = _fix_typos(words, docs)
+    patterns = [_pattern(w, typing and w == words[-1]) for w in words]
 
     def hits(text):
         return sum(bool(p.search(text)) for p in patterns)
@@ -118,8 +124,11 @@ def _money_label(n):
     return f"{n / 1_000_000:g}".replace(".", ",") + " triệu" if n >= 1_000_000 else f"{n // 1000}.000đ"
 
 
-def search(qs, q, skip=(), category=None):
-    """qs phải có min_price (Product.objects.with_price()). skip: điều kiện khách đã bỏ."""
+def search(qs, q, skip=(), category=None, typing=False):
+    """qs phải có min_price (Product.objects.with_price()). skip: điều kiện khách đã bỏ.
+
+    typing: gợi ý khi đang gõ. Từ cuối có thể chưa gõ xong; mới gõ một từ thì chưa đủ nghĩa để so vector.
+    """
     qs = Product.objects.filter(pk__in=qs.order_by().values("pk")).with_price()
     exact = Product.objects.filter(pk__in=qs.values("pk")).filter(Q(code__iexact=q.strip()) | Q(options__colors__sku__iexact=q.strip()))
     if ids := list(exact.order_by("pk").distinct().values_list("pk", flat=True)):  # gõ đúng mã sản phẩm hoặc SKU
@@ -139,7 +148,8 @@ def search(qs, q, skip=(), category=None):
     if not parsed.words:
         ids = list(qs.order_by("-is_featured", "-sold_count", "-pk").values_list("pk", flat=True))
         return SearchResult(ids if conditions or skip else [], conditions)
-    full, partial = _keyword_ids(qs, parsed.words)
+    full, partial = _keyword_ids(qs, parsed.words, typing)
     if full:
         return SearchResult(full, conditions)
-    return SearchResult(fuse((PARTIAL_WEIGHT, partial), (1, _vector_ids(qs, parsed.text))), conditions)
+    vector = [] if typing and len(parsed.words) < 2 else _vector_ids(qs, parsed.text)
+    return SearchResult(fuse((PARTIAL_WEIGHT, partial), (1, vector)), conditions)

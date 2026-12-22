@@ -13,7 +13,7 @@ from apps.orders.pricing import quote
 
 from . import services
 from .building import build_embeddings, build_pairs
-from .models import VECTOR_DIM, ProductEmbedding, ProductEvent, ProductPair
+from .models import VECTOR_DIM, ProductEmbedding, ProductEvent, ProductPair, SearchTerm
 from .query import parse
 from .search import fuse, search
 from .tracking import delete_old
@@ -33,7 +33,7 @@ class ParseTests(SimpleTestCase):
             "laptop dưới 20 triệu": (None, 20_000_000), "trên 15tr": (15_000_000, None),
             "từ 10 đến 15 triệu": (10_000_000, 15_000_000), "5-10 triệu": (5_000_000, 10_000_000),
             "tầm 10 triệu": (8_500_000, 11_500_000), "sạc dưới 500k": (None, 500_000), "dưới 7,5 triệu": (None, 7_500_000),
-            "iphone 15 128gb": (None, None),
+            "iphone 15 128gb": (None, None), "màn hình 2k": (None, None), "sạc 200k": (170_000, 230_000),
         }
         for q, expected in cases.items():
             p = parse(q)
@@ -206,3 +206,45 @@ class TrackingTests(StoreCase):
         ProductEvent.objects.create(product=Product.objects.first(), kind="view", created_at=timezone.now() - timedelta(days=181))
         ProductEvent.objects.create(product=Product.objects.first(), kind="view")
         self.assertEqual(delete_old(), 1)
+
+
+class SearchPanelTests(StoreCase):
+    URL = "/tim-kiem/goi-y/"
+
+    def test_empty_box_shows_trends_and_best_sellers(self):
+        r = self.client.get(self.URL, **BROWSER)
+        self.assertContains(r, "Xu hướng tìm kiếm")
+        self.assertContains(r, "Bán chạy")
+        self.assertNotContains(r, "Gợi ý cho bạn")
+
+    def test_every_default_trend_has_results(self):
+        for term in services.trending_searches():
+            self.assertTrue(self.names(term), term)
+
+    def test_viewed_products_personalise_panel(self):
+        self.client.get(Product.objects.get(code="MSIKT15").get_absolute_url(), **BROWSER)
+        self.assertContains(self.client.get(self.URL, **BROWSER), "Gợi ý cho bạn")
+
+    def test_unfinished_last_word_matches(self):
+        for q in ("ipho", "iphone 1", "samsung gal", "lap"):
+            self.assertTrue(self.client.get(self.URL, {"q": q}, **BROWSER).context["products"], q)
+
+    def test_no_match_and_escaped_input(self):
+        r = self.client.get(self.URL, {"q": "<script>zzzz"}, **BROWSER)
+        self.assertContains(r, "Chưa thấy sản phẩm nào")
+        self.assertNotContains(r, "<script>zzzz")
+
+    def test_trend_needs_three_visitors_with_results(self):
+        for _ in range(2):
+            self.client_class().get("/tim-kiem/", {"q": "Galaxy"}, **BROWSER)
+        for _ in range(3):  # cùng một khách tìm lại nhiều lần chỉ tính một
+            self.client.get("/tim-kiem/", {"q": "Asus"}, **BROWSER)
+            self.client_class().get("/tim-kiem/", {"q": "zzzzqqqq"}, **BROWSER)
+        self.assertEqual(SearchTerm.objects.count(), 3)
+        self.assertNotIn("Galaxy", services.trending_searches())
+        self.client_class().get("/tim-kiem/", {"q": "galaxy"}, **BROWSER)
+        self.assertEqual(services.trending_searches()[0].lower(), "galaxy")
+
+    def test_typing_is_not_recorded(self):
+        self.client.get(self.URL, {"q": "iphone"}, **BROWSER)
+        self.assertEqual(SearchTerm.objects.count(), 0)

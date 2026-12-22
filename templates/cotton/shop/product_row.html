@@ -1,0 +1,13 @@
+{% comment %}Dòng sản phẩm nhỏ (ảnh, tên, giá) trong bảng gợi ý tìm kiếm. Queryset nên gọi .for_cards().{% endcomment %}
+<c-vars product="" />
+{% with v=product.card_variant img=product.card_image %}
+<a href="{{ product.get_absolute_url }}" class="group flex items-center gap-3 rounded-xs py-2 md:-mx-2 md:px-2 md:hover:bg-stone">
+  <span class="flex size-14 shrink-0 items-center justify-center overflow-hidden rounded-xs bg-stone">
+    {% if img %}<img src="{{ img.url }}" alt="" class="max-h-12 max-w-12 object-contain">{% else %}<c-icon name="image" class="size-5 text-faint" />{% endif %}
+  </span>
+  <span class="min-w-0">
+    <span class="block truncate font-medium">{{ product.name }}</span>
+    <span class="mt-0.5 block text-[13px]">{% if v %}<span class="{% if v.discount_amount %}text-brand{% endif %}">{{ v.price|vnd }}</span>{% if v.discount_amount %} <s class="text-mut">{{ v.compare_price|vnd }}</s>{% endif %}{% else %}<span class="text-mut">Liên hệ</span>{% endif %}</span>
+  </span>
+</a>
+{% endwith %}
