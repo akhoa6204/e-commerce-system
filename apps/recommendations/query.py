@@ -52,6 +52,8 @@ def _parse_price(folded, parsed):
     if m := _RANGE.search(folded):
         parsed.price_min = _money(m[1], m[2] or m[4])
         parsed.price_max = _money(m[3], m[4])
+        if parsed.price_min > parsed.price_max:
+            parsed.price_min, parsed.price_max = parsed.price_max, parsed.price_min
     elif m := _MAX.search(folded):
         parsed.price_max = _money(m[1], m[2])
     elif m := _MIN.search(folded):

@@ -12,7 +12,7 @@ from .query import clean
 from .tracking import TERM_KEEP_DAYS, visitor_events
 
 # Trọng số (giống nội dung, mua cùng, bán chạy) của từng vị trí
-WEIGHTS = {"similar": (0.7, 0, 0.3), "cart": (0, 0.5, 0.5), "home": (0.6, 0.1, 0.3)}
+WEIGHTS = {"similar": (0.7, 0, 0.3), "similar_other": (1, 0, 0), "cart": (0, 0.5, 0.5), "home": (0.6, 0.1, 0.3)}
 ACCESSORIES = {"phu-kien", "am-thanh"}  # danh mục đi kèm được với điện thoại, laptop, máy tính bảng
 OTHER_CATEGORY = 0.4  # trang chủ: phần điểm còn lại của món thuộc danh mục khách chưa xem
 PRICE_GAP = 0.4  # chênh giá quá mức này thì điểm giống nội dung giảm một nửa
@@ -113,9 +113,11 @@ def similar_products(product, limit=4, user=None):
     product = Product.objects.with_price().select_related("category", "brand").prefetch_related("tags").get(pk=product.pk)
     base = _available().exclude(pk__in={product.pk} | _bought_recently(user))
     result = []
-    for qs in (base.filter(category=product.category_id), base.exclude(category=product.category_id)):
+    # Ngoài danh mục thì chỉ xét độ giống nội dung, không thì hàng bán chạy nào cũng thành "tương tự"
+    for qs, weights in ((base.filter(category=product.category_id), WEIGHTS["similar"]),
+                        (base.exclude(category=product.category_id), WEIGHTS["similar_other"])):
         if len(result) < limit:
-            result += _rank(qs, WEIGHTS["similar"], seeds={product: 1}, near_price=float(product.min_price or 0),
+            result += _rank(qs, weights, seeds={product: 1}, near_price=float(product.min_price or 0),
                             limit=limit - len(result))
     return result
 

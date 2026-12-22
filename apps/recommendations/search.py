@@ -83,18 +83,21 @@ def _keyword_ids(qs, words, typing=False):
     """(khớp trọn, khớp một phần), xếp theo số từ khớp, số từ khớp trong tên, rồi tới lượt bán."""
     docs = _documents(qs)
     words = _fix_typos(words, docs)
-    patterns = [_pattern(w, typing and w == words[-1]) for w in words]
+    exact = [_pattern(w) for w in words]
+    unfinished = [*exact[:-1], _pattern(words[-1], typing=True)]  # từ cuối có thể gõ dở: "iph", "samsung g"
 
-    def hits(text):
+    def hits(patterns, text):
         return sum(bool(p.search(text)) for p in patterns)
 
-    found = sorted(((hits(d.text), hits(d.title), d.pk) for d in docs), key=lambda r: (-r[0], -r[1]))
-    full = [pk for n, _, pk in found if n == len(patterns)]
-    if full:
-        return full, []
+    # Lượt cuối là cách khớp dùng tiếp ở dưới nếu không có sản phẩm nào khớp trọn
+    for patterns in [unfinished] if typing else [exact, unfinished]:
+        found = sorted(((hits(patterns, d.text), hits(patterns, d.title), d.pk) for d in docs), key=lambda r: (-r[0], -r[1]))
+        full = [pk for n, _, pk in found if n == len(patterns)]
+        if full:
+            return full, []
     # Mô tả có đủ các từ thì đáng tin hơn khớp một phần, nhưng vẫn để vector bổ sung
     descriptions = dict(qs.order_by().values_list("pk", "description"))
-    full = [d.pk for d in docs if hits(f"{d.text} {clean(strip_tags(descriptions.get(d.pk, '')))}") == len(patterns)]
+    full = [d.pk for d in docs if hits(patterns, f"{d.text} {clean(strip_tags(descriptions.get(d.pk, '')))}") == len(patterns)]
     if full:
         return [], full
     return [], [pk for n, _, pk in found if n * 2 >= len(patterns)]

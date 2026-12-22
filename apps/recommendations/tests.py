@@ -31,7 +31,7 @@ class ParseTests(SimpleTestCase):
     def test_price(self):
         cases = {
             "laptop dưới 20 triệu": (None, 20_000_000), "trên 15tr": (15_000_000, None),
-            "từ 10 đến 15 triệu": (10_000_000, 15_000_000), "5-10 triệu": (5_000_000, 10_000_000),
+            "từ 10 đến 15 triệu": (10_000_000, 15_000_000), "5-10 triệu": (5_000_000, 10_000_000), "từ 20 đến 10 triệu": (10_000_000, 20_000_000),
             "tầm 10 triệu": (8_500_000, 11_500_000), "sạc dưới 500k": (None, 500_000), "dưới 7,5 triệu": (None, 7_500_000),
             "iphone 15 128gb": (None, None), "màn hình 2k": (None, None), "sạc 200k": (170_000, 230_000),
         }
@@ -228,6 +228,21 @@ class SearchPanelTests(StoreCase):
     def test_unfinished_last_word_matches(self):
         for q in ("ipho", "iphone 1", "samsung gal", "lap"):
             self.assertTrue(self.client.get(self.URL, {"q": q}, **BROWSER).context["products"], q)
+
+    def test_panel_and_results_page_agree_on_unfinished_word(self):
+        for q in ("iph", "lap", "sa", "iphone 1", "samsung g", "tai ng"):
+            self.assertTrue(self.names(q), q)
+
+    def test_null_character_does_not_crash(self):
+        for url in (self.URL, "/tim-kiem/"):
+            self.assertEqual(self.client.get(url, {"q": "\0iphone"}, **BROWSER).status_code, 200)
+
+    def test_one_customer_counts_once_after_login(self):
+        user = User.objects.create_user("khach@example.com", "matkhau123", full_name="Khách")
+        self.client.get("/tim-kiem/", {"q": "galaxy"}, **BROWSER)
+        self.client.post("/tai-khoan/dang-nhap/", {"username": user.email, "password": "matkhau123"}, **BROWSER)
+        self.client.get("/tim-kiem/", {"q": "galaxy"}, **BROWSER)
+        self.assertEqual(SearchTerm.objects.get().visitor, f"user:{user.pk}")
 
     def test_no_match_and_escaped_input(self):
         r = self.client.get(self.URL, {"q": "<script>zzzz"}, **BROWSER)

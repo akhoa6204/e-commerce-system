@@ -64,9 +64,13 @@ def _home_extras(request):
     return extras
 
 
+def _search_text(request):
+    return (request.GET.get("q") or "").replace("\0", "").strip()  # PostgreSQL không nhận ký tự \\0
+
+
 def _listing(request, base_qs, category=None, template="catalog/category.html", extra=None):
     search_base = base_qs.with_price()
-    q = (request.GET.get("q") or "").strip()
+    q = _search_text(request)
     found = search_products(search_base, q, skip=request.GET.getlist("bo"), category=category) if q else None
     if found:  # tìm trước, lọc sau: sidebar đếm trên kết quả tìm được
         search_base = search_base.filter(pk__in=found.ids)
@@ -127,11 +131,11 @@ def search(request):
 
 def search_suggest(request):
     """Bảng dưới ô tìm kiếm ở đầu trang: chưa gõ thì hiện xu hướng và gợi ý, đang gõ thì hiện sản phẩm khớp."""
-    q = (request.GET.get("q") or "").strip()
+    q = _search_text(request)
     if q:
         found = search_products(Product.objects.visible().with_price(), q, typing=True)
         products = Product.objects.filter(pk__in=found.ids[:SUGGEST_COUNT]).for_cards().order_by(found.order())
-        context = {"q": q, "products": products, "total": len(found.ids)}
+        context = {"q": q, "products": products}
     else:
         for_you = recommend.for_you(request, limit=SUGGEST_COUNT * 2)
         products = for_you or recommend.best_sellers(SUGGEST_COUNT * 2)
