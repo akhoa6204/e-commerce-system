@@ -46,6 +46,7 @@ INSTALLED_APPS = [
     "apps.news",
     "apps.tradein",
     "apps.marketing",
+    "apps.recommendations",
 ]
 
 MIDDLEWARE = [
@@ -169,6 +170,14 @@ STORE = {
         ("TP. Hồ Chí Minh", "Pixel House Quận 7 · 88 Nguyễn Thị Thập, P. Tân Phú"),
         ("Hà Nội", "Pixel House Hoàn Kiếm · 25 Tràng Tiền"),
     ],
+}
+
+# Model đổi chữ thành vector cho tìm kiếm và gợi ý. Lệnh build_recommendations tải model về CACHE_DIR.
+EMBEDDING = {
+    "MODEL": "intfloat/multilingual-e5-small",
+    "REPO": "intfloat/multilingual-e5-small",
+    "FILE": "onnx/model.onnx",
+    "CACHE_DIR": BASE_DIR / ".cache" / "fastembed",
 }
 
 # SePay (chuyển khoản qua QR + webhook)

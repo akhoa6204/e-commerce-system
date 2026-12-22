@@ -79,6 +79,16 @@
   </div>
 </section>
 
+{# Gợi ý theo hàng khách đã xem; khách mới thì không hiện #}
+{% if for_you %}
+<section class="container-page mt-10 md:mt-16">
+  <c-shop.section_head title="Gợi ý cho bạn" />
+  <div class="grid grid-cols-2 gap-x-3 gap-y-8 md:gap-x-4 md:gap-y-10 lg:grid-cols-4">
+    {% for p in for_you %}<c-shop.product_card :product="p" />{% endfor %}
+  </div>
+</section>
+{% endif %}
+
 {# 4. Giá tốt: đổi tab bằng htmx, không tải lại trang #}
 <section class="container-page mt-10 md:mt-16">
   <c-shop.section_head title="Giá tốt tuần này">

@@ -5,3 +5,5 @@ Pillow>=11
 python-dotenv>=1.0
 django-cloudinary-storage>=0.3
 nh3>=0.2
+pgvector>=0.3
+fastembed>=0.7

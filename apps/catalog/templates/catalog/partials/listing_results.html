@@ -11,7 +11,7 @@
       {% if chips %}
         <span class="text-[13px] text-mut max-md:hidden">Đang lọc</span>
         {% for label, url in chips %}
-          <a href="{{ request.path }}{{ url }}" hx-get="{{ request.path }}{{ url }}" hx-target="#listing-results" hx-swap="outerHTML" hx-push-url="true" class="flex h-7 items-center gap-2 rounded-xs bg-stone px-2.5 text-xs hover:bg-stone-2 md:h-8 md:px-3 md:text-[13px]">{{ label }} <span class="text-mut">✕</span></a>
+          <a href="{{ request.path }}{{ url }}" {% if not q %}hx-get="{{ request.path }}{{ url }}" hx-target="#listing-results" hx-swap="outerHTML" hx-push-url="true"{% endif %} class="flex h-7 items-center gap-2 rounded-xs bg-stone px-2.5 text-xs hover:bg-stone-2 md:h-8 md:px-3 md:text-[13px]">{{ label }} <span class="text-mut">✕</span></a>
         {% endfor %}
         <a href="{{ request.path }}{% if q %}?q={{ q|urlencode }}{% endif %}" class="text-[13px] text-mut hover:text-ink">Xóa lọc</a>
       {% endif %}
