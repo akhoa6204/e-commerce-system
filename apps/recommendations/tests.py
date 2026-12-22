@@ -182,6 +182,14 @@ class TrackingTests(StoreCase):
         self.assertContains(r, "Gợi ý cho bạn")
         self.assertEqual(r.context["for_you"][0].code, "LNLG516")
 
+    def test_home_prefers_viewed_category_over_best_sellers(self):
+        Product.objects.filter(category__slug="dien-thoai").update(sold_count=50_000)
+        with patch("apps.recommendations.building.embed_passages", fake_vectors):
+            build_embeddings()
+        self.view("MSIKT15")
+        suggested = self.client.get("/", **BROWSER).context["for_you"]
+        self.assertEqual({p.category.slug for p in suggested}, {"laptop"})
+
     def test_bots_and_staff_are_ignored(self):
         self.view("IP16", HTTP_USER_AGENT="Googlebot/2.1")
         self.client.force_login(User.objects.create_user("nv@example.com", "matkhau123", full_name="NV", is_staff=True))

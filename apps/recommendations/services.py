@@ -13,6 +13,7 @@ from .tracking import visitor_events
 # Trọng số (giống nội dung, mua cùng, bán chạy) của từng vị trí
 WEIGHTS = {"similar": (0.7, 0, 0.3), "cart": (0, 0.5, 0.5), "home": (0.6, 0.1, 0.3)}
 ACCESSORIES = {"phu-kien", "am-thanh"}  # danh mục đi kèm được với điện thoại, laptop, máy tính bảng
+OTHER_CATEGORY = 0.4  # trang chủ: phần điểm còn lại của món thuộc danh mục khách chưa xem
 PRICE_GAP = 0.4  # chênh giá quá mức này thì điểm giống nội dung giảm một nửa
 RECENT_VIEWS = 10
 BOUGHT_DAYS = 90
@@ -78,18 +79,29 @@ def _scale_max(scores):
     return {k: v / top for k, v in scores.items()} if top else {}
 
 
-def _rank(qs, weights, *, seeds=None, pair_ids=(), near_price=None, limit=4):
-    """near_price: giá của sản phẩm đang xem; món chênh giá quá PRICE_GAP bị giảm nửa điểm giống nội dung."""
+def _rank(qs, weights, *, seeds=None, pair_ids=(), near_price=None, interest=None, limit=4):
+    """near_price: giá của sản phẩm đang xem; món chênh giá quá PRICE_GAP bị giảm nửa điểm giống nội dung.
+
+    interest: {danh mục: mức quan tâm}; danh mục khách ít xem bị giảm điểm để hàng bán chạy không lấn át.
+    """
     candidates = list(qs.for_cards().prefetch_related("tags").order_by("-sold_count", "-pk")[:CANDIDATES])
     w_content, w_pair, w_popular = weights
     content = _content_scores(candidates, seeds) if seeds and w_content else {}
     pair = _pair_scores(candidates, pair_ids) if pair_ids and w_pair else {}
     popular = _scale_max({c.pk: c.sold_count for c in candidates})
 
+    top_interest = max(interest.values()) if interest else 0
+
+    def category_factor(c):
+        if not top_interest:
+            return 1
+        return OTHER_CATEGORY + (1 - OTHER_CATEGORY) * interest.get(c.category_id, 0) / top_interest
+
     def score(c):
         far = near_price and abs(float(c.min_price) - near_price) > near_price * PRICE_GAP
-        return (w_content * content.get(c.pk, 0) * (0.5 if far else 1) + w_pair * pair.get(c.pk, 0)
-                + w_popular * popular.get(c.pk, 0))
+        total = (w_content * content.get(c.pk, 0) * (0.5 if far else 1) + w_pair * pair.get(c.pk, 0)
+                 + w_popular * popular.get(c.pk, 0))
+        return total * category_factor(c)
 
     return sorted(candidates, key=lambda c: (-score(c), -c.pk))[:limit]
 
@@ -126,6 +138,9 @@ def for_you(request, limit=4, exclude=()):
         seeds[e.product] = seeds.get(e.product, 0) + (2 if e.kind == e.Kind.CART else 1) * 0.85 ** i
     if not seeds:
         return []
+    interest = {}
+    for p, weight in seeds.items():
+        interest[p.category_id] = interest.get(p.category_id, 0) + weight
     seen = {p.pk for p in seeds}
     base = _available().exclude(pk__in=seen | set(exclude) | _bought_recently(request.user))
-    return _rank(base, WEIGHTS["home"], seeds=seeds, pair_ids=seen, limit=limit)
+    return _rank(base, WEIGHTS["home"], seeds=seeds, pair_ids=seen, interest=interest, limit=limit)
