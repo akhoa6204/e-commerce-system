@@ -68,7 +68,7 @@ def summarize(items, only_selected=True):
 @transaction.atomic
 def merge_session_cart(session_key, user):
     """Khi khách đăng nhập: gộp giỏ của session vào giỏ của tài khoản."""
-    guest = Cart.objects.filter(session_key=session_key, user__isnull=True).first()
+    guest = Cart.objects.select_for_update().filter(session_key=session_key, user__isnull=True).first()
     if not guest:
         return
     cart, _ = Cart.objects.get_or_create(user=user)

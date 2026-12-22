@@ -81,7 +81,7 @@ Mỗi ảnh là phần đầu của màn ở khổ 1440px.
 
 | Phần | Dùng |
 | --- | --- |
-| Backend | Django 5.2 LTS, SQLite (dev) |
+| Backend | Django 5.2 LTS, PostgreSQL có tiện ích pgvector |
 | Giao diện | Django Template + [django-cotton](https://django-cotton.com) (component kiểu React: `<c-button>`, `<c-card>`…) |
 | CSS | Tailwind CSS v4 (build ra `static/dist/app.css`, đã commit sẵn) |
 | Tương tác | Alpine.js (hộp thoại, chọn biến thể…), htmx (cập nhật một phần trang) |
@@ -117,7 +117,10 @@ Trang quản trị của app nằm trong `staff_views.py` + `staff_urls.py`, tem
 
 ## Chạy dự án
 
+Cần Docker để chạy PostgreSQL (hoặc PostgreSQL cài sẵn có tiện ích pgvector, khai báo `POSTGRES_*` trong `.env`).
+
 ```bash
+docker compose up -d --wait     # PostgreSQL + pgvector ở cổng 5432
 python -m venv .venv && source .venv/bin/activate
 pip install -r requirements.txt
 cp .env.example .env            # điền khoá Cloudinary, SePay, email nếu có
@@ -129,8 +132,15 @@ python manage.py runserver
 `seed_sample` tạo: 27 sản phẩm kèm ảnh, khuyến mãi, bài viết, bảng giá thu cũ, 40 khách hàng có địa chỉ, khoảng 170 đơn hàng
 trong 4 tháng (đủ trạng thái, web và tại quầy), đánh giá có phản hồi, giỏ hàng, phiếu thu cũ gắn với đơn, chiến dịch email
 đã gửi kèm số liệu mở/bấm. Tài khoản: `admin@pixelhouse.vn / admin12345` (quản trị), `nhanvien@pixelhouse.vn / matkhau123`
-(nhân viên), `an@example.com / matkhau123` (khách). Chạy lại không tạo trùng; muốn làm mới thì xoá `db.sqlite3` rồi migrate lại.
+(nhân viên), `an@example.com / matkhau123` (khách). Chạy lại không tạo trùng; muốn làm mới thì chạy `docker compose down -v`
+(xoá toàn bộ dữ liệu) rồi làm lại từ `docker compose up`.
 Có Cloudinary trong `.env` thì ảnh mẫu được tải thẳng lên Cloudinary.
+
+Đang có dữ liệu trong `db.sqlite3` từ bản cũ thì chạy lệnh này sau `migrate`, thay cho `seed_sample`:
+
+```bash
+python manage.py import_sqlite db.sqlite3
+```
 
 Sửa giao diện thì build lại CSS (cần Node 18+):
 

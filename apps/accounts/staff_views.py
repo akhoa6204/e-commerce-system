@@ -1,7 +1,7 @@
 """Khu quản trị khách hàng."""
 from django.contrib import messages
 from django.core.paginator import Paginator
-from django.db.models import Count, Max, Q, Sum
+from django.db.models import Count, F, Max, Q, Sum
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_POST
 
@@ -11,7 +11,7 @@ from apps.orders.staff_views import staff_required
 from .models import User
 
 SORTS = [("", "Mới đăng ký"), ("chi-tieu", "Chi tiêu nhiều nhất"), ("don", "Nhiều đơn nhất"), ("gan-day", "Mua gần đây")]
-SORT_FIELDS = {"": "-date_joined", "chi-tieu": "-spent", "don": "-n_orders", "gan-day": "-last_order"}
+SORT_FIELDS = {"": "-date_joined", "chi-tieu": F("spent").desc(nulls_last=True), "don": "-n_orders", "gan-day": F("last_order").desc(nulls_last=True)}
 
 
 def customer_queryset():

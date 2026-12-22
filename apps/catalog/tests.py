@@ -28,6 +28,12 @@ class StorefrontTests(TestCase):
         self.assertTrue(r.context["total"] >= 2)
         self.assertTrue(all("iPhone" in p.name for p in r.context["products"]))
 
+    def test_price_desc_puts_products_without_price_last(self):
+        p = Product.objects.get(code="IP16PM")
+        p.options.update(is_active=False)
+        r = self.client.get("/dien-thoai/", {"sap-xep": "gia-giam"})
+        self.assertEqual(list(r.context["products"])[-1], p)
+
     def test_product_detail_variant_and_redirect(self):
         p = Product.objects.get(code="IP16PM")
         r = self.client.get(p.get_absolute_url(), {"phien-ban": "512gb", "mau": "titan-den"})

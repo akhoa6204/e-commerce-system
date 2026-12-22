@@ -87,11 +87,14 @@ WSGI_APPLICATION = "config.wsgi.application"
 
 DATABASES = {
     "default": {
-        "ENGINE": "django.db.backends.sqlite3",
-        "NAME": BASE_DIR / "db.sqlite3",
-        # SQLite bỏ qua select_for_update; IMMEDIATE giữ khóa ghi ngay từ đầu transaction nên
-        # các đoạn "đọc rồi ghi" (trừ tồn kho, lượt dùng mã, đổi trạng thái đơn) chạy lần lượt.
-        "OPTIONS": {"transaction_mode": "IMMEDIATE", "timeout": 20},
+        # Mặc định khớp với docker-compose.yml. Các đoạn "đọc rồi ghi" (tồn kho, lượt dùng mã, trạng thái đơn)
+        # phải tự khóa dòng bằng select_for_update, xem apps/orders/services.py.
+        "ENGINE": "django.db.backends.postgresql",
+        "NAME": env("POSTGRES_DB", "pixelhouse"),
+        "USER": env("POSTGRES_USER", "pixelhouse"),
+        "PASSWORD": env("POSTGRES_PASSWORD", "pixelhouse"),
+        "HOST": env("POSTGRES_HOST", "127.0.0.1"),
+        "PORT": env("POSTGRES_PORT", "5432"),
     }
 }
 

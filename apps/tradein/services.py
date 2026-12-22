@@ -2,7 +2,7 @@
 from dataclasses import dataclass, field
 from decimal import Decimal
 
-from django.db import transaction
+from django.db import connection, transaction
 from django.utils import timezone
 
 from .models import CheckItem, TradeBonus, TradeIn
@@ -66,6 +66,10 @@ def bonus_for(category, new_price=None):
 
 
 def generate_code(now=None):
+    """Mã phiếu tiếp theo trong ngày. Gọi trong transaction: khóa giữ tới khi phiếu được lưu xong,
+    nên hai phiếu tạo cùng lúc không nhận trùng số."""
+    with connection.cursor() as cursor:
+        cursor.execute("SELECT pg_advisory_xact_lock(hashtext('tradein.generate_code'))")
     now = timezone.localtime(now)
     prefix = f"TC-{now:%d%m}-"
     last = TradeIn.objects.filter(code__startswith=prefix).order_by("-code").values_list("code", flat=True).first()
