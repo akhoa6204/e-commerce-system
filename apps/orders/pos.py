@@ -198,7 +198,7 @@ def checkout(request):
 
                 slip = ctx["tradein"]
                 # Khóa phiếu và kiểm tra lại: hai quầy cùng dùng một phiếu thì quầy sau bị từ chối.
-                if not TradeIn.objects.select_for_update().filter(
+                if not TradeIn.objects.select_for_update(no_key=True).filter(
                         pk=slip.pk, order__isnull=True, status=TradeIn.Status.QUOTED).exists():
                     raise services.OrderError(f"Phiếu thu cũ {slip.code} vừa được dùng cho đơn khác.")
                 slip.order, slip.status, slip.collected_at = order, slip.Status.COLLECTED, timezone.now()

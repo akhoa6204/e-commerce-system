@@ -111,7 +111,7 @@ def save_order_reviews(order, user, entries):
     if not pending_items(order):
         order.has_review = True
         order.save(update_fields=["has_review"])
-    for p in products:
+    for p in sorted(products, key=lambda p: p.pk):  # cùng thứ tự khóa với các đơn khác
         p.refresh_rating()
     return len(entries)
 

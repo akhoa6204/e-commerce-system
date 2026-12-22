@@ -91,6 +91,12 @@ def _retire(color):
         color.delete()
 
 
+def lock_variants(product):
+    """Khóa biến thể trước khi lưu sản phẩm, đúng thứ tự khóa của lúc đặt hàng (biến thể rồi tới sản phẩm)."""
+    if product.pk:
+        list(OptionColor.objects.select_for_update(of=("self",), no_key=True).filter(option__product=product).order_by("pk"))
+
+
 @transaction.atomic
 def save_variants(product, options):
     existing_opts = {o.pk: o for o in product.options.all()}

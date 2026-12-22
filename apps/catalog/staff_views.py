@@ -5,7 +5,7 @@ import json
 from django.contrib import messages
 from django.core.paginator import Paginator
 from django.db import transaction
-from django.db.models import Count, Max, Min, Q, Sum
+from django.db.models import Count, F, Max, Min, Q, Sum
 from django.http import HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
@@ -21,7 +21,7 @@ STOCK_FILTERS = [("", "Tồn kho: Tất cả"), ("con", "Còn hàng"), ("sap-het
 STATUS_FILTERS = [("", "Trạng thái: Tất cả"), ("dang-ban", "Đang bán"), ("an", "Đang ẩn")]
 SORTS = [("", "Sắp xếp: Mới cập nhật"), ("ten", "Tên A–Z"), ("gia", "Giá thấp → cao"), ("gia-giam", "Giá cao → thấp"),
          ("ton", "Tồn kho ít nhất"), ("ban-chay", "Bán chạy")]
-SORT_FIELDS = {"": "-updated_at", "ten": "name", "gia": "min_price", "gia-giam": "-min_price", "ton": "total_stock", "ban-chay": "-sold_count"}
+SORT_FIELDS = {"": "-updated_at", "ten": "name", "gia": "min_price", "gia-giam": F("min_price").desc(nulls_last=True), "ton": "total_stock", "ban-chay": "-sold_count"}
 
 
 def _active_colors(prefix="options__colors__"):
@@ -115,6 +115,7 @@ def product_edit(request, pk=None):
         if form.is_valid() and not error:
             try:
                 with transaction.atomic():
+                    editing.lock_variants(product)
                     product = form.save()
                     editing.save_variants(product, variants)
                     editing.save_specs(product, request.POST)

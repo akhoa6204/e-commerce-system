@@ -1,7 +1,7 @@
 """Bộ lọc trang danh mục/tìm kiếm: hãng, khoảng giá, nhu cầu, thông số; sắp xếp."""
 from dataclasses import dataclass, field
 
-from django.db.models import Count, Q
+from django.db.models import Count, F, Q
 
 from apps.core.utils import format_vnd
 
@@ -17,7 +17,7 @@ SORTS = [
     ("noi-bat", "Nổi bật", ["-is_featured", "-sold_count"]),
     ("ban-chay", "Bán chạy", ["-sold_count"]),
     ("gia-tang", "Giá thấp đến cao", ["min_price"]),
-    ("gia-giam", "Giá cao đến thấp", ["-min_price"]),
+    ("gia-giam", "Giá cao đến thấp", [F("min_price").desc(nulls_last=True)]),
     ("moi-nhat", "Mới nhất", ["-created_at"]),
 ]
 

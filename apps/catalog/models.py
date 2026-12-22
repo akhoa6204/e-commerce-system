@@ -8,7 +8,7 @@ Mỗi sản phẩm có đúng một biến thể mặc định (OptionColor.is_d
 """
 from decimal import Decimal
 
-from django.db import models
+from django.db import models, transaction
 from django.db.models import Min, Sum
 from django.urls import reverse
 from django.utils.functional import cached_property
@@ -257,9 +257,12 @@ class Product(models.Model):
         result.extend(extra.items())
         return result
 
+    @transaction.atomic
     def refresh_rating(self):
         from django.db.models import Avg, Count
 
+        # Khóa sản phẩm: hai đánh giá gửi cùng lúc thì lần tính sau thấy đủ cả hai.
+        Product.objects.select_for_update(no_key=True).filter(pk=self.pk).first()
         agg = self.reviews.filter(is_visible=True).aggregate(avg=Avg("rating"), n=Count("id")) if hasattr(self, "reviews") else {}
         self.rating_avg = agg.get("avg") or 0
         self.rating_count = agg.get("n") or 0

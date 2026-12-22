@@ -156,8 +156,9 @@ def record_usage(order):
     được tính trước đó mà không khóa: hai khách cùng dùng lượt cuối thì chỉ một đơn được tạo."""
     from apps.orders.services import PromotionUnavailable
 
-    for adj in order.adjustments.filter(kind__in=["promotion", "coupon"]).exclude(ref=""):
-        promo = Promotion.objects.select_for_update().filter(pk=adj.ref).first()
+    used = order.adjustments.filter(kind__in=["promotion", "coupon"]).exclude(ref="")
+    for adj in sorted(used, key=lambda a: int(a.ref)):  # khóa theo id tăng dần để tránh deadlock
+        promo = Promotion.objects.select_for_update(no_key=True).filter(pk=adj.ref).first()
         if not promo:
             continue
         if PromotionUsage.objects.filter(promotion=promo, order=order).exists():

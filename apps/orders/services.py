@@ -1,3 +1,4 @@
+from collections import Counter
 from datetime import timedelta
 
 from django.conf import settings
@@ -27,17 +28,33 @@ def lock_order(order):
     """Khóa dòng đơn trong transaction hiện tại và nạp lại trạng thái mới nhất từ DB.
 
     Mọi thao tác đổi trạng thái/thanh toán đi qua đây để hai request đồng thời
-    (khách hủy + nhân viên xác nhận, webhook + lệnh hủy quá hạn...) chạy lần lượt."""
-    Order.objects.select_for_update().filter(pk=order.pk).exists()
+    (khách hủy + nhân viên xác nhận, webhook + lệnh hủy quá hạn...) chạy lần lượt.
+
+    Thứ tự khóa chung của dự án để không bị deadlock: đơn, biến thể (theo id), sản phẩm (theo id), khuyến mãi (theo id).
+    Dùng no_key=True để không chặn các bản ghi khác đang trỏ khóa ngoại tới dòng này."""
+    Order.objects.select_for_update(no_key=True).filter(pk=order.pk).exists()
     order.refresh_from_db()
     return order
+
+
+def _move_stock(moves):
+    """moves: [(variant_id, product_id, số lượng bán ra)], số âm là hoàn lại. Cập nhật theo id tăng dần để tránh deadlock."""
+    by_variant, by_product = Counter(), Counter()
+    for variant_id, product_id, qty in moves:
+        by_variant[variant_id] += qty
+        by_product[product_id] += qty
+    for pk, qty in sorted(by_variant.items()):
+        OptionColor.objects.filter(pk=pk).update(stock=F("stock") - qty)
+    for pk, qty in sorted(by_product.items()):
+        Product.objects.filter(pk=pk).update(sold_count=F("sold_count") + qty)
 
 
 @transaction.atomic
 def place_order(*, lines, quote, user=None, created_by=None, channel=Order.Channel.ONLINE, **fields):
     """Tạo đơn từ danh sách (variant, qty) đã báo giá. Trừ tồn kho ngay, hoàn lại khi hủy."""
     variant_ids = [v.pk for v, _ in lines]
-    locked = {v.pk: v for v in OptionColor.objects.select_for_update().select_related("option__product").filter(pk__in=variant_ids)}
+    locked = {v.pk: v for v in OptionColor.objects.select_for_update(of=("self",), no_key=True)
+              .select_related("option__product").filter(pk__in=variant_ids).order_by("pk")}
     for v, qty in lines:
         current = locked[v.pk]
         if current.stock < qty and not current.option.product.allow_preorder:
@@ -56,8 +73,7 @@ def place_order(*, lines, quote, user=None, created_by=None, channel=Order.Chann
         OrderItem.objects.create(
             order=order, variant=v, product_name=v.option.product.name, variant_label=v.variant_label,
             sku=v.sku, image_url=img.url if img else "", unit_price=v.price, compare_price=v.compare_price, quantity=qty)
-        OptionColor.objects.filter(pk=v.pk).update(stock=F("stock") - qty)
-        Product.objects.filter(pk=v.option.product_id).update(sold_count=F("sold_count") + qty)
+    _move_stock([(v.pk, v.option.product_id, qty) for v, qty in lines])
     for adj in quote.adjustments:
         OrderAdjustment.objects.create(order=order, label=adj["label"], amount=adj["amount"],
                                        kind=adj.get("kind", "discount"), ref=adj.get("ref", ""))
@@ -104,10 +120,8 @@ def change_status(order, status, actor=None, reason="", note="", only_from=None)
     if status == Order.Status.CANCELLED:
         order.cancel_reason = reason
         order.cancelled_by = actor
-        for item in order.items.select_related("variant"):
-            if item.variant_id:
-                OptionColor.objects.filter(pk=item.variant_id).update(stock=F("stock") + item.quantity)
-                Product.objects.filter(options__colors=item.variant_id).update(sold_count=F("sold_count") - item.quantity)
+        _move_stock([(i.variant_id, i.variant.option.product_id, -i.quantity)
+                     for i in order.items.select_related("variant__option") if i.variant_id])
         if order.payment_status == Order.PaymentStatus.PAID:
             order.payment_status = Order.PaymentStatus.REFUNDED
     order.save()
