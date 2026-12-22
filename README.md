@@ -179,6 +179,8 @@ App `recommendations` lo cả hai phần, dùng chung bảng vector (pgvector) c
   chấp nhận gõ sai, thêm vector khi khách mô tả nhu cầu ("tai nghe đi máy bay").
 - **Gợi ý** (`services.py`): "Sản phẩm tương tự" ở trang chi tiết, "Thường được mua kèm" ở giỏ hàng, "Gợi ý cho bạn" ở trang chủ
   theo hàng khách vừa xem. Lượt xem và thêm giỏ được lưu 180 ngày.
+- **Ô tìm kiếm ở đầu trang** (`search_box.html`, `/tim-kiem/goi-y/`): chưa gõ thì hiện "Xu hướng tìm kiếm" (câu có từ 3 khách
+  cùng tìm trong 30 ngày, thiếu thì thêm hàng bán chạy) và gợi ý sản phẩm; đang gõ thì hiện sản phẩm khớp.
 
 Chưa chạy `build_recommendations` thì mọi thứ vẫn hoạt động bằng từ khoá và luật. Nên chạy lệnh này mỗi đêm; nó chỉ tính lại
 sản phẩm mới hoặc vừa sửa:

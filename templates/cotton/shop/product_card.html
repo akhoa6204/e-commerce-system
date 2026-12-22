@@ -6,7 +6,7 @@ Thẻ sản phẩm dùng ở trang chủ, danh mục, tìm kiếm, gợi ý.
 {% with v=product.card_variant img=product.card_image %}
 <a href="{{ product.get_absolute_url }}" class="group flex flex-col">
   <div class="relative flex h-[260px] items-center justify-center overflow-hidden rounded-card bg-stone">
-    {% with tag=label|default:product.card_label %}{% if tag %}<span class="absolute top-3 left-3 rounded-xs bg-white px-2 py-1 text-xs">{{ tag }}</span>{% endif %}{% endwith %}
+    {% with tag=label|default:product.card_label %}{% if tag %}<span class="absolute top-3 left-3 z-10 rounded-xs bg-white px-2 py-1 text-xs">{{ tag }}</span>{% endif %}{% endwith %}
     {% if img %}
       <img src="{{ img.url }}" alt="{{ product.name }}" loading="lazy" class="max-h-[210px] max-w-[80%] object-contain transition-transform duration-300 group-hover:scale-[1.03]">
     {% else %}

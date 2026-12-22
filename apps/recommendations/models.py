@@ -36,6 +36,18 @@ class ProductEvent(models.Model):
         indexes = [models.Index(fields=["user", "-created_at"]), models.Index(fields=["session_key", "-created_at"])]
 
 
+class SearchTerm(models.Model):
+    """Câu khách đã tìm và có kết quả, để tính "Xu hướng tìm kiếm". Mỗi khách chỉ tính một lần mỗi ngày cho một câu."""
+
+    text = models.CharField(max_length=60)
+    key = models.CharField("Câu đã bỏ dấu, để gộp các cách gõ", max_length=60)
+    visitor = models.CharField(max_length=64)
+    created_at = models.DateTimeField(default=timezone.now, db_index=True)
+
+    class Meta:
+        indexes = [models.Index(fields=["key", "-created_at"])]
+
+
 class ProductPair(models.Model):
     """Hai sản phẩm hay nằm chung đơn. Lưu cả hai chiều để tra nhanh theo product."""
 

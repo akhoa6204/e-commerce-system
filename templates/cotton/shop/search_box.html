@@ -1,0 +1,18 @@
+{% comment %}
+Ô tìm kiếm ở header (dùng biến `search` của header). Máy tính: ẩn, bấm icon thì mở ra thay chỗ menu.
+Điện thoại: luôn hiện dưới logo. Bảng gợi ý lấy từ catalog:search_suggest.
+{% endcomment %}
+<form action="/tim-kiem/" method="get" role="search" class="relative order-last w-full pb-3 md:order-none md:hidden md:w-auto md:flex-1 md:pb-0"
+      :class="search && 'search-open md:block!'">
+  <div class="flex h-[42px] items-center gap-2.5 rounded-xs border border-transparent bg-stone pr-1 pl-3.5 text-mut focus-within:border-ink focus-within:bg-white">
+    <c-icon name="search" class="size-[18px]" />
+    <input id="site-search" type="search" name="q" value="{{ request.GET.q|default:'' }}" placeholder="Tìm điện thoại, laptop, phụ kiện…" autocomplete="off"
+           aria-label="Tìm sản phẩm" aria-controls="search-panel" :aria-expanded="search"
+           class="min-w-0 flex-1 bg-transparent text-base text-ink outline-none placeholder:text-mut md:text-sm [&::-webkit-search-cancel-button]:hidden"
+           @focus="search = true; menu = false" @click="search = true" @input="search = true"
+           hx-get="{% url 'catalog:search_suggest' %}" hx-trigger="focus once, input changed delay:250ms" hx-target="#search-panel" hx-sync="this:replace">
+    <button type="button" class="p-2 hover:text-ink" aria-label="Đóng tìm kiếm" x-show="search" x-cloak @click="search = false"><c-icon name="x" /></button>
+  </div>
+  <div id="search-panel" x-show="search" x-cloak
+       class="absolute inset-x-0 top-full max-h-[calc(100dvh-10rem)] overflow-y-auto rounded-card border border-line bg-white shadow-lg empty:hidden max-md:-mt-1.5"></div>
+</form>
